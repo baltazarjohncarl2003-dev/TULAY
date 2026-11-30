@@ -14,8 +14,6 @@ import { isSet, SITE } from "@/lib/site";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "The Bridge to Better Business" };
-
 // shortcut: curated popular searches with stock photos (Unsplash License) in public/home/popular; move to an
 // admin-managed table with search analytics once BUYSON records what buyers search for. Each term has a category;
 // HomePage shows only the ones with live listings.
@@ -161,7 +159,7 @@ export default async function HomePage() {
           <CategorySidebar />
         </div>
         <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="sr-only">BUYSON: the bridge to better business</h1>
+          <h1 className="sr-only">BUYSON: Philippine B2B marketplace</h1>
           {popular.length === 0 ? (
             <AdSlot />
           ) : (

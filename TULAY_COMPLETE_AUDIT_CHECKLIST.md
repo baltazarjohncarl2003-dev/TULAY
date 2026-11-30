@@ -1,5 +1,7 @@
 # TULAY complete audit checklist
 
+> The brand was renamed from TULAY to **BUYSON** on 2026-11-30 (owner's decision). This dated report keeps the old name.
+
 Audit of 2026-11-15. Four Opus 5.5 reviewers read the buyer, supplier/logistics, admin, and public/auth/shared code, and the master reviewed the database layer (all migrations, money, stock, orders, webhooks, RLS). Every item was found by reading the code or curling the running app, never by guessing.
 
 **Status:** `[x]` implemented and verified · `[ ]` not yet implemented · `[!]` blocked by an external dependency · `[?]` needs a business decision

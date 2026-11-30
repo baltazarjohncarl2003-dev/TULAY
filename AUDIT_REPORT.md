@@ -1,5 +1,7 @@
 # AUDIT_REPORT
 
+> The brand was renamed from TULAY to **BUYSON** on 2026-11-30 (owner's decision). This dated report keeps the old name.
+
 Read-only audit, 2026-11-13, commit `ad3fa71` on `main`. Scope: `app/`, `components/`, `lib/`, `proxy.ts`, `next.config.ts`, `supabase/migrations`, `supabase/tests`. Nothing was edited except this file.
 
 How to read the evidence: every finding cites code that was read. Layout findings (overflow, sticky offsets, clipped dialogs) are worked out from the class names, not from a rendered page, because no dev server or browser was run. They are marked "(from classes)".

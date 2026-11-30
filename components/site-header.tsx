@@ -280,7 +280,6 @@ export function SiteFooter() {
           <Link href="/" className="text-xl font-extrabold tracking-tight text-white">
             BUYSON
           </Link>
-          <p>The bridge to better business.</p>
         </div>
         {FOOTER_LINKS.map((col) => (
           <nav key={col.heading} aria-label={col.heading} className="flex flex-col gap-2 text-sm">

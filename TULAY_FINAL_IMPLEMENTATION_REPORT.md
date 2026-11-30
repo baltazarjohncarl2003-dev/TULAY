@@ -1,5 +1,7 @@
 # TULAY final implementation report
 
+> The brand was renamed from TULAY to **BUYSON** on 2026-11-30 (owner's decision). This dated report keeps the old name.
+
 Date: 2026-11-15. Companion to `TULAY_COMPLETE_AUDIT_CHECKLIST.md`, which has every item with its location, problem, fix and acceptance.
 
 ## Summary

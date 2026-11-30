@@ -65,7 +65,7 @@ async function RegisterOptions({ searchParams }: Search) {
       <div>
         <h1 className="text-title tracking-tight">Join BUYSON</h1>
         <p className="mt-1 text-muted-foreground">
-          The bridge to better business. Choose how you&apos;ll use BUYSON. You can browse without an account.
+          Choose how you&apos;ll use BUYSON. You can browse without an account.
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">{supplierFirst ? [supplier, buyer] : [buyer, supplier]}</div>

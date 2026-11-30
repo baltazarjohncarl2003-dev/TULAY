@@ -56,8 +56,8 @@ export async function payoutsForOrder(orderId: string): Promise<OrderPayout[]> {
 export function youReceive(o: Order, manualRefundCentavos: number, payableNet: number | undefined): number | null {
   if (o.status === "cancelled") return payableNet && payableNet > 0 ? payableNet : null;
   const refunded = o.refunds.filter((r) => r.status === "succeeded").reduce((sum, r) => sum + r.amountCentavos, 0);
-  const shippingToTulay = o.shipment && !o.shipment.manual ? (o.shipment.priceCentavos ?? o.shippingCentavos) : 0;
-  return o.totalCentavos - o.commissionCentavos - o.gatewayFeeCentavos - refunded - manualRefundCentavos - shippingToTulay;
+  const shippingToBuyson = o.shipment && !o.shipment.manual ? (o.shipment.priceCentavos ?? o.shippingCentavos) : 0;
+  return o.totalCentavos - o.commissionCentavos - o.gatewayFeeCentavos - refunded - manualRefundCentavos - shippingToBuyson;
 }
 
 /** Most still refundable on an order; mirrors private.claimable_left in the database (display hint only). */
