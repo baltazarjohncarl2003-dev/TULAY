@@ -2,7 +2,7 @@
 export const FLASH_COOKIE = "tulay_flash";
 
 export const FLASH_MESSAGES = {
-  confirmed: "Email confirmed. Welcome to TULAY!",
+  confirmed: "Email confirmed. Welcome to BUYSON!",
   signed_in: "Signed in. Welcome back!",
   password_updated: "Password updated. You're signed in.",
 } as const;

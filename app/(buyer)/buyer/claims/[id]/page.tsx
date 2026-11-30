@@ -82,7 +82,7 @@ export default async function BuyerClaimPage({ params }: { params: Promise<{ id:
 
               {claim.decisionNote && (
                 <div className="flex flex-col gap-1">
-                  <h3 className="font-semibold">TULAY&apos;s decision</h3>
+                  <h3 className="font-semibold">BUYSON&apos;s decision</h3>
                   <p className="whitespace-pre-wrap">{claim.decisionNote}</p>
                 </div>
               )}

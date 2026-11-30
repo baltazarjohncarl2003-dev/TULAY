@@ -122,7 +122,7 @@ function ProductRow({
         </div>
         <StatusPill status={p.status} />
       </div>
-      {p.status === "rejected" && p.reviewNote && <Notice tone="warn">Reason from TULAY: {p.reviewNote}</Notice>}
+      {p.status === "rejected" && p.reviewNote && <Notice tone="warn">Reason from BUYSON: {p.reviewNote}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" disabled={!canList} onClick={onEdit}>
           Edit
@@ -171,7 +171,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
     <>
       {product?.status === "approved" && (
         <Notice tone="warn">
-          Saving changes sends this listing back to TULAY review; it is hidden until approved again.
+          Saving changes sends this listing back to BUYSON review; it is hidden until approved again.
         </Notice>
       )}
       <form onSubmit={onSubmit} noValidate className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 sm:p-6">

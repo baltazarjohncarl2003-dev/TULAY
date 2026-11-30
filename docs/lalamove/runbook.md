@@ -1,6 +1,6 @@
 # Lalamove Runbook
 
-How to switch TULAY's courier to Lalamove. Facts and diagrams are in `integration.md`.
+How to switch BUYSON's courier to Lalamove. Facts and diagrams are in `integration.md`.
 
 ## Sandbox setup (owner approval needed; never commit keys)
 

@@ -1,4 +1,7 @@
 # TULAY (Formerly Evaluated as BUYSON)
+
+> **Superseded name:** on 2026-11-30 the owner chose **BUYSON** as the official brand. This review was written when the name was TULAY and is kept as a record.
+
 ## Master Business Plan, Strategic Concept & Independent AI Council Red-Team Review
 
 * **Project:** The Dream Plan

@@ -25,7 +25,7 @@ const notFound: Fail = { ok: false, error: "Not found" };
 
 /**
  * Saves a request. `submit` = false keeps it a draft (only the product name is required);
- * true checks every field and sends it to TULAY review. New requests need `idempotencyKey`.
+ * true checks every field and sends it to BUYSON review. New requests need `idempotencyKey`.
  */
 export async function saveRfq(
   rfqId: string | null,

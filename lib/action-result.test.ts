@@ -9,7 +9,7 @@ describe("dbError", () => {
   it("passes our own messages through", () => {
     expect(dbError({ code: "22023", message: "Messages are 1 to 2000 characters" })).toEqual(pass("Messages are 1 to 2000 characters"));
     expect(dbError({ code: "42501", message: "Sign in first" })).toEqual(pass("Sign in first"));
-    const msg = '"vape" is not allowed on TULAY. Remove it and try again.';
+    const msg = '"vape" is not allowed on BUYSON. Remove it and try again.';
     expect(dbError({ code: "23514", message: msg })).toEqual(pass(msg));
   });
   it("hides Postgres's own wording", () => {

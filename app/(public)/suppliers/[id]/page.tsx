@@ -88,7 +88,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
       {reviews.rating !== null && (
         <section id="reviews" className="flex scroll-mt-32 flex-col gap-3">
           <h2 className="text-heading">Reviews</h2>
-          <p className="text-sm text-muted-foreground">From verified buyers on TULAY</p>
+          <p className="text-sm text-muted-foreground">From verified buyers on BUYSON</p>
           <ul className="flex flex-col gap-3">
             {reviews.reviews.slice(0, 10).map((r) => (
               <li key={r.id} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
@@ -119,7 +119,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           <Row k="Years in business" v={s.yearsOperating === null ? "Not stated" : `${s.yearsOperating} (self-reported)`} />
         </dl>
         <Notice>
-          TULAY reviews business documents before approval. Approval is not a guarantee of quality or performance.
+          BUYSON reviews business documents before approval. Approval is not a guarantee of quality or performance.
           Verify details before you commit to an order.
         </Notice>
       </section>

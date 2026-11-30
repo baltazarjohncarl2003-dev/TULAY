@@ -17,7 +17,7 @@ export default function PrivacyPage() {
 
       <h2>1. Who we are</h2>
       <p>
-        {SITE.name} is operated by {setOr(SITE.legalName, "the TULAY operator")}
+        {SITE.name} is operated by {setOr(SITE.legalName, "the BUYSON operator")}
         {isSet(SITE.registration) && ` (${SITE.registration})`}
         {isSet(SITE.address) && `, ${SITE.address}`}. We are the{" "}
         <strong>personal information controller</strong> for the information described here. {SITE.name} is a

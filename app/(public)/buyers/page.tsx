@@ -21,12 +21,12 @@ import { DEFAULT_OG_IMAGE } from "@/lib/site";
 export const metadata: Metadata = {
   title: "For Buyers",
   description:
-    "Find approved Philippine suppliers on TULAY, compare quotes and pay securely. TULAY never holds your money.",
+    "Find approved Philippine suppliers on BUYSON, compare quotes and pay securely. BUYSON never holds your money.",
   alternates: { canonical: "/buyers" },
   openGraph: {
-    title: "Source from Approved Philippine Suppliers · TULAY",
+    title: "Source from Approved Philippine Suppliers · BUYSON",
     description:
-      "Find approved Philippine suppliers on TULAY, compare quotes and pay securely. TULAY never holds your money.",
+      "Find approved Philippine suppliers on BUYSON, compare quotes and pay securely. BUYSON never holds your money.",
     url: "/buyers",
     images: [DEFAULT_OG_IMAGE],
   },
@@ -46,7 +46,7 @@ const STEPS = [
   {
     title: "Pay Securely",
     Icon: WalletIcon,
-    body: "Pay by QR Ph, card, e-wallet or online banking through PayMongo; TULAY never holds your money.",
+    body: "Pay by QR Ph, card, e-wallet or online banking through PayMongo; BUYSON never holds your money.",
   },
   {
     title: "Track Delivery",
@@ -169,7 +169,7 @@ export default async function BuyersPage() {
               </span>
               <h3 className="text-card-title">Secure Payment</h3>
               <p className="text-sm text-muted-foreground">
-                Payments are processed by PayMongo. TULAY never holds your money.
+                Payments are processed by PayMongo. BUYSON never holds your money.
               </p>
             </article>
             <article className={CARD}>
@@ -179,7 +179,7 @@ export default async function BuyersPage() {
               <h3 className="text-card-title">Buyer Protection</h3>
               <p className="text-sm text-muted-foreground">
                 For custom orders, you approve the proof before production starts. Claims go to the supplier first, and
-                TULAY steps in if you cannot agree.
+                BUYSON steps in if you cannot agree.
               </p>
             </article>
             <Suspense fallback={null}>

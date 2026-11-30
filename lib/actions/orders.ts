@@ -190,7 +190,7 @@ async function sendToGateway(checkoutId: string, amountCentavos: number, pm: Pay
   const { data: pay } = await supabase.from("payments").select("provider_ref, status").eq("checkout_id", checkoutId).maybeSingle();
   if (pay?.status !== "pending") return { ok: false, error: "This checkout is closed. Please start again." };
   if (pay.provider_ref) return { ok: true, redirectUrl: provider.resumeUrl(pay.provider_ref) }; // retry of the same submit
-  const session = await provider.createSession({ checkoutId, amountCentavos, method: pm, description: "TULAY order" });
+  const session = await provider.createSession({ checkoutId, amountCentavos, method: pm, description: "BUYSON order" });
   const { error } = await supabase.rpc("attach_payment_session", {
     p_checkout_id: checkoutId,
     p_provider: provider.name,
@@ -444,7 +444,7 @@ const variantsSchema = z
   )
   .max(50);
 
-/** Replaces a listing's options. Changing an approved listing's options re-opens TULAY review. */
+/** Replaces a listing's options. Changing an approved listing's options re-opens BUYSON review. */
 export async function setVariants(productId: string, rows: unknown): Promise<ActionResult> {
   if (!uuid.safeParse(productId).success) return { ok: false, error: "Not found" };
   const input = parseInput(variantsSchema, rows);

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { PickupFrom, ShipmentStatus, ShipTo, TrackingEvent } from "./types";
 
-// Everything Ninja Van-specific on the wire lives in this one file. TULAY books every courier parcel on its own
+// Everything Ninja Van-specific on the wire lives in this one file. BUYSON books every courier parcel on its own
 // shipper account (owner's decision, 2026-11-27), using the standard shipper API, not the plugin API.
 // Paths, fields and statuses are checked against the Ninja Van API docs spec (OAuth API, Order API 4.2, webhooks V2).
 // TODO(ninjavan): still unverified against a live sandbox. The base URL and credentials come from env vars.

@@ -10,7 +10,7 @@ import { verifyResetProof } from "@/lib/reset-proof";
 import { createClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, newPasswordSchema } from "@/lib/validation/forms";
 
-const SUSPENDED = "This account is suspended. Contact TULAY support.";
+const SUSPENDED = "This account is suspended. Contact BUYSON support.";
 const TOO_MANY = "Too many attempts. Wait a minute and try again.";
 
 /** After the browser signed in (so Supabase rate-limits each person's own IP): checks the account and picks the landing page. */

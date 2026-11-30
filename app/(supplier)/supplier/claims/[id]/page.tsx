@@ -107,7 +107,7 @@ export default async function SupplierClaimPage({ params }: { params: Promise<{ 
           </>
         )}
         {claim.responseNote && <Row k="Your response" v={claim.responseNote} />}
-        {claim.decisionNote && <Row k="TULAY decision" v={claim.decisionNote} />}
+        {claim.decisionNote && <Row k="BUYSON decision" v={claim.decisionNote} />}
         {claim.resolvedAt && <Row k="Resolved" v={date(claim.resolvedAt)} />}
       </section>
 

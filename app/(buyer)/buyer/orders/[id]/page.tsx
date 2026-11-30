@@ -316,7 +316,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
               <CardContent className="flex flex-col gap-3 text-sm">
                 {review ? (
                   <>
-                    {review.hidden && <Notice tone="warn">Hidden by TULAY: {review.hiddenReason}</Notice>}
+                    {review.hidden && <Notice tone="warn">Hidden by BUYSON: {review.hiddenReason}</Notice>}
                     <span className="text-lg text-primary">{stars}</span>
                     {review.body && <p>{review.body}</p>}
                     {review.supplierReply && (

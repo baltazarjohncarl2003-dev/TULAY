@@ -32,13 +32,13 @@ async function PaymentBody({ params }: { params: Promise<{ ref: string }> }) {
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
-        <p className="text-sm font-bold tracking-tight text-primary">TULAY</p>
+        <p className="text-sm font-bold tracking-tight text-primary">BUYSON</p>
         <CardTitle>Test payment page</CardTitle>
         <CardDescription>Pay the amount below to confirm your order.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Notice tone="warn">
-          Test payment page — no real money moves. This stands in for PayMongo until TULAY goes live.
+          Test payment page — no real money moves. This stands in for PayMongo until BUYSON goes live.
         </Notice>
 
         <div className="flex flex-col divide-y">

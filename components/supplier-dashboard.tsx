@@ -96,10 +96,10 @@ export async function SupplierDashboard() {
         {!app ? (
           <Card className="border-primary">
             <CardHeader>
-              <CardTitle>Apply to sell on TULAY</CardTitle>
+              <CardTitle>Apply to sell on BUYSON</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col items-start gap-3 text-sm">
-              <p>Tell us about your company and upload your documents. TULAY reviews every application before you can quote.</p>
+              <p>Tell us about your company and upload your documents. BUYSON reviews every application before you can quote.</p>
               <Link href="/supplier/profile" className={buttonVariants({ size: "sm" })}>
                 Start application
               </Link>

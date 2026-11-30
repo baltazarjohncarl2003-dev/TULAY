@@ -105,7 +105,7 @@ reset role;
 set local role authenticated;
 select is((select status::text from public.claims where id = pg_temp.id('c1')), 'resolved', 'claim resolved once the refund succeeded');
 
--- ------------------------------------------------------------ defect: rejected, escalated, decided by TULAY
+-- ------------------------------------------------------------ defect: rejected, escalated, decided by BUYSON
 select pg_temp.as_user('a5000000-0000-4000-8000-000000000001');
 select lives_ok($$ select public.open_claim(pg_temp.id('c2'), pg_temp.id('cus'), 'defect', '{}', 'The print cracked after one wash', pg_temp.ev('cus', 'c2')) $$,
   'buyer reports a print defect');
@@ -113,7 +113,7 @@ select pg_temp.as_user('a5000000-0000-4000-8000-000000000002');
 select throws_ok($$ select public.respond_claim(pg_temp.id('c2'), false, null, null, null, '') $$, '22023', null, 'rejecting needs a reason');
 select lives_ok($$ select public.respond_claim(pg_temp.id('c2'), false, null, null, null, 'Washed with bleach') $$, 'supplier rejects');
 select pg_temp.as_user('a5000000-0000-4000-8000-000000000001');
-select lives_ok($$ select public.escalate_claim(pg_temp.id('c2'), 'No bleach was used') $$, 'buyer escalates to TULAY');
+select lives_ok($$ select public.escalate_claim(pg_temp.id('c2'), 'No bleach was used') $$, 'buyer escalates to BUYSON');
 select pg_temp.as_user('a5000000-0000-4000-8000-000000000004', 'aal1');
 select throws_ok($$ select public.admin_decide_claim(pg_temp.id('c2'), 'refund', 10000, false, 'Defect confirmed') $$, '42501', null, 'support needs MFA');
 select pg_temp.as_user('a5000000-0000-4000-8000-000000000004', 'aal2');
@@ -134,7 +134,7 @@ select lives_ok($$ select public.open_claim(pg_temp.id('c3'), pg_temp.id('cod'),
 select pg_temp.as_user('a5000000-0000-4000-8000-000000000002');
 select lives_ok($$ select public.respond_claim(pg_temp.id('c3'), true, 'refund', 10000, false, 'Sorry about that') $$, 'supplier accepts');
 select is((select status::text || ':' || manual_refund_centavos || ':' || (online_refund_id is null) from public.claims where id = pg_temp.id('c3')),
-  'refund_pending:10000:true', 'cash refund owed directly by the supplier; nothing through TULAY');
+  'refund_pending:10000:true', 'cash refund owed directly by the supplier; nothing through BUYSON');
 select throws_ok($$ select public.record_manual_refund(pg_temp.id('c3'), '') $$, '22023', null, 'transfer reference required');
 select lives_ok($$ select public.record_manual_refund(pg_temp.id('c3'), 'GCash 1234567') $$, 'supplier records the GCash transfer');
 

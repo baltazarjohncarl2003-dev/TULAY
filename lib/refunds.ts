@@ -22,7 +22,7 @@ export async function settleRefund(refundId: string): Promise<ActionResult> {
     .maybeSingle();
   if (rf?.status !== "pending") return { ok: true }; // already settled (retry or double click)
   const providerRef = rf.payments?.provider_ref;
-  if (!providerRef) return { ok: false, error: "Refund recorded; TULAY finance will complete it." };
+  if (!providerRef) return { ok: false, error: "Refund recorded; BUYSON finance will complete it." };
   try {
     const done = await getPaymentProvider().refund({
       providerRef,
@@ -36,10 +36,10 @@ export async function settleRefund(refundId: string): Promise<ActionResult> {
     // A timeout may still have paid the buyer: stay pending so a retry reuses the same key instead of paying again.
     if (!(e instanceof RefundRefusedError)) {
       console.error("refund outcome unknown", refundId, e instanceof Error ? e.message : e);
-      return { ok: false, error: "The refund is not confirmed yet. TULAY finance can retry it from Payments." };
+      return { ok: false, error: "The refund is not confirmed yet. BUYSON finance can retry it from Payments." };
     }
     await admin.rpc("complete_refund", { p_refund_id: refundId, p_provider_refund_ref: null as unknown as string, p_success: false });
-    return { ok: false, error: "The gateway refused the refund. TULAY finance can retry it from Payments." };
+    return { ok: false, error: "The gateway refused the refund. BUYSON finance can retry it from Payments." };
   }
 }
 

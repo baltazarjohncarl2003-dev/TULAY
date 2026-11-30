@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 export const metadata = { title: "The Bridge to Better Business" };
 
 // shortcut: curated popular searches with stock photos (Unsplash License) in public/home/popular; move to an
-// admin-managed table with search analytics once TULAY records what buyers search for. Each term has a category;
+// admin-managed table with search analytics once BUYSON records what buyers search for. Each term has a category;
 // HomePage shows only the ones with live listings.
 const POPULAR = [
   { term: "custom shirts", category: "custom-shirts", image: "/home/popular/custom-shirts.jpg" },
@@ -83,7 +83,7 @@ async function JoinOrAds() {
         </Link>
       </section>
       <section className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
-        <h2 className="text-heading">Sell on TULAY</h2>
+        <h2 className="text-heading">Sell on BUYSON</h2>
         <p className="text-sm text-muted-foreground">Reach business buyers across the Philippines. Free during testing.</p>
         <Link href="/sell" className={buttonVariants({ size: "sm" })}>
           Start Selling
@@ -161,7 +161,7 @@ export default async function HomePage() {
           <CategorySidebar />
         </div>
         <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="sr-only">TULAY: the bridge to better business</h1>
+          <h1 className="sr-only">BUYSON: the bridge to better business</h1>
           {popular.length === 0 ? (
             <AdSlot />
           ) : (

@@ -35,8 +35,8 @@ export async function WorkspaceShell({ role, userName, children }: { role: Role;
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
         <div className="flex h-14 items-center gap-2 px-4 sm:gap-3">
-          <Link href="/" className="text-xl font-extrabold tracking-tight text-primary">
-            TULAY
+          <Link href="/" className="text-base sm:text-xl font-extrabold tracking-tight text-primary">
+            BUYSON
           </Link>
           <Link
             href="/marketplace"

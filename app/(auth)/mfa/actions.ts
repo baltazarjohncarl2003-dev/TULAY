@@ -18,7 +18,7 @@ export async function enrollTotp(): Promise<EnrollResult> {
   for (const f of factors?.all ?? []) {
     if (f.factor_type === "totp" && f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
   }
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "TULAY admin" });
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "BUYSON admin" });
   if (error || !data) return { ok: false, error: "Could not start authenticator setup. Try again." };
   return { ok: true, factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }

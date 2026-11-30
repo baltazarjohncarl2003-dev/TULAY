@@ -19,7 +19,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
       <PageHeader
         eyebrow="Commercial tracking"
         title="Recorded Supplier Selections"
-        description="Each selection with the order started from it. TULAY never holds buyer money; payments go through the gateway."
+        description="Each selection with the order started from it. BUYSON never holds buyer money; payments go through the gateway."
       />
 
       {selections.length === 0 ? (

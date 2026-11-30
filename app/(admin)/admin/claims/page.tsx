@@ -29,7 +29,7 @@ export default async function AdminClaimsPage({ searchParams }: { searchParams: 
     <PageHeader
       eyebrow="After-sales"
       title="Claims"
-      description="Every claim on TULAY. Escalated claims wait for a TULAY decision and show first."
+      description="Every claim on BUYSON. Escalated claims wait for a BUYSON decision and show first."
     />
   );
   if (!canAdmin(user, "finance", "support")) {
@@ -52,7 +52,7 @@ export default async function AdminClaimsPage({ searchParams }: { searchParams: 
       {claims.escalated > 0 && (
         <div className="mb-4">
           <Notice tone="warn">
-            {claims.escalated} {claims.escalated === 1 ? "claim is" : "claims are"} waiting for a TULAY decision.{" "}
+            {claims.escalated} {claims.escalated === 1 ? "claim is" : "claims are"} waiting for a BUYSON decision.{" "}
             <Link href="?status=escalated" className="underline">
               Show them
             </Link>

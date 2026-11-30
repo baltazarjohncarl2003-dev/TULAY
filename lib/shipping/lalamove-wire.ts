@@ -4,7 +4,7 @@ import { toCentavos } from "@/lib/format";
 import type { CourierAction, CourierQuote, QuoteInput, TrackingEvent } from "./types";
 
 // Everything Lalamove-specific on the wire lives in this one file (API v3, verified facts in the build notes).
-// TULAY books every courier parcel on its own Lalamove account. The base URL excludes /v3; paths include it.
+// BUYSON books every courier parcel on its own Lalamove account. The base URL excludes /v3; paths include it.
 
 export type LalamoveConfig = {
   apiBase: string; // https://rest.sandbox.lalamove.com or https://rest.lalamove.com (no /v3)
@@ -67,7 +67,7 @@ export function orderBody(i: {
     data: {
       quotationId: i.quote.ref,
       sender: { stopId: i.quote.stopRefs[0], name: i.senderName, phone: i.senderPhone },
-      recipients: [{ stopId: i.quote.stopRefs[1], name: i.recipientName, phone: i.recipientPhone, remarks: `TULAY order ${i.orderRef}` }],
+      recipients: [{ stopId: i.quote.stopRefs[1], name: i.recipientName, phone: i.recipientPhone, remarks: `BUYSON order ${i.orderRef}` }],
       isPODEnabled: true,
       metadata: { orderRef: i.orderRef },
     },

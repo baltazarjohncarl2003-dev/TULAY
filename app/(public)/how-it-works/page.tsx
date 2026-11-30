@@ -10,14 +10,14 @@ const STEPS = [
   { title: "Get matched", body: "Eligible, approved and opted-in suppliers receive invitations." },
   { title: "Compare & negotiate", body: "Review actual quotations, transparent known costs and commercial terms." },
   { title: "Select your supplier", body: "Accept a quote, or add ready-made products to your cart and check out. Pay online through PayMongo." },
-  { title: "Receive and review", body: "Lalamove delivers. If something is wrong, report it within the return window of the item and TULAY reviews the claim." },
+  { title: "Receive and review", body: "Lalamove delivers. If something is wrong, report it within the return window of the item and BUYSON reviews the claim." },
 ];
 
 export default function HowItWorksPage() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6">
       <PageHeader
-        eyebrow="The TULAY advantage · Philippine B2B marketplace"
+        eyebrow="The BUYSON advantage · Philippine B2B marketplace"
         title={
           <>
             Sourcing, without <span className="text-primary">the unnecessary hassle.</span>
@@ -38,7 +38,7 @@ export default function HowItWorksPage() {
 
       <div className="mt-8">
         <Notice tone="warn">
-          TULAY connects buyers and suppliers. TULAY never holds buyer money: online payments are processed by PayMongo,
+          BUYSON connects buyers and suppliers. BUYSON never holds buyer money: online payments are processed by PayMongo,
           and buyers pay online for now. Custom-made items need an online downpayment
           first. Returns follow the <Link href="/returns" className="underline">returns policy</Link>. Supplier approval does not guarantee performance, stock, or regulatory certification.
         </Notice>

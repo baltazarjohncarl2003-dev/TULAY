@@ -44,7 +44,7 @@ async function LiveMainNav() {
 
 const UTILITY_LINKS: NavLink[] = [
   { href: "/buyers", label: "For Buyers" },
-  { href: "/sell", label: "Sell on TULAY" },
+  { href: "/sell", label: "Sell on BUYSON" },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -180,9 +180,9 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 md:grid md:h-20 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-8">
         <Link
           href="/"
-          className="text-xl font-extrabold tracking-tight text-primary md:flex md:h-12 md:items-center md:text-5xl"
+          className="text-xl font-extrabold tracking-tight text-primary md:flex md:h-12 md:items-center md:text-4xl lg:text-5xl"
         >
-          TULAY
+          BUYSON
         </Link>
         <HeaderSearch className="hidden w-full md:flex" />
         <div className="ml-auto flex items-center gap-3 md:ml-0 md:h-12">
@@ -245,10 +245,10 @@ const FOOTER_LINKS: { heading: string; links: { href: string; label: string }[] 
     ],
   },
   {
-    heading: "About TULAY",
+    heading: "About BUYSON",
     links: [
       { href: "/about", label: "About Us" },
-      { href: "/buyers", label: "Why Buy on TULAY" },
+      { href: "/buyers", label: "Why Buy on BUYSON" },
       { href: "/marketplace", label: "Explore Products" },
       { href: "/suppliers", label: "Find Suppliers" },
       { href: "/categories", label: "Browse Categories" },
@@ -257,7 +257,7 @@ const FOOTER_LINKS: { heading: string; links: { href: string; label: string }[] 
   {
     heading: "For Suppliers",
     links: [
-      { href: "/sell", label: "Sell on TULAY" },
+      { href: "/sell", label: "Sell on BUYSON" },
       { href: "/requests", label: "Buyer Requests" },
       { href: "/supplier", label: "Supplier Hub" },
     ],
@@ -278,7 +278,7 @@ export function SiteFooter() {
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
         <div className="flex flex-col gap-2 text-sm">
           <Link href="/" className="text-xl font-extrabold tracking-tight text-white">
-            TULAY
+            BUYSON
           </Link>
           <p>The bridge to better business.</p>
         </div>

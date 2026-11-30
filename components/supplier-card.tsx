@@ -17,7 +17,7 @@ export const BUSINESS_TYPE_LABEL: Record<BusinessType, string> = {
 };
 
 /**
- * Only shown for status "approved": it reflects TULAY's document review, nothing more. Links to the page that
+ * Only shown for status "approved": it reflects BUYSON's document review, nothing more. Links to the page that
  * explains the checks. relative z-10 keeps it clickable above a card's full-card link overlay.
  */
 export function ApprovedBadge({ className }: { className?: string }) {
@@ -28,10 +28,10 @@ export function ApprovedBadge({ className }: { className?: string }) {
         "relative z-10 inline-flex w-fit items-center gap-1 rounded text-xs font-medium text-success underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         className,
       )}
-      title="Business documents reviewed by TULAY. Not a quality guarantee."
+      title="Business documents reviewed by BUYSON. Not a quality guarantee."
     >
       <BadgeCheckIcon aria-hidden="true" className="size-3.5" />
-      Approved supplier<span className="sr-only">: how TULAY verifies suppliers</span>
+      Approved supplier<span className="sr-only">: how BUYSON verifies suppliers</span>
     </Link>
   );
 }

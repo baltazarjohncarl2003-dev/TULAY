@@ -51,7 +51,7 @@ function ManualShipmentForm({ orderId }: { orderId: string }) {
 }
 
 /** Shows only the next valid step. The database checks every step again; this only picks the button. */
-/** bookWith: the configured courier that can book from TULAY (null = manual tracking only). */
+/** bookWith: the configured courier that can book from BUYSON (null = manual tracking only). */
 export function FulfilmentActions({ order, bookWith = null }: { order: Omit<Order, "buyer">; bookWith?: CarrierName | null }) {
   const { run, pending } = useServerAction();
   const id = order.id;
@@ -90,7 +90,7 @@ export function FulfilmentActions({ order, bookWith = null }: { order: Omit<Orde
               Mark Delivered
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">If the parcel comes back to you, contact TULAY support to record the return.</p>
+          <p className="text-sm text-muted-foreground">If the parcel comes back to you, contact BUYSON support to record the return.</p>
         </div>
       );
     }

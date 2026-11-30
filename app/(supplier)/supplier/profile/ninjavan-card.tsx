@@ -15,7 +15,7 @@ export function NinjaVanCard({ pickup, vehicles }: { pickup: PickupSettings | nu
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm">
-        Courier orders are booked on TULAY&apos;s Lalamove account. The driver picks up at your map pin, so keep the address, pin and vehicle current.
+        Courier orders are booked on BUYSON&apos;s Lalamove account. The driver picks up at your map pin, so keep the address, pin and vehicle current.
       </p>
 
       <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">

@@ -97,7 +97,7 @@ function OptionsEditor({
   return (
     <div className="flex flex-col gap-3">
       {status === "approved" && (
-        <Notice tone="warn">Changing options sends this listing back to TULAY review.</Notice>
+        <Notice tone="warn">Changing options sends this listing back to BUYSON review.</Notice>
       )}
       <p className="text-xs text-muted-foreground">
         Options such as size or colour. The price change is added to the listing price, e.g. 5.00 or -5.00.

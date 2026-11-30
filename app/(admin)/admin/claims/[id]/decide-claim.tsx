@@ -83,7 +83,7 @@ export function DecideClaim({ claimId, claimableCentavos }: { claimId: string; c
       <div className="flex flex-col gap-1">
         <h2 className="font-semibold">Decide this claim</h2>
         <p className="text-sm text-muted-foreground">
-          Your decision is sent to the buyer and the supplier. Declining is final on TULAY.
+          Your decision is sent to the buyer and the supplier. Declining is final on BUYSON.
         </p>
       </div>
 
@@ -130,7 +130,7 @@ export function DecideClaim({ claimId, claimableCentavos }: { claimId: string; c
             <DialogDescription>
               {summary?.outcome === "refund" && `Refund ${summary.amount} to the buyer${summary.ret ? ", after the item comes back" : ""}. This cannot be undone.`}
               {summary?.outcome === "replacement" && "The supplier will be asked to send a replacement. This cannot be undone."}
-              {summary?.outcome === "decline" && "Decline this claim. Declining is final on TULAY."}
+              {summary?.outcome === "decline" && "Decline this claim. Declining is final on BUYSON."}
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm">

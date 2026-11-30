@@ -14,8 +14,8 @@ const messageSchema = z.object({
 });
 
 const PLACEHOLDER = {
-  buyer: "Write to the supplier or TULAY support",
-  supplier: "Write to the buyer or TULAY support",
+  buyer: "Write to the supplier or BUYSON support",
+  supplier: "Write to the buyer or BUYSON support",
   admin: "Write to the buyer and the supplier",
 } as const;
 
@@ -31,7 +31,7 @@ export function ClaimThread({
   claimId: string;
   messages: { id: string; senderId: string; body: string; createdAt: string }[];
   viewerId: string;
-  /** senderId -> display name; anyone not listed shows as "TULAY support". */
+  /** senderId -> display name; anyone not listed shows as "BUYSON support". */
   names: Record<string, string>;
   closed?: boolean;
   /** Who is reading, for the composer placeholder. */
@@ -55,7 +55,7 @@ export function ClaimThread({
             return (
               <li key={m.id} className={cn("flex max-w-[85%] flex-col gap-1", mine ? "ml-auto items-end" : "items-start")}>
                 <span className="text-xs text-muted-foreground">
-                  {names[m.senderId] ?? "TULAY support"} · {date(m.createdAt)}
+                  {names[m.senderId] ?? "BUYSON support"} · {date(m.createdAt)}
                 </span>
                 <p
                   className={cn(

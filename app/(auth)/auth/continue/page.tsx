@@ -26,7 +26,7 @@ async function ContinueCard({ searchParams }: Search) {
       <CardHeader className="gap-2">
         <h1 className="text-title tracking-tight">{reset ? "Reset your password." : "Confirm your email."}</h1>
         <CardDescription>
-          {reset ? "Continue to choose a new password." : "One click and your TULAY account is ready."}
+          {reset ? "Continue to choose a new password." : "One click and your BUYSON account is ready."}
         </CardDescription>
       </CardHeader>
       <CardContent>

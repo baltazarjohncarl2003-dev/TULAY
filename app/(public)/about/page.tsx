@@ -8,10 +8,10 @@ const LAUNCH_FOCUS = ["Custom shirts", "DTF", "Sublimation", "Packaging", "Custo
 
 const HOW_IT_WORKS = [
   "Suppliers sell.",
-  "TULAY connects them with buyers.",
+  "BUYSON connects them with buyers.",
   "Lalamove delivers.",
   "PayMongo processes payments.",
-  "TULAY never holds buyer money.",
+  "BUYSON never holds buyer money.",
 ];
 
 const CARD = "flex flex-col gap-3 rounded-lg border bg-card p-6";
@@ -20,9 +20,9 @@ export default function AboutPage() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6">
       <PageHeader
-        eyebrow="About TULAY · Philippine B2B marketplace"
-        title="About TULAY"
-        description="TULAY is a Philippine B2B marketplace connecting buyers with suppliers, manufacturers, wholesalers, distributors and service providers."
+        eyebrow="About BUYSON · Philippine B2B marketplace"
+        title="About BUYSON"
+        description="BUYSON is a Philippine B2B marketplace connecting buyers with suppliers, manufacturers, wholesalers, distributors and service providers."
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -31,7 +31,7 @@ export default function AboutPage() {
             Launch focus
           </h2>
           <p className="text-sm text-muted-foreground">
-            Custom print and packaging is where TULAY starts.
+            Custom print and packaging is where BUYSON starts.
           </p>
           <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
             {LAUNCH_FOCUS.map((item) => (
@@ -61,7 +61,7 @@ export default function AboutPage() {
           Browse products
         </Link>
         <Link href="/sell" className={buttonVariants({ variant: "outline" })}>
-          Sell on TULAY
+          Sell on BUYSON
         </Link>
         <Link href="/contact" className={buttonVariants({ variant: "outline" })}>
           Contact us

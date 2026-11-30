@@ -13,7 +13,7 @@ export default async function SupplierPayoutsPage() {
       <PageHeader
         eyebrow="Supplier"
         title="Payouts"
-        description="What TULAY owes your business and the payouts released to you."
+        description="What BUYSON owes your business and the payouts released to you."
       />
 
       <section className="mb-8 flex flex-col gap-3 rounded-lg border bg-card p-4">

@@ -52,7 +52,7 @@ type Mode = "signin" | "signup" | "forgot";
 
 const COPY: Record<Mode, { title: string; blurb: string }> = {
   signin: { title: "Welcome back.", blurb: "Sign in with your email and password." },
-  signup: { title: "Let’s get you growing.", blurb: "Create your TULAY account. We’ll email you a link to confirm it." },
+  signup: { title: "Let’s get you growing.", blurb: "Create your BUYSON account. We’ll email you a link to confirm it." },
   forgot: { title: "Reset your password.", blurb: "Enter your email and we’ll send you a link to set a new password." },
 };
 
@@ -116,7 +116,7 @@ export function LoginClient() {
           </CardHeader>
 
           <CardContent className="flex flex-col gap-4">
-            {params.get("suspended") === "1" && <Notice tone="warn">This account is suspended. Contact TULAY support.</Notice>}
+            {params.get("suspended") === "1" && <Notice tone="warn">This account is suspended. Contact BUYSON support.</Notice>}
             {params.get("link") === "expired" && (
               <Notice tone="warn">That link is invalid or has expired. Sign in, or request a new reset link.</Notice>
             )}
@@ -194,7 +194,7 @@ export function LoginClient() {
             <p className="text-sm">
               {mode === "signin" ? (
                 <>
-                  New to TULAY?{" "}
+                  New to BUYSON?{" "}
                   <Link href={`/register${keepNext ? `?${keepNext}` : ""}`} className={linkClass}>
                     Create an account
                   </Link>

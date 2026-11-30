@@ -24,7 +24,7 @@ export type Supplier = {
   businessType: BusinessType;
   /** Restocking fee the supplier asks on change-of-mind returns (basis points); the platform cap may lower it. */
   restockingFeeBps?: number;
-  /** Self-reported by the supplier, not verified by TULAY. null = not stated. */
+  /** Self-reported by the supplier, not verified by BUYSON. null = not stated. */
   yearsOperating: number | null;
 };
 
@@ -103,7 +103,7 @@ export type Rfq = {
   deliveryPreference: DeliveryTerms | "any";
   needsBirInvoice: boolean;
   status: RfqStatus;
-  /** TULAY's note when asking for more information or not approving. */
+  /** BUYSON's note when asking for more information or not approving. */
   reviewNote?: string;
   createdAt: string;
 };

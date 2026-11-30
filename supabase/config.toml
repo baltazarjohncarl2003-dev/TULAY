@@ -1,4 +1,4 @@
-# Ports moved from 543xx to 544xx so TULAY can run beside other local Supabase projects (554xx is reserved by Windows).
+# Ports moved from 543xx to 544xx so BUYSON can run beside other local Supabase projects (554xx is reserved by Windows).
 # For detailed configuration reference documentation, visit:
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
@@ -247,11 +247,11 @@ otp_expiry = 600 # legacy OTP_MINUTES = 10
 
 # Email + password sign-in. Both links land on /auth/confirm (app/auth/confirm/route.ts).
 [auth.email.template.confirmation]
-subject = "Confirm your TULAY account"
+subject = "Confirm your BUYSON account"
 content_path = "./supabase/templates/confirm-email.html"
 
 [auth.email.template.recovery]
-subject = "Reset your TULAY password"
+subject = "Reset your BUYSON password"
 content_path = "./supabase/templates/reset-password.html"
 
 # Uncomment to customize email template

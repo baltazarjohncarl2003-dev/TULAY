@@ -50,7 +50,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   return { id: p.id, email: p.email, role: p.role, status: p.status, fullName: p.full_name, aal: claims.aal ?? null, subRoles };
 });
 
-/** The fake courier page is for the order's supplier or TULAY support, never the buyer. */
+/** The fake courier page is for the order's supplier or BUYSON support, never the buyer. */
 export async function canPlayCourier(supplierId: string | undefined | null): Promise<boolean> {
   if (!supplierId) return false;
   const supabase = await createClient();

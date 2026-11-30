@@ -1,4 +1,4 @@
-// TULAY AI basket: picks the best deal for each need from live listings. Prices are integer centavos,
+// BUYSON AI basket: picks the best deal for each need from live listings. Prices are integer centavos,
 // computed the way start_checkout charges them (lib/pricing). Display only: checkout reprices in the database.
 import { unitPriceFor } from "@/lib/pricing";
 import type { Need } from "@/lib/matching/needs";

@@ -28,7 +28,7 @@ export async function saveProfile(raw: Record<string, unknown>): Promise<ActionR
     .eq("id", user.id)
     .select("id");
   if (error) return dbError(error);
-  if (!data.length) return { ok: false, error: "This account is suspended. Contact TULAY support." };
+  if (!data.length) return { ok: false, error: "This account is suspended. Contact BUYSON support." };
   return { ok: true };
 }
 
@@ -47,7 +47,7 @@ export async function setAvatar(storagePath: unknown): Promise<ActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("profiles").update({ avatar_path: storagePath }).eq("id", user.id).select("id");
   if (error) return dbError(error);
-  if (!data.length) return { ok: false, error: "This account is suspended. Contact TULAY support." };
+  if (!data.length) return { ok: false, error: "This account is suspended. Contact BUYSON support." };
   // Delete every other file in the folder: the previous picture and any stray from a failed save.
   // The new picture is already saved, so a failed cleanup is logged, not shown to the user.
   const { data: files, error: listError } = await supabase.storage.from("avatars").list(user.id);

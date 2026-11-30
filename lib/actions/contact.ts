@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { contactSchema } from "@/lib/validation/forms";
 import { visitorHash } from "@/lib/visitor";
 
-/** Public contact form: stored for TULAY support (and support is notified). */
+/** Public contact form: stored for BUYSON support (and support is notified). */
 export async function submitContact(raw: Record<string, unknown>): Promise<ActionResult> {
   const input = parseInput(contactSchema, raw);
   if (!input.ok) return input;

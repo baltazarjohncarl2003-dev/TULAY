@@ -61,7 +61,7 @@ export function ContactForm() {
             aria-describedby={consentError ? "privacyAck-error" : undefined}
           />
           <span>
-            I have read the <Link href="/privacy" className="text-primary underline">privacy policy</Link>. TULAY will use
+            I have read the <Link href="/privacy" className="text-primary underline">privacy policy</Link>. BUYSON will use
             these details only to answer this message.
           </span>
         </label>

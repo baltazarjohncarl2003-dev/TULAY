@@ -205,7 +205,7 @@ function SupplierList({
       )}
 
       <Notice>
-        TULAY does not guarantee the supplier&apos;s identity, quality,
+        BUYSON does not guarantee the supplier&apos;s identity, quality,
         inventory, regulatory compliance, delivery time, or quoted commercial
         terms. Confirm important details independently before transacting.
       </Notice>

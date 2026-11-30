@@ -16,7 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 export const metadata = { title: "Help Centre" };
 
 const TOPICS: { href: string; title: string; Icon: LucideIcon; body?: string }[] = [
-  { href: "/how-it-works", title: "How TULAY works", Icon: RouteIcon },
+  { href: "/how-it-works", title: "How BUYSON works", Icon: RouteIcon },
   { href: "/buyer/rfqs/new", title: "Post a request for quotation", Icon: FileTextIcon },
   { href: "/buyer/orders", title: "Orders and tracking", Icon: PackageIcon },
   { href: "/returns", title: "Returns and refunds", Icon: RotateCcwIcon },
@@ -26,7 +26,7 @@ const TOPICS: { href: string; title: string; Icon: LucideIcon; body?: string }[]
     Icon: CreditCardIcon,
     body: "QR Ph is the default; cards, GCash/Maya e-wallets and online banking are also accepted, processed by PayMongo.",
   },
-  { href: "/sell", title: "Selling on TULAY", Icon: StoreIcon },
+  { href: "/sell", title: "Selling on BUYSON", Icon: StoreIcon },
   { href: "/privacy", title: "Privacy and your data", Icon: ShieldCheckIcon },
   { href: "/terms", title: "Terms and conditions", Icon: ScrollTextIcon },
 ];
@@ -37,7 +37,7 @@ export default function HelpPage() {
       <PageHeader
         eyebrow="Help Centre"
         title="How can we help?"
-        description="Find answers about sourcing, orders, payments, returns and selling on TULAY."
+        description="Find answers about sourcing, orders, payments, returns and selling on BUYSON."
       />
 
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

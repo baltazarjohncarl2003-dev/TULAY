@@ -66,7 +66,7 @@ export async function DashboardOverview({ role }: { role: Role }) {
     <div className="flex flex-col gap-6">
       <section className="relative overflow-hidden rounded-xl bg-primary p-6 text-primary-foreground sm:p-8">
         <span className="text-xs font-semibold tracking-wide uppercase opacity-80">
-          Your TULAY {role} space
+          Your BUYSON {role} space
         </span>
         <h1 className="mt-2 text-title tracking-tight">Good to see you, {firstName}.</h1>
         <p className="mt-2 max-w-xl text-sm opacity-90">Make your next business move, all from one place.</p>

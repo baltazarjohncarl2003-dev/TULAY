@@ -54,7 +54,7 @@ select throws_ok($$ select public.set_rfq_board(pg_temp.rfq('Board shirts'), fal
 
 set local role anon;
 select pg_temp.as_anon();
-select is((select count(*)::int from public.list_board_requests()), 0, 'nothing shows before TULAY approves');
+select is((select count(*)::int from public.list_board_requests()), 0, 'nothing shows before BUYSON approves');
 
 set local role authenticated;
 select pg_temp.as_user('b1000000-0000-4000-8000-000000000005', 'aal2');

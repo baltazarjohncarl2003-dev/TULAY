@@ -11,13 +11,13 @@ const geistSans = Geist({
 });
 
 const DESCRIPTION =
-  "TULAY connects Philippine businesses with verified suppliers, manufacturers, wholesalers and service providers.";
+  "BUYSON connects Philippine businesses with verified suppliers, manufacturers, wholesalers and service providers.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3000"),
-  title: { default: "TULAY", template: "%s · TULAY" },
+  title: { default: "BUYSON", template: "%s · BUYSON" },
   description: DESCRIPTION,
-  openGraph: { siteName: "TULAY", type: "website", locale: "en_PH", title: "TULAY", description: DESCRIPTION },
+  openGraph: { siteName: "BUYSON", type: "website", locale: "en_PH", title: "BUYSON", description: DESCRIPTION },
   // The preview image comes from app/opengraph-image.tsx; this asks X/Twitter to show it large.
   twitter: { card: "summary_large_image" },
 };

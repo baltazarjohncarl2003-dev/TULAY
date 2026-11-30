@@ -41,7 +41,7 @@ export function DiscoveryForm({
           Enable automatic RFQ invitations
         </label>
         <p className="text-sm text-muted-foreground">
-          When TULAY approves a request, it automatically invites only suppliers who turned this on and whose category
+          When BUYSON approves a request, it automatically invites only suppliers who turned this on and whose category
           matches.
         </p>
 

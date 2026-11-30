@@ -132,7 +132,7 @@ export async function bookShipment(orderId: string): Promise<ActionResult> {
     city: p.city, province: p.province, postalCode: p.postal_code, parcelWeightGrams: p.parcel_weight_grams,
   };
   const codAmountCentavos = o.payment_option === "cod" ? o.total_centavos - o.paid_online_centavos : 0;
-  const admin = createAdminClient(); // service role: the parcel is on TULAY's courier account
+  const admin = createAdminClient(); // service role: the parcel is on BUYSON's courier account
 
   if (!courier.quote) {
     // Couriers without live quotes (Ninja Van): book, then record at the order's shipping fee.
@@ -198,7 +198,7 @@ export async function bookShipment(orderId: string): Promise<ActionResult> {
       p_carrier: courier.name, p_tracking_ref: null as unknown as string, p_order_id: orderId,
       p_note: `Booking result unknown: ${message}. Check the Lalamove dashboard, then either record the booking or release the booking claim from the admin order page.`.slice(0, 500),
     });
-    return { ok: false, error: "We could not confirm the Lalamove booking. TULAY support will check it. Do not book again." };
+    return { ok: false, error: "We could not confirm the Lalamove booking. BUYSON support will check it. Do not book again." };
   }
 
   const price = booking.priceCentavos ?? quote.amountCentavos;
@@ -212,7 +212,7 @@ export async function bookShipment(orderId: string): Promise<ActionResult> {
       p_carrier: courier.name, p_tracking_ref: booking.trackingRef, p_order_id: orderId,
       p_note: `Booked ${booking.trackingRef} at ${php(price)} but it was not recorded. Check the Lalamove dashboard, then either record the booking or release the booking claim from the admin order page.`,
     });
-    return { ok: false, error: "The Lalamove pickup is booked, but we could not save it. TULAY support will link it. Do not book again." };
+    return { ok: false, error: "The Lalamove pickup is booked, but we could not save it. BUYSON support will link it. Do not book again." };
   }
 
   // The buyer paid for delivery up front: give back whatever the booking cost less than that.

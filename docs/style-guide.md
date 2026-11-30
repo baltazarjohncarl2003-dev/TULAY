@@ -1,4 +1,4 @@
-# TULAY style guide: casing and type
+# BUYSON style guide: casing and type
 
 New screens follow this page. `lib/casing.test.ts` checks every nav label and category name.
 
@@ -13,8 +13,8 @@ New screens follow this page. `lib/casing.test.ts` checks every nav label and ca
 | | Table cells, status pills, metadata ("Paid", "In production") |
 
 - Product and supplier titles appear exactly as the supplier entered them. Never re-case them.
-- Small words stay lowercase inside Title Case unless they come first: a, an, and, as, at, but, by, for, in, of, on, or, the, to, with. So "Sign in", "Sell on TULAY", "Request for Quotation".
-- Keep acronyms and brand names as written: TULAY, RFQ, DTF, IDs, POS, BIR, DTI, SEC.
+- Small words stay lowercase inside Title Case unless they come first: a, an, and, as, at, but, by, for, in, of, on, or, the, to, with. So "Sign in", "Sell on BUYSON", "Request for Quotation".
+- Keep acronyms and brand names as written: BUYSON, RFQ, DTF, IDs, POS, BIR, DTI, SEC.
 - Helpers in `lib/format.ts`: `titleCase()` for labels, `sentence()` for snake_case status values. Do not use the CSS `capitalize` class; it makes Title Case where sentence case belongs.
 - Category names live in the `categories` table and in `lib/categories.ts`. Change both together, in Title Case.
 

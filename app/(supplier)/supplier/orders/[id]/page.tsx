@@ -13,7 +13,7 @@ import { ProofUpload } from "./proof-upload";
 
 export const metadata = { title: "Order Details" };
 
-// The courier that can book from TULAY. The fake one throws in production; the page must still render there.
+// The courier that can book from BUYSON. The fake one throws in production; the page must still render there.
 function bookableCourier() {
   try {
     return getCourier().name;
@@ -92,7 +92,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
           <h2 className="mb-2 font-semibold">Totals</h2>
           <Row k="Order total" v={php(order.totalCentavos)} />
           <Row
-            k="TULAY commission"
+            k="BUYSON commission"
             v={order.commissionCentavos === 0 ? "0% during testing" : php(order.commissionCentavos)}
           />
           <Row k="Payment gateway fee (paid by you)" v={php(order.gatewayFeeCentavos)} />
@@ -134,7 +134,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
         )}
         {order.courierBookingClaimedAt && !order.shipment && (
           <div className="mt-3">
-            <Notice tone="warn">A Lalamove booking is being checked by TULAY support. Do not book again.</Notice>
+            <Notice tone="warn">A Lalamove booking is being checked by BUYSON support. Do not book again.</Notice>
           </div>
         )}
         <div className="mt-4">

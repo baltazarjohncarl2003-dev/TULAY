@@ -69,14 +69,14 @@ type Props = {
   existing: Rfq | null;
   /** ?product= prefill: a catalog product and its supplier's name. */
   product: { product: Product; supplierName: string } | null;
-  /** ?need= prefill: TULAY AI text. */
+  /** ?need= prefill: BUYSON AI text. */
   need: string | null;
   /** Admin setting rfq_max_per_day, read on the server. */
   maxPerDay: number;
   author: Author;
 };
 
-/** Prefill from ?draft= (an existing RFQ), ?product= (a catalog product) or ?need= (TULAY AI text). */
+/** Prefill from ?draft= (an existing RFQ), ?product= (a catalog product) or ?need= (BUYSON AI text). */
 function prefill({ existing, product, need, author }: Pick<Props, "existing" | "product" | "need" | "author">): Values {
   if (existing) {
     const c = existing.budgetCentavos;
@@ -179,7 +179,7 @@ function RfqFormFields({
           toast.error(res.error);
           return;
         }
-        toast.success(isDraft ? "Draft saved" : "Request posted for TULAY review");
+        toast.success(isDraft ? "Draft saved" : "Request posted for BUYSON review");
         router.push(`/buyer/rfqs/${res.id}`);
       } catch {
         toast.error("Could not reach the server. Check your connection and try again.");
@@ -226,7 +226,7 @@ function RfqFormFields({
 
       <div className="grid gap-4 p-4">
         {existing?.status === "needs_information" && !!existing.reviewNote && (
-          <Notice tone="warn">Note from TULAY: {existing.reviewNote}</Notice>
+          <Notice tone="warn">Note from BUYSON: {existing.reviewNote}</Notice>
         )}
 
         <div className="flex items-center gap-3">
@@ -348,7 +348,7 @@ function RfqFormFields({
         <div className="flex flex-col gap-1.5">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="sharingConsent" defaultChecked={values.sharingConsent} className="mt-0.5 size-4 accent-primary" />
-            <span>Let TULAY invite approved suppliers that match this request.</span>
+            <span>Let BUYSON invite approved suppliers that match this request.</span>
           </label>
           {errors.sharingConsent?.[0] && (
             <p className="text-xs text-destructive" role="alert">
@@ -372,7 +372,7 @@ function RfqFormFields({
               type="button"
               variant="outline"
               size="sm"
-              // Opens TULAY AI matches in a new tab so this post is kept.
+              // Opens BUYSON AI matches in a new tab so this post is kept.
               onClick={() => {
                 const post = formRef.current?.elements.namedItem("post") as HTMLTextAreaElement | null;
                 window.open(`/search?q=${encodeURIComponent(splitPost(post?.value ?? "").product)}`, "_blank", "noopener");

@@ -113,13 +113,13 @@ select pg_temp.as_user('f5000000-0000-4000-8000-000000000002');
 select lives_ok($$ select public.start_production((select v from ids where k = 'custom')) $$, 'production starts after approval');
 
 -- ------------------------------------------------------------ courier tracking
--- Booked on TULAY's courier account: the server records it, and the shipping fee moves from the supplier to TULAY.
+-- Booked on BUYSON's courier account: the server records it, and the shipping fee moves from the supplier to BUYSON.
 reset role;
 set local role service_role;
 select lives_ok($$ select public.record_shipment((select v from ids where k = 'custom'), 'fake', 'FAKE-1') $$, 'shipment booked');
 reset role;
 select is((select sum(debit_centavos)::bigint from public.ledger_entries
-  where account = 'supplier_payable' and order_id = (select v from ids where k = 'custom') and memo like 'Shipping to TULAY courier%'),
+  where account = 'supplier_payable' and order_id = (select v from ids where k = 'custom') and memo like 'Shipping to BUYSON courier%'),
   (select shipping_centavos from public.orders where id = (select v from ids where k = 'custom')), 'booking charges the shipping fee to the supplier');
 select is((select sum(credit_centavos - debit_centavos)::bigint from public.ledger_entries
   where account = 'courier_payable' and order_id = (select v from ids where k = 'custom')), 15000::bigint, 'the shipping fee is owed to the courier');

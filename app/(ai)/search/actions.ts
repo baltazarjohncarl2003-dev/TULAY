@@ -33,7 +33,7 @@ const savedChatSchema = z.object({
 });
 
 export type BasketProposal = {
-  /** TULAY AI's chat reply. */
+  /** BUYSON AI's chat reply. */
   reply: string | null;
   lines: BasketLine[];
 };
@@ -41,7 +41,7 @@ export type AiChatSummary = { id: string; title: string; updatedAt: string };
 export type AiChatDetail = { messages: string[]; replies: string[]; lines: BasketLine[] };
 
 /**
- * One chat turn: Gemini updates the list of needs, then TULAY's own code finds and prices the best deal for each.
+ * One chat turn: Gemini updates the list of needs, then BUYSON's own code finds and prices the best deal for each.
  * `messages` are the buyer's messages so far (oldest first); `needs` is the list the page currently shows.
  * With `chatId`, a signed-in buyer's turn is saved to their history.
  */
@@ -59,7 +59,7 @@ export async function proposeBasket(raw: unknown): Promise<BasketProposal | null
     ({ reply, needs, title } = turn);
   } else if (current.length > 0) {
     // Follow-up without AI: keep the basket rather than replacing it with a rough rule-based reading.
-    reply = "TULAY AI is busy or you've used today's AI searches. Your list is unchanged; edit the items below or try again later.";
+    reply = "BUYSON AI is busy or you've used today's AI searches. Your list is unchanged; edit the items below or try again later.";
     needs = current;
   } else {
     needs = splitNeeds(messages.at(-1)!).slice(0, maxItems).map((n) => ({ ...n, preference: "cheapest" as const }));

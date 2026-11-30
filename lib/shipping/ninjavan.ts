@@ -21,7 +21,7 @@ import {
 } from "./ninjavan-wire";
 import { CourierError, type CourierProvider } from "./types";
 
-// Every courier parcel is booked on TULAY's own Ninja Van account (owner's decision, 2026-11-27); suppliers
+// Every courier parcel is booked on BUYSON's own Ninja Van account (owner's decision, 2026-11-27); suppliers
 // only keep a pickup address. One access token for the whole platform, cached with its expiry.
 // Wire details: ninjavan-wire.ts.
 
@@ -29,8 +29,8 @@ export type TokenVault = { load(): Promise<StoredToken | null>; save(token: Stor
 
 export type NinjaVanDeps = { config: NinjaVanConfig; fetch: typeof fetch; vault: TokenVault; now?: () => number };
 
-// Credentials or token trouble is TULAY's to fix, not the supplier's.
-const UNAVAILABLE = "Ninja Van booking is not available right now. TULAY support has been told; try again later.";
+// Credentials or token trouble is BUYSON's to fix, not the supplier's.
+const UNAVAILABLE = "Ninja Van booking is not available right now. BUYSON support has been told; try again later.";
 
 export function createNinjaVanCourier(getDeps: () => NinjaVanDeps) {
   async function requestToken(d: NinjaVanDeps): Promise<StoredToken> {
@@ -72,7 +72,7 @@ export function createNinjaVanCourier(getDeps: () => NinjaVanDeps) {
         // number back is not documented (TODO(ninjavan): ask Ninja Van), so support links it by hand.
         const err = (await res.clone().json().catch(() => null))?.error;
         if (err?.code === DUPLICATE_TRACKING_CODE) {
-          throw new CourierError("Ninja Van already has a booking for this order. Contact TULAY support to link it.");
+          throw new CourierError("Ninja Van already has a booking for this order. Contact BUYSON support to link it.");
         }
       }
       if (res.status === 401 || res.status === 403) throw new CourierError(UNAVAILABLE);

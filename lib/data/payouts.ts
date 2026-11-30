@@ -11,7 +11,7 @@ function fail(error: { message: string }): never {
 /**
  * Per order: what the online money left the supplier with (paid online, less gateway fee, commission and
  * refunds), from its supplier_payable ledger lines. Payout lines are left out so a released payout does not
- * look like money lost. COD cash never passes through TULAY, so it is not in here.
+ * look like money lost. COD cash never passes through BUYSON, so it is not in here.
  */
 export async function orderPayableNets(supplierId: string): Promise<Record<string, number>> {
   const supabase = await createClient();
@@ -49,7 +49,7 @@ export async function payoutsForOrder(orderId: string): Promise<OrderPayout[]> {
 
 /**
  * What the supplier keeps of an order: total less commission, gateway fee, succeeded online refunds and COD cash
- * paid back on resolved claims, and less the booked courier price once the parcel is booked on TULAY's courier
+ * paid back on resolved claims, and less the booked courier price once the parcel is booked on BUYSON's courier
  * account (mirrors record_shipment; the buyer's delivery excess comes back as a refund, already in `refunded`).
  * A cancelled order keeps only what is left in its payable ledger (null = nothing).
  */

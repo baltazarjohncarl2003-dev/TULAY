@@ -74,22 +74,22 @@ function EscalateClaim({ claimId }: { claimId: string }) {
   const { errors, onSubmit, pending } = useServerForm(
     noteSchema,
     (raw) => escalateClaim(claimId, String(raw.note ?? "")),
-    "Sent to TULAY for review",
+    "Sent to BUYSON for review",
     () => setOpen(false),
   );
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Ask TULAY to review
+        Ask BUYSON to review
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <DialogHeader>
-              <DialogTitle>Ask TULAY to review this claim?</DialogTitle>
-              <DialogDescription>TULAY support will decide the claim. Add anything they should know (optional).</DialogDescription>
+              <DialogTitle>Ask BUYSON to review this claim?</DialogTitle>
+              <DialogDescription>BUYSON support will decide the claim. Add anything they should know (optional).</DialogDescription>
             </DialogHeader>
-            <Field label="Note for TULAY" name="note" errors={errors}>
+            <Field label="Note for BUYSON" name="note" errors={errors}>
               <Textarea id="note" name="note" maxLength={1000} />
             </Field>
             <DialogFooter>
@@ -97,7 +97,7 @@ function EscalateClaim({ claimId }: { claimId: string }) {
                 Back
               </Button>
               <Button type="submit" disabled={pending}>
-                Send to TULAY
+                Send to BUYSON
               </Button>
             </DialogFooter>
           </form>

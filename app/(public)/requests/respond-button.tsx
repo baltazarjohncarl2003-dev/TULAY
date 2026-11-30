@@ -30,7 +30,7 @@ export function RespondButton({
   if (!isSupplier) {
     return (
       <Link href="/sell" className={buttonVariants({ variant: "outline", size: "sm" })}>
-        Sell on TULAY to quote
+        Sell on BUYSON to quote
       </Link>
     );
   }

@@ -1,6 +1,8 @@
-# TULAY: Orchestration and Project Rules
+# BUYSON: Orchestration and Project Rules
 
-TULAY is a Philippine B2B marketplace connecting buyers with suppliers, manufacturers, wholesalers, distributors and service providers across general business categories (owner's decision, 2026-11-11). Custom print and packaging (custom shirts, DTF, sublimation, packaging, customized mugs, customized IDs) is the launch focus, and the custom-order rules below apply to any custom-made item. Suppliers sell, TULAY connects them to buyers, Lalamove delivers on TULAY's own account (owner's decision, 2026-11-27), PayMongo processes payments. **TULAY never holds buyer money.**
+BUYSON is a Philippine B2B marketplace connecting buyers with suppliers, manufacturers, wholesalers, distributors and service providers across general business categories (owner's decision, 2026-11-11). Custom print and packaging (custom shirts, DTF, sublimation, packaging, customized mugs, customized IDs) is the launch focus, and the custom-order rules below apply to any custom-made item. Suppliers sell, BUYSON connects them to buyers, Lalamove delivers on BUYSON's own account (owner's decision, 2026-11-27), PayMongo processes payments. **BUYSON never holds buyer money.**
+
+The brand is **BUYSON**, formerly TULAY (owner's decision, 2026-11-30). Internal identifiers keep the old name on purpose: the `tulay-coder` agent, `tulay_*` cookies, `tulay.*` browser storage keys, the Supabase `project_id`, cron job names, `@tulay.test` seed logins. Do not rename them casually: changing the storage keys loses users' saved items. Old migrations and dated reports also keep it.
 
 ## 1. Roles
 
@@ -87,11 +89,11 @@ Haiku is fast but makes confident mistakes. For every result:
 
 **Business rules to respect:**
 
-- Q1 2027 testing: zero TULAY commission and fees. Build `commission_schedules` at 0%; the rate at checkout is frozen on each order.
+- Q1 2027 testing: zero BUYSON commission and fees. Build `commission_schedules` at 0%; the rate at checkout is frozen on each order.
 - Suppliers pay PayMongo fees (QR Ph 1.34%, cards 3% + PHP 15, e-wallets 2.5%, online banking 2.5%). QR Ph is the default checkout method (owner's decision, 2026-11-17).
 - Supplier payouts release 7 days after delivery; later valid claims are deducted from the next payout.
-- Courier: Lalamove on TULAY's own account (owner's decisions, 2026-11-27; Ninja Van adapter kept, switched off). Suppliers keep a pickup pin and default vehicle; buyers pin addresses. The buyer pays the live Lalamove price at checkout; at booking the parcel is priced again and the buyer pays the exact difference (top-up before booking) or is refunded it (after booking). Booking moves the booked price from the supplier to `courier_payable`; a booking that dies before pickup is voided (reversed). Never retry a Lalamove booking request. Suppliers may still ship on their own courier with a typed-in tracking number. Details: `docs/lalamove/integration.md`.
-- COD is off (`cod_max_order_centavos` = 0): on TULAY's courier account COD cash would reach TULAY, which breaks "TULAY never holds buyer money". Turning COD on needs a new owner decision. If it returns, custom-printed items need an online downpayment first.
+- Courier: Lalamove on BUYSON's own account (owner's decisions, 2026-11-27; Ninja Van adapter kept, switched off). Suppliers keep a pickup pin and default vehicle; buyers pin addresses. The buyer pays the live Lalamove price at checkout; at booking the parcel is priced again and the buyer pays the exact difference (top-up before booking) or is refunded it (after booking). Booking moves the booked price from the supplier to `courier_payable`; a booking that dies before pickup is voided (reversed). Never retry a Lalamove booking request. Suppliers may still ship on their own courier with a typed-in tracking number. Details: `docs/lalamove/integration.md`.
+- COD is off (`cod_max_order_centavos` = 0): on BUYSON's courier account COD cash would reach BUYSON, which breaks "BUYSON never holds buyer money". Turning COD on needs a new owner decision. If it returns, custom-printed items need an online downpayment first.
 - Custom orders: artwork, then proof, then buyer approval, then production. The approved proof is frozen as evidence. Cancellation ends when the proof is approved.
 - Return classes: standard, custom, final sale. Report windows (defaults 5, 30 and 60 days) are admin settings.
 

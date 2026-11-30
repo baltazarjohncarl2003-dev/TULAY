@@ -19,7 +19,7 @@ export default async function SupplierProfilePage() {
     app?.status === "verified"
       ? await Promise.all([getMyShippingRates(), getMyNinjaVan(), getCourierVehicles()])
       : [null, null, []];
-  // Pending with every required document in = submitted; lock edits until TULAY decides.
+  // Pending with every required document in = submitted; lock edits until BUYSON decides.
   const awaitingReview =
     app?.status === "pending" && missingDocuments(app.documents.map((d) => d.kind)).length === 0;
   const canEdit = !app || app.status === "rejected" || (app.status === "pending" && !awaitingReview);
@@ -35,7 +35,7 @@ export default async function SupplierProfilePage() {
       <div className="flex flex-col gap-6">
         {!app ? (
           <>
-            <Notice>Tell us about your company. TULAY reviews every application before you can receive buyer RFQs.</Notice>
+            <Notice>Tell us about your company. BUYSON reviews every application before you can receive buyer RFQs.</Notice>
             <ProfileForm initial={null} />
           </>
         ) : canEdit ? (
@@ -64,17 +64,17 @@ export default async function SupplierProfilePage() {
                     Thanks! We received your company profile and all required documents on {date(app.submittedAt)}.
                   </p>
                   <p className="text-muted-foreground">
-                    TULAY is reviewing your application. You can&apos;t edit it or upload more files until it is
+                    BUYSON is reviewing your application. You can&apos;t edit it or upload more files until it is
                     approved. We&apos;ll notify you once there is a decision.
                   </p>
                 </CardContent>
               </Card>
             )}
             {app.status === "under_review" && <Notice>Your application is being reviewed.</Notice>}
-            {app.status === "verified" && <Notice>Verified. For corrections, contact TULAY support.</Notice>}
+            {app.status === "verified" && <Notice>Verified. For corrections, contact BUYSON support.</Notice>}
             {(app.status === "suspended" || app.status === "restricted") && (
               <Notice tone="warn">
-                Your supplier account is {label(app.status)}: {app.history[0]?.reason}. Contact TULAY support.
+                Your supplier account is {label(app.status)}: {app.history[0]?.reason}. Contact BUYSON support.
               </Notice>
             )}
             <Card>
@@ -152,7 +152,7 @@ export default async function SupplierProfilePage() {
 
         <Notice tone="warn">
           Approval is an onboarding review only, not a quality guarantee. Upload your DTI/SEC registration, BIR
-          certificate, business permit and a valid ID so we can verify you. Uploaded files are private to you and TULAY
+          certificate, business permit and a valid ID so we can verify you. Uploaded files are private to you and BUYSON
           verifiers and can&apos;t be deleted.
         </Notice>
       </div>

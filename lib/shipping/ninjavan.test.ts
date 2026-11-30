@@ -54,13 +54,13 @@ describe("Ninja Van pre-audit self-check (3 scenarios against the mock)", () => 
 });
 
 describe("Ninja Van booking", () => {
-  it("refuses to book until TULAY's credentials are set", async () => {
+  it("refuses to book until BUYSON's credentials are set", async () => {
     const off = createNinjaVanCourier(() => ({ config: { ...MOCK_CONFIG, clientSecret: "" }, fetch: mock.fetch as typeof fetch, vault }));
     await expect(off.book(order("ORD-2026-00009"))).rejects.toThrow(CourierError);
     expect(mock.calls).toHaveLength(0);
   });
 
-  it("gets TULAY's token by client credentials and reuses it", async () => {
+  it("gets BUYSON's token by client credentials and reuses it", async () => {
     await courier.book(order("ORD-2026-00015"));
     await courier.book(order("ORD-2026-00016"));
     expect(count(TOKEN_PATH)).toBe(1);
@@ -73,7 +73,7 @@ describe("Ninja Van booking", () => {
   });
 
   it("refreshes an expired token once and books", async () => {
-    await courier.book(order("ORD-2026-00017")); // caches TULAY's token
+    await courier.book(order("ORD-2026-00017")); // caches BUYSON's token
     mock.expireAllTokens(); // the saved expiry still looks valid: Ninja Van answers 401
     await courier.book(order("ORD-2026-00010"));
     expect(count(TOKEN_PATH)).toBe(2);

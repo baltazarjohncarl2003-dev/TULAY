@@ -1,21 +1,21 @@
-# TULAY × Lalamove: Courier Integration
+# BUYSON × Lalamove: Courier Integration
 
-TULAY books every courier parcel on ONE Lalamove account that TULAY owns (owner decision, 2026-11-27). Suppliers do not connect accounts. TULAY uses Lalamove API v3. Diagrams are Mermaid. Lalamove replaces Ninja Van as the active courier; the Ninja Van code stays, switched off (`COURIER_PROVIDER` picks one courier). Facts below come from the Lalamove docs (developers.lalamove.com) as read on 2026-11-27 and from the code in `lib/shipping/`. Anything the docs do not say is marked "not documented".
+BUYSON books every courier parcel on ONE Lalamove account that BUYSON owns (owner decision, 2026-11-27). Suppliers do not connect accounts. BUYSON uses Lalamove API v3. Diagrams are Mermaid. Lalamove replaces Ninja Van as the active courier; the Ninja Van code stays, switched off (`COURIER_PROVIDER` picks one courier). Facts below come from the Lalamove docs (developers.lalamove.com) as read on 2026-11-27 and from the code in `lib/shipping/`. Anything the docs do not say is marked "not documented".
 
 | Item | Value |
 | --- | --- |
-| What it is | Philippine B2B marketplace. Suppliers sell; buyers order; TULAY books the courier on its own Lalamove account. |
-| Account | One TULAY Lalamove account. Suppliers keep a pickup pin (latitude and longitude on a map) and a default vehicle in their pickup settings. Buyers pin their delivery addresses the same way. |
-| Own courier | A supplier may still ship on its own courier and type the tracking number in (manual shipment). TULAY does not book it and the ledger is not touched. |
+| What it is | Philippine B2B marketplace. Suppliers sell; buyers order; BUYSON books the courier on its own Lalamove account. |
+| Account | One BUYSON Lalamove account. Suppliers keep a pickup pin (latitude and longitude on a map) and a default vehicle in their pickup settings. Buyers pin their delivery addresses the same way. |
+| Own courier | A supplier may still ship on its own courier and type the tracking number in (manual shipment). BUYSON does not book it and the ledger is not touched. |
 | API base | `LALAMOVE_API_BASE` without `/v3`; paths include it. Sandbox `https://rest.sandbox.lalamove.com`, production `https://rest.lalamove.com`. HTTPS only. |
 | Market | Header `Market: PH` (`LALAMOVE_MARKET`). |
 | Request signing | `HMAC-SHA256(secret, "<ms>\r\n<METHOD>\r\n<path>\r\n\r\n<body>")`, lowercase hex. `<ms>` is the Unix time in milliseconds. GET and DELETE sign an empty body. Headers: `Authorization: hmac <key>:<ms>:<signature>`, `Market`, `Request-ID` (a fresh UUID, only a trace id for support), `Content-Type: application/json`. Allowed clock skew: not documented. |
 | Endpoints used | `GET /v3/cities` (vehicle keys), `POST /v3/quotations` (price), `POST /v3/orders` (booking). |
-| Checkout quote | At checkout TULAY asks Lalamove for a live price (pickup pin to buyer pin, supplier's default vehicle) and the buyer pays it. TULAY holds that price for the buyer for the admin setting `courier_quote_ttl_minutes` (default 15). Lalamove itself honours a quotation for 5 minutes only, so TULAY quotes again when the supplier books. |
+| Checkout quote | At checkout BUYSON asks Lalamove for a live price (pickup pin to buyer pin, supplier's default vehicle) and the buyer pays it. BUYSON holds that price for the buyer for the admin setting `courier_quote_ttl_minutes` (default 15). Lalamove itself honours a quotation for 5 minutes only, so BUYSON quotes again when the supplier books. |
 | Money model | See the rules table below. The buyer pays the exact difference. |
 | Booking | Server only (`bookShipment`). `POST /v3/orders` is sent exactly once, never retried. An uncertain result goes to support. |
 | Webhook URL | `https://<domain>/api/webhooks/shipping`, public, answers 200. Set it in the Partner Portal (Developers > Webhook) or with `PATCH /v3/webhook`. |
-| Webhook signature | Envelope fields `apiKey`, `timestamp` (Unix seconds), `signature`, `eventId`, `eventType`, `eventVersion`, `data`. Signature = `HMAC-SHA256(secret, "<timestamp>\r\nPOST\r\n<path>\r\n\r\n" + JSON.stringify(data))`, lowercase hex. Only the `data` member is signed. Path = `LALAMOVE_WEBHOOK_PATH`. `apiKey` must equal TULAY's key. |
+| Webhook signature | Envelope fields `apiKey`, `timestamp` (Unix seconds), `signature`, `eventId`, `eventType`, `eventVersion`, `data`. Signature = `HMAC-SHA256(secret, "<timestamp>\r\nPOST\r\n<path>\r\n\r\n" + JSON.stringify(data))`, lowercase hex. Only the `data` member is signed. Path = `LALAMOVE_WEBHOOK_PATH`. `apiKey` must equal BUYSON's key. |
 | Env vars | `COURIER_PROVIDER=lalamove`, `LALAMOVE_API_BASE`, `LALAMOVE_API_KEY`, `LALAMOVE_API_SECRET`, `LALAMOVE_MARKET=PH`, `LALAMOVE_WEBHOOK_PATH=/api/webhooks/shipping`. `LALAMOVE_MOCK=1` is local only (refused when `VERCEL_ENV=production`). |
 | COD | Off. Buyers pay online for now. |
 
@@ -25,12 +25,12 @@ TULAY books every courier parcel on ONE Lalamove account that TULAY owns (owner 
 flowchart LR
   buyer([Buyer]) -->|pins address, pays delivery price, tracks parcel| web
   supplier([Supplier]) -->|sets pickup pin and vehicle, books pickups| web
-  subgraph TULAY
+  subgraph BUYSON
     web["Next.js web app (Vercel)<br/>pages, Server Actions,<br/>/api/webhooks/shipping"]
     db[("Supabase Postgres<br/>orders, shipments, courier_quotes,<br/>ledger")]
     web -->|RPC / RLS| db
   end
-  web -->|cities, quotation, order| api["Lalamove API v3<br/>(TULAY's account)"]
+  web -->|cities, quotation, order| api["Lalamove API v3<br/>(BUYSON's account)"]
   api -->|status webhooks, HMAC-signed| web
   api -. pickup from supplier pin, delivery .-> parcel([Parcel])
 ```
@@ -41,7 +41,7 @@ flowchart LR
 sequenceDiagram
   actor B as Buyer
   actor S as Supplier
-  participant T as TULAY web app
+  participant T as BUYSON web app
   participant D as Supabase
   participant L as Lalamove API
   B->>T: checkout with a pinned address
@@ -86,7 +86,7 @@ sequenceDiagram
 
 ### Webhook event mapping
 
-| Lalamove event and `data.order.status` | TULAY does |
+| Lalamove event and `data.order.status` | BUYSON does |
 | --- | --- |
 | `ORDER_STATUS_CHANGED` `PICKED_UP` | tracking status `picked_up` |
 | `ORDER_STATUS_CHANGED` `COMPLETED` | tracking status `delivered` |
@@ -113,8 +113,8 @@ Every `TODO(lalamove)` in `lib/shipping`:
 More open points:
 
 4. PH vehicle keys come only from `GET /v3/cities` with `Market: PH`. The docs show only `MOTORCYCLE`, `CAR` and `COURIER` as sample keys. Do not hardcode a PH list; read it in the sandbox first.
-5. Whether one quotation can back only one order: not documented. TULAY quotes again for each booking.
-6. Cancellation fees and policy: not documented in the API docs (a separate policy page is linked, not read). The docs only say an order can be canceled while `ASSIGNING_DRIVER`, or less than 5 minutes after it was matched. TULAY has no cancel call yet.
+5. Whether one quotation can back only one order: not documented. BUYSON quotes again for each booking.
+6. Cancellation fees and policy: not documented in the API docs (a separate policy page is linked, not read). The docs only say an order can be canceled while `ASSIGNING_DRIVER`, or less than 5 minutes after it was matched. BUYSON has no cancel call yet.
 7. Sandbox status simulation: not documented. How to move a sandbox order to `PICKED_UP`, `COMPLETED` or `EXPIRED` must be found in the Partner Portal.
 8. Webhook bytes versus re-stringify: Philippine addresses with characters like "ñ" may serialise differently. Check with a real sandbox webhook that contains one.
 9. Support tools on the admin order page: "Release booking claim", "Void courier booking", and "Record courier booking". The last one is for a booking found in the Lalamove dashboard after an "unknown result": support enters the Lalamove order id, the booked price and the optional share link; it records the shipment, moves the price to `courier_payable` and refunds any excess to the buyer.

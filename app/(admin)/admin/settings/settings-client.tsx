@@ -109,7 +109,7 @@ function BannedTermsCard({ terms, canEdit }: { terms: string[]; canEdit: boolean
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-xs text-muted-foreground">
-          Listings and RFQs that mention these words or phrases are refused, and TULAY AI drops them from searches.
+          Listings and RFQs that mention these words or phrases are refused, and BUYSON AI drops them from searches.
           Whole words only (plurals included), so avoid short words like &quot;gun&quot; that sit inside normal
           products such as &quot;glue gun&quot;.
         </p>

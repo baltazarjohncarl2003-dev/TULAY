@@ -79,7 +79,7 @@ describe("Lalamove prices and bodies", () => {
     expect(orderBody({ quote, senderName: "A", senderPhone: "+639171234567", recipientName: "B", recipientPhone: "+639181234567", orderRef: "ORD-1" }).data).toEqual({
       quotationId: "q1",
       sender: { stopId: "s1", name: "A", phone: "+639171234567" },
-      recipients: [{ stopId: "s2", name: "B", phone: "+639181234567", remarks: "TULAY order ORD-1" }],
+      recipients: [{ stopId: "s2", name: "B", phone: "+639181234567", remarks: "BUYSON order ORD-1" }],
       isPODEnabled: true,
       metadata: { orderRef: "ORD-1" },
     });

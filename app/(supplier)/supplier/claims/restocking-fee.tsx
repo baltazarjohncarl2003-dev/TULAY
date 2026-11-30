@@ -27,7 +27,7 @@ const percentSchema = (capBps: number) =>
     .string()
     .trim()
     .regex(/^\d{1,3}(\.\d{1,2})?$/, "Use a percent like 2.5")
-    .refine((v) => bpsOf(v) <= capBps, `Above TULAY's cap of ${percentText(capBps)}%`);
+    .refine((v) => bpsOf(v) <= capBps, `Above BUYSON's cap of ${percentText(capBps)}%`);
 
 /** The supplier's restocking fee on change-of-mind returns. The database and the platform cap check it again. */
 export function RestockingFee({ currentBps, capBps }: { currentBps: number; capBps: number }) {

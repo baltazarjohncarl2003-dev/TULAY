@@ -136,7 +136,7 @@ export async function respondClaim(claimId: string, raw: Record<string, unknown>
   const settled = await settleIfRefund(claimId);
   // The claim is accepted and stays refund_pending; finance re-sends the gateway refund. Not a failure for the supplier.
   if (!settled.ok && d.accept) {
-    return { ok: false, error: "Claim accepted. The refund could not be sent yet; TULAY finance will retry it." };
+    return { ok: false, error: "Claim accepted. The refund could not be sent yet; BUYSON finance will retry it." };
   }
   return settled;
 }
@@ -175,7 +175,7 @@ export async function setRestockingFee(percent: string): Promise<ActionResult> {
   } catch {
     return { ok: false, error: "Something went wrong. Please try again." };
   }
-  if (bps > cap) return { ok: false, error: `Above TULAY's cap of ${cap / 100}%` };
+  if (bps > cap) return { ok: false, error: `Above BUYSON's cap of ${cap / 100}%` };
   const supabase = await createClient();
   const { data: user } = await supabase.auth.getUser();
   const { data, error } = await supabase.from("suppliers").update({ restocking_fee_bps: bps }).eq("owner_id", user.user?.id ?? "").select("id");

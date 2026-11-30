@@ -17,13 +17,13 @@ import { BulkBook } from "./bulk-book";
 
 export const metadata = { title: "Orders" };
 
-// Courier orders TULAY can book now: no tracking yet, and paid stock orders or custom orders in production.
+// Courier orders BUYSON can book now: no tracking yet, and paid stock orders or custom orders in production.
 const readyToBook = (o: Order) =>
   o.fulfilmentMode === "courier" &&
   !o.shipment &&
   (o.status === "in_production" || ((o.status === "paid" || o.status === "confirmed") && !o.custom));
 
-// The courier that can book from TULAY. The fake one throws in production; the page must still render there.
+// The courier that can book from BUYSON. The fake one throws in production; the page must still render there.
 function bookableCourier() {
   try {
     return getCourier().name;

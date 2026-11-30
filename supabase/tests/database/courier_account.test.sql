@@ -1,4 +1,4 @@
--- TULAY's courier account: one access token in Vault, readable only by the service role. Suppliers keep pickup settings.
+-- BUYSON's courier account: one access token in Vault, readable only by the service role. Suppliers keep pickup settings.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(11);
@@ -18,7 +18,7 @@ create function pg_temp.as_user(p_id text) returns void language sql as $$
 $$;
 grant execute on all functions in schema pg_temp to authenticated, service_role;
 
--- ------------------------------------------------------------ service role stores and reads TULAY's token
+-- ------------------------------------------------------------ service role stores and reads BUYSON's token
 set local role service_role;
 select is((select count(*)::int from public.courier_load_platform_token('ninjavan')), 0, 'no token before the first one');
 select lives_ok($$ select public.courier_save_platform_token('ninjavan', 'acc-1', now() + interval '1 hour') $$, 'service role saves the token');

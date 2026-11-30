@@ -164,7 +164,7 @@ export async function removeSearchSynonym(raw: Record<string, unknown>): Promise
 
 const bannedTermSchema = z.object({ bannedTerm: z.string().trim().min(2, "At least 2 characters").max(60) });
 
-/** Verifier: a word or phrase listings and RFQs may not contain (also dropped from TULAY AI search). */
+/** Verifier: a word or phrase listings and RFQs may not contain (also dropped from BUYSON AI search). */
 export async function addBannedTerm(raw: Record<string, unknown>): Promise<ActionResult> {
   const input = parseInput(bannedTermSchema, raw);
   if (!input.ok) return input;

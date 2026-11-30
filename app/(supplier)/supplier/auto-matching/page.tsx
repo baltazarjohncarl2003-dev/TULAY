@@ -21,7 +21,7 @@ export default async function SupplierAutoMatchingPage() {
       <PageHeader
         eyebrow="Supplier automation"
         title="Receive Matching Requests Automatically"
-        description="Control whether TULAY may send you RFQs without an administrator manually assigning each one."
+        description="Control whether BUYSON may send you RFQs without an administrator manually assigning each one."
       />
       {s ? (
         <DiscoveryForm

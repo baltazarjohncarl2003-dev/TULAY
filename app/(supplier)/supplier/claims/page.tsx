@@ -44,7 +44,7 @@ export default async function SupplierClaimsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            {`Charged only on change-of-mind returns. TULAY's cap is ${percentText(settings.restockingFeeMaxBps)}% (0% = restocking fees are off).`}
+            {`Charged only on change-of-mind returns. BUYSON's cap is ${percentText(settings.restockingFeeMaxBps)}% (0% = restocking fees are off).`}
           </p>
           <RestockingFee currentBps={supplier?.restocking_fee_bps ?? 0} capBps={settings.restockingFeeMaxBps} />
         </CardContent>

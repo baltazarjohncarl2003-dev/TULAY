@@ -21,7 +21,7 @@ import {
 } from "./lalamove-wire";
 import { CourierError, type CourierProvider, CourierUncertainError, type Vehicle } from "./types";
 
-// Every courier parcel is booked on TULAY's own Lalamove account (owner's decision, 2026-11-27).
+// Every courier parcel is booked on BUYSON's own Lalamove account (owner's decision, 2026-11-27).
 // TODO(lalamove): PH vehicle keys are not documented (read from GET /v3/cities); whether one quotation can back
 // only one order, the request clock-skew window and cancellation fees are not documented either.
 // Wire details: lalamove-wire.ts. The booking POST is sent exactly once: Lalamove documents no idempotency.
@@ -36,7 +36,7 @@ const BOOK_TIMEOUT_MS = 20_000;
 async function definiteMessage(res: Response, kind: "quote" | "book"): Promise<string> {
   const code = parseErrorCode(await res.clone().json().catch(() => null));
   console.error(`lalamove ${kind}`, res.status, code); // no personal data
-  if (res.status === 401 || res.status === 403) return UNAVAILABLE; // TULAY's keys, not the supplier's problem
+  if (res.status === 401 || res.status === 403) return UNAVAILABLE; // BUYSON's keys, not the supplier's problem
   if (res.status === 429) return "The courier is busy. Wait a minute and try again.";
   if (res.status === 402 || code === "ERR_INSUFFICIENT_CREDIT") return "Lalamove booking is not available right now (courier balance). Ship with your own courier or try again later.";
   if (code === "ERR_OUT_OF_SERVICE_AREA") return "The courier does not serve the pickup or delivery address.";

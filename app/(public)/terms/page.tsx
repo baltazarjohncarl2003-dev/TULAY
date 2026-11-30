@@ -9,7 +9,7 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms and Conditions" updated="November 9, 2026">
       <p>
-        These terms govern your use of {SITE.name}, operated by {setOr(SITE.legalName, "the TULAY operator")}
+        These terms govern your use of {SITE.name}, operated by {setOr(SITE.legalName, "the BUYSON operator")}
         {isSet(SITE.address) && `, ${SITE.address}`}. By creating an
         account or using the site you agree to them. If you use {SITE.name} for a business, you confirm you are
         authorized to bind that business.

@@ -127,7 +127,7 @@ export function RfqDetail({
       />
 
       {rfq.reviewNote && (rfq.status === "needs_information" || rfq.status === "cancelled") && role !== "supplier" && (
-        <Notice tone="warn">Note from TULAY: {rfq.reviewNote}</Notice>
+        <Notice tone="warn">Note from BUYSON: {rfq.reviewNote}</Notice>
       )}
       {selection && (
         <Notice>
@@ -161,7 +161,7 @@ export function RfqDetail({
           ) : (
             <>
               <p className="text-sm">
-                Pay {php(selection.amountCentavos)} securely through TULAY. The supplier is paid after delivery.
+                Pay {php(selection.amountCentavos)} securely through BUYSON. The supplier is paid after delivery.
                 {selection.amountIsEstimate && " Fees the supplier did not quote are not included; settle them with the supplier."}
               </p>
               <DealCheckout
@@ -180,7 +180,7 @@ export function RfqDetail({
       {rfq.status !== "draft" && rfq.status !== "cancelled" && (
       <ol aria-label="Request progress" className="flex flex-wrap gap-2">
         {STEPS.map((s, i) => {
-          // needs_information is still the "Submitted" step: TULAY is waiting on the buyer.
+          // needs_information is still the "Submitted" step: BUYSON is waiting on the buyer.
           const current = s.status === (rfq.status === "needs_information" ? "under_review" : rfq.status);
           return (
             <li

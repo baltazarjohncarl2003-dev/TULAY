@@ -51,7 +51,7 @@ async function Waybills({ searchParams }: Search) {
             className="waybill flex w-[105mm] flex-col gap-2 border border-black bg-white p-3 text-[11px] leading-tight text-black print:h-[148mm] print:border-0"
           >
             <header className="flex items-center justify-between border-b border-black pb-1.5">
-              <span className="text-base font-bold tracking-tight">TULAY</span>
+              <span className="text-base font-bold tracking-tight">BUYSON</span>
               <span className="font-semibold">{carrierLabel(o.shipment.carrier, o.shipment.carrierName)}</span>
             </header>
             {codes ? (

@@ -176,11 +176,11 @@ function Chat({ q, savedId, onSaved }: { q: string; savedId: string | null; onSa
         <>
           <div className="flex flex-col items-center gap-4 pt-8 text-center sm:pt-14">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-meta font-medium text-primary">
-              <span aria-hidden="true">✨</span> TULAY AI sourcing assistant
+              <span aria-hidden="true">✨</span> BUYSON AI sourcing assistant
             </span>
             <h2 className="text-display text-balance tracking-tight">What does your business need?</h2>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
-              Describe it in your own words, in English or Tagalog. TULAY AI splits it into separate needs and finds
+              Describe it in your own words, in English or Tagalog. BUYSON AI splits it into separate needs and finds
               matching listings for each.
             </p>
           </div>
@@ -209,7 +209,7 @@ function Chat({ q, savedId, onSaved }: { q: string; savedId: string | null; onSa
               </p>
               <div className="flex flex-col gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <SparklesIcon aria-hidden="true" className="size-3.5 text-primary" /> TULAY AI
+                  <SparklesIcon aria-hidden="true" className="size-3.5 text-primary" /> BUYSON AI
                 </span>
                 <p aria-live="polite" className="text-base leading-relaxed whitespace-pre-line">
                   {i < replies.length ? (

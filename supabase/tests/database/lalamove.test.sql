@@ -159,7 +159,7 @@ select throws_ok($$ select public.begin_courier_booking((select v from ids where
 set local role authenticated;
 select pg_temp.as_user('e6000000-0000-4000-8000-000000000002');
 select throws_ok($$ select public.check_can_book_shipment((select v from ids where k = 'below')) $$, '22023',
-  'A booking is already in progress for this order. TULAY support will check it.', 'check_can_book rejects while claimed');
+  'A booking is already in progress for this order. BUYSON support will check it.', 'check_can_book rejects while claimed');
 select throws_ok($$ select public.record_shipment((select v from ids where k = 'below'), 'fake', 'LL-X', 7000, null) $$,
   '42501', null, 'a supplier cannot record a booking');
 set local role service_role;
@@ -308,7 +308,7 @@ select is(pg_temp.o((select v from ids where k = 'late'), 'shipping_centavos || 
 set local role authenticated;
 select pg_temp.as_user('e6000000-0000-4000-8000-000000000002');
 select throws_ok($$ select public.record_manual_shipment((select v from ids where k = 'late'), 'lbc', '', 'LBC-L') $$, '22023',
-  'A booking is already in progress for this order. TULAY support will check it.', 'manual shipment rejected while claimed');
+  'A booking is already in progress for this order. BUYSON support will check it.', 'manual shipment rejected while claimed');
 -- top-up checkout rejected with a claim / active shipment
 select pg_temp.run('update public.orders set shipping_due_centavos = 500 where id = ''' || (select v from ids where k = 'late') || '''');
 select pg_temp.as_user(pg_temp.buyer());

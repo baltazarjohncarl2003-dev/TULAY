@@ -117,7 +117,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
             <DialogTitle>Confirm supplier selection</DialogTitle>
             <DialogDescription>
               Selecting a supplier shares your name, business name, email and mobile number with them. You will pay{" "}
-              {php(chosen.totalCentavos)} through TULAY next.
+              {php(chosen.totalCentavos)} through BUYSON next.
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm">

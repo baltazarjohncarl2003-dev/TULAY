@@ -13,7 +13,7 @@ const ACCOUNT_NAME: Record<string, string> = {
   gateway_clearing: "Gateway clearing",
   supplier_payable: "Owed to suppliers",
   courier_payable: "Owed to courier (shipping)",
-  platform_revenue: "TULAY revenue",
+  platform_revenue: "BUYSON revenue",
   unmatched_payments: "Unmatched payments",
 };
 

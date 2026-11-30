@@ -613,7 +613,7 @@ export function MarketplaceClient({
           </div>
 
           <Notice>
-            Supplier listings and prices reflect information submitted to TULAY. Listings do not guarantee inventory,
+            Supplier listings and prices reflect information submitted to BUYSON. Listings do not guarantee inventory,
             pricing, suitability, delivery, or supplier performance.
           </Notice>
         </div>

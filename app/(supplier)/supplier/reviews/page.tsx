@@ -45,7 +45,7 @@ export default async function SupplierReviewsPage() {
                 <span className="text-amber-500">{stars(r.rating)}</span>
                 <span className="text-muted-foreground">{date(r.createdAt)}</span>
               </div>
-              {r.hidden && <Notice tone="warn">Hidden by TULAY: {r.hiddenReason}</Notice>}
+              {r.hidden && <Notice tone="warn">Hidden by BUYSON: {r.hiddenReason}</Notice>}
               <p className="text-sm whitespace-pre-line">{r.body}</p>
               {r.repliedAt ? (
                 <div className="rounded-md bg-muted/50 p-3 text-sm">

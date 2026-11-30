@@ -20,12 +20,12 @@ import { SUPPLIER_DOCUMENT_KINDS } from "@/lib/validation/forms";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Sell on TULAY",
-  description: "Reach business buyers across the Philippines. Apply, get approved, list your products and get paid on TULAY.",
+  title: "Sell on BUYSON",
+  description: "Reach business buyers across the Philippines. Apply, get approved, list your products and get paid on BUYSON.",
   alternates: { canonical: "/sell" },
   openGraph: {
-    title: "Sell on TULAY",
-    description: "Reach business buyers across the Philippines. Apply, get approved, list your products and get paid on TULAY.",
+    title: "Sell on BUYSON",
+    description: "Reach business buyers across the Philippines. Apply, get approved, list your products and get paid on BUYSON.",
     url: "/sell",
     images: [DEFAULT_OG_IMAGE],
   },
@@ -50,7 +50,7 @@ export default function SellPage() {
     <main className="flex flex-1 flex-col">
       <section aria-labelledby="sell-hero" className="bg-accent">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-16">
-          <p className="text-sm font-semibold tracking-wide text-primary uppercase">Sell on TULAY</p>
+          <p className="text-sm font-semibold tracking-wide text-primary uppercase">Sell on BUYSON</p>
           <h1 id="sell-hero" className="text-display tracking-tight">
             Reach More Business Buyers Across the Philippines
           </h1>
@@ -105,7 +105,7 @@ async function SellDetails() {
     {
       title: "Free During Testing",
       Icon: TagIcon,
-      body: "No TULAY commission while the platform is in testing. You pay only payment-processor fees.",
+      body: "No BUYSON commission while the platform is in testing. You pay only payment-processor fees.",
     },
     {
       title: "Reliable Payouts",
@@ -121,7 +121,7 @@ async function SellDetails() {
     },
     {
       q: "What does it cost to sell?",
-      a: `TULAY charges no commission during testing. You pay only payment-processor fees: QR Ph ${qrphFee}, cards ${cardFee}, e-wallets ${ewalletFee}, and online banking ${bankFee}.`,
+      a: `BUYSON charges no commission during testing. You pay only payment-processor fees: QR Ph ${qrphFee}, cards ${cardFee}, e-wallets ${ewalletFee}, and online banking ${bankFee}.`,
     },
     {
       q: "When do I get paid?",
@@ -129,7 +129,7 @@ async function SellDetails() {
     },
     {
       q: "Can I accept cash on delivery?",
-      a: "Not yet. Buyers pay online for now. Courier pickups are booked on TULAY's Lalamove account, so you don't need your own.",
+      a: "Not yet. Buyers pay online for now. Courier pickups are booked on BUYSON's Lalamove account, so you don't need your own.",
     },
     {
       q: "Can I sell custom-printed items?",
@@ -137,7 +137,7 @@ async function SellDetails() {
     },
     {
       q: "Can I use one account to buy and sell?",
-      a: "Yes. One TULAY account can both buy and sell.",
+      a: "Yes. One BUYSON account can both buy and sell.",
     },
   ];
 
@@ -162,7 +162,7 @@ async function SellDetails() {
       </section>
 
       <section aria-labelledby="sell-why" className={`${WRAP} bg-muted/40`}>
-        <h2 id="sell-why" className="text-heading">Why Sell on TULAY</h2>
+        <h2 id="sell-why" className="text-heading">Why Sell on BUYSON</h2>
         <ul className="grid gap-4 md:grid-cols-3">
           {BENEFITS.map(({ title, Icon, body }) => (
             <li key={title} className={CARD}>
@@ -197,12 +197,12 @@ async function SellDetails() {
             <dd className="price text-sm">{bankFee}</dd>
           </div>
         </dl>
-        <p className="text-sm text-muted-foreground">TULAY commission: 0% during testing.</p>
+        <p className="text-sm text-muted-foreground">BUYSON commission: 0% during testing.</p>
       </section>
 
       <section aria-labelledby="sell-requirements" className={`${WRAP} bg-muted/40`}>
         <h2 id="sell-requirements" className="text-heading">Requirements</h2>
-        <p className="text-sm text-muted-foreground">TULAY reviews documents before your listings go live.</p>
+        <p className="text-sm text-muted-foreground">BUYSON reviews documents before your listings go live.</p>
         <ul className="flex flex-col gap-2 text-sm">
           {REQUIRED_DOCUMENTS.map((kind) => (
             <li key={kind} className="flex items-center gap-2">

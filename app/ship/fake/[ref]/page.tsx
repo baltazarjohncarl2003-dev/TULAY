@@ -34,13 +34,13 @@ async function CourierBody({ params }: { params: Promise<{ ref: string }> }) {
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
-        <p className="text-sm font-bold tracking-tight text-primary">TULAY</p>
+        <p className="text-sm font-bold tracking-tight text-primary">BUYSON</p>
         <CardTitle>Test courier page</CardTitle>
         <CardDescription>Move the parcel through each step to test tracking.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Notice tone="warn">
-          Test courier page — no real parcel moves. This stands in for the courier until TULAY goes live.
+          Test courier page — no real parcel moves. This stands in for the courier until BUYSON goes live.
         </Notice>
 
         <div className="flex flex-col divide-y">

@@ -26,7 +26,7 @@ from (values
   ('11111111-1111-4111-8111-111111111112'::uuid, 'buyer2@tulay.test', 'Bea Santos', 'buyer'),
   ('11111111-1111-4111-8111-111111111113'::uuid, 'buyer3@tulay.test', 'Carlo Mendoza', 'buyer'),
   ('22222222-2222-4222-8222-222222222222'::uuid, 'supplier@tulay.test', 'Maria Santos', 'supplier'),
-  ('33333333-3333-4333-8333-333333333333'::uuid, 'admin@tulay.test', 'TULAY Admin', 'buyer'),
+  ('33333333-3333-4333-8333-333333333333'::uuid, 'admin@tulay.test', 'BUYSON Admin', 'buyer'),
   ('a1000000-0000-4000-8000-000000000001'::uuid, 'supplier1@tulay.test', 'PrintHaus Manila', 'supplier'),
   ('a1000000-0000-4000-8000-000000000002'::uuid, 'supplier2@tulay.test', 'Kahon Packaging Co.', 'supplier'),
   ('a1000000-0000-4000-8000-000000000003'::uuid, 'supplier3@tulay.test', 'Cebu SubliPrints', 'supplier'),

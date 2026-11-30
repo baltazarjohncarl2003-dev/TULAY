@@ -1,4 +1,4 @@
--- Banned items and the TULAY AI rate limit. Run with `supabase test db`.
+-- Banned items and the BUYSON AI rate limit. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(16);
@@ -20,7 +20,7 @@ values ('e1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-0000000
 select throws_ok($$
   insert into public.products (supplier_id, category_id, title, description, moq, unit, return_class, listing_type, status, idempotency_key)
   values ('e1000000-0000-4000-8000-000000000001', (select id from public.categories where slug = 'packaging'), 'Box', 'Fits ammunition', 1, 'pcs', 'custom', 'product', 'draft', gen_random_uuid())
-$$, '23514', '"ammunition" is not allowed on TULAY. Remove it and try again.', 'product with a banned term is refused');
+$$, '23514', '"ammunition" is not allowed on BUYSON. Remove it and try again.', 'product with a banned term is refused');
 
 select lives_ok($$
   insert into public.products (supplier_id, category_id, title, description, moq, unit, return_class, listing_type, status, idempotency_key)

@@ -1,5 +1,7 @@
 # TULAY — Architecture Plan
 
+> The brand was renamed from TULAY to **BUYSON** on 2026-11-30 (owner's decision). This dated plan keeps the old name; "BUYSON" below means the earlier Apps Script prototype.
+
 Nov 8, 2026 · @TULAY B2B
 
 ## Summary

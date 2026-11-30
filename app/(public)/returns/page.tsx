@@ -21,9 +21,9 @@ async function Returns() {
   return (
     <LegalPage title="Returns and Refunds" updated="November 9, 2026">
       <p>
-        Every product on TULAY is tagged <strong>standard</strong>, <strong>custom</strong> or{" "}
+        Every product on BUYSON is tagged <strong>standard</strong>, <strong>custom</strong> or{" "}
         <strong>final sale</strong>, and the tag is shown on the product page and at checkout. The supplier handles your
-        request first; TULAY steps in if you cannot agree.
+        request first; BUYSON steps in if you cannot agree.
       </p>
 
       <h2>Report windows</h2>
@@ -55,7 +55,7 @@ async function Returns() {
         <li>Open the order in your account and choose Report a problem.</li>
         <li>Add at least one photo or video and describe the issue.</li>
         <li>If approved, you receive a Return Authorization number and the return address. Do not ship before that.</li>
-        <li>If the supplier declines and you disagree, open a dispute and TULAY will decide.</li>
+        <li>If the supplier declines and you disagree, open a dispute and BUYSON will decide.</li>
       </ol>
 
       <h2>Refunds</h2>

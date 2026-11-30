@@ -13,7 +13,7 @@ export default async function SupplierProductsPage() {
       <PageHeader
         eyebrow="Supplier storefront"
         title="My Product Listings"
-        description="Every listing is reviewed by TULAY before it goes public."
+        description="Every listing is reviewed by BUYSON before it goes public."
       />
       <ProductForm supplierId={supplierId} canList={canList} products={products} newProductKey={newProductKey} />
     </>
