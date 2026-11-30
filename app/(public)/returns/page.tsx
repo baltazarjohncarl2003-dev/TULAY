@@ -19,7 +19,7 @@ export default function ReturnsPage() {
 async function Returns() {
   const w = await getNumberSettings(WINDOWS);
   return (
-    <LegalPage title="Returns and Refunds" updated="November 9, 2026">
+    <LegalPage title="Returns and Refunds" updated="November 30, 2026">
       <p>
         Every product on BUYSON is tagged <strong>standard</strong>, <strong>custom</strong> or{" "}
         <strong>final sale</strong>, and the tag is shown on the product page and at checkout. The supplier handles your
@@ -27,7 +27,7 @@ async function Returns() {
       </p>
 
       <h2>Report windows</h2>
-      <p>Counted from the delivery date recorded by Ninja Van:</p>
+      <p>Counted from the delivery date recorded on your order:</p>
       <ul>
         <li><strong>{w.report_window_damage_days} days</strong> for items damaged in transit, wrong items, or missing items.</li>
         <li><strong>{w.report_window_return_days} days</strong> for change-of-mind returns on standard items.</li>
@@ -61,7 +61,6 @@ async function Returns() {
       <h2>Refunds</h2>
       <ul>
         <li>Card and e-wallet payments are refunded to the original payment method through PayMongo.</li>
-        <li>Cash-on-delivery orders are refunded to the GCash, Maya or bank account you provide.</li>
         <li>Refunds never exceed what you paid for the item.</li>
       </ul>
 

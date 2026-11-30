@@ -94,7 +94,7 @@ export function FulfilmentActions({ order, bookWith = null }: { order: Omit<Orde
         </div>
       );
     }
-    // The fake courier page stands in for tracking updates locally; Ninja Van sends webhooks.
+    // The fake courier page stands in for tracking updates locally; a real courier sends webhooks.
     return (
       <div className="flex flex-wrap gap-4">
         <a href={`/ship/waybills?ids=${id}`} target="_blank" rel="noopener" className="text-sm font-medium text-primary underline">

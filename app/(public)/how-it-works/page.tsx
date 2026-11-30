@@ -39,8 +39,7 @@ export default function HowItWorksPage() {
       <div className="mt-8">
         <Notice tone="warn">
           BUYSON connects buyers and suppliers. BUYSON never holds buyer money: online payments are processed by PayMongo,
-          and buyers pay online for now. Custom-made items need an online downpayment
-          first. Returns follow the <Link href="/returns" className="underline">returns policy</Link>. Supplier approval does not guarantee performance, stock, or regulatory certification.
+          and buyers pay online for now. Returns follow the <Link href="/returns" className="underline">returns policy</Link>. Supplier approval does not guarantee performance, stock, or regulatory certification.
         </Notice>
       </div>
 

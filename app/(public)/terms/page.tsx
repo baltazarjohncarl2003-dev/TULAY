@@ -7,7 +7,7 @@ export const metadata = { title: "Terms and Conditions" };
 // Draft: needs legal review (Consumer Act RA 7394, Internet Transactions Act RA 11967, E-Commerce Act RA 8792).
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="November 9, 2026">
+    <LegalPage title="Terms and Conditions" updated="November 30, 2026">
       <p>
         These terms govern your use of {SITE.name}, operated by {setOr(SITE.legalName, "the BUYSON operator")}
         {isSet(SITE.address) && `, ${SITE.address}`}. By creating an
@@ -19,8 +19,7 @@ export default function TermsPage() {
       <p>
         {SITE.name} is an online marketplace that connects buyers with independent suppliers, manufacturers,
         wholesalers, distributors and service providers. Suppliers make, sell and are responsible for their products and services. {SITE.name} is not the seller, does not
-        manufacture products, and <strong>never holds buyer money</strong>: online payments are processed by PayMongo
-        and cash on delivery is collected by Ninja Van for the supplier.
+        manufacture products, and <strong>never holds buyer money</strong>: online payments are processed by PayMongo.
       </p>
 
       <h2>2. Accounts</h2>
@@ -66,15 +65,15 @@ export default function TermsPage() {
           the payment to us.
         </li>
         <li>
-          Cash on delivery is available through Ninja Van, subject to a per-order limit. Custom-printed items need an
-          online downpayment before production.
+          Orders are paid online. Cash on delivery is not available for now. If your agreed offer has a downpayment, the
+          balance must be paid online before the order ships.
         </li>
         <li>
           Suppliers pay payment processing fees and any {SITE.name} commission, as shown in their account. During the
           testing period {SITE.name} charges no commission. Any change is announced to suppliers in advance and never
           applies to orders already placed.
         </li>
-        <li>Delivery times are estimates from the supplier and Ninja Van.</li>
+        <li>Delivery times are estimates from the supplier and the courier.</li>
       </ul>
 
       <h2>6. Returns, refunds and disputes</h2>
@@ -102,7 +101,7 @@ export default function TermsPage() {
       <h2>9. Liability</h2>
       <p>
         {SITE.name} provides the marketplace as is. To the extent the law allows, {SITE.name} is not liable for the
-        products, acts or omissions of suppliers, buyers, PayMongo or Ninja Van, or for indirect or consequential loss.
+        products, acts or omissions of suppliers, buyers, PayMongo, Lalamove or other couriers, or for indirect or consequential loss.
         Nothing in these terms limits liability that cannot be limited under Philippine law.
       </p>
 

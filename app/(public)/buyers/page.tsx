@@ -217,7 +217,7 @@ async function ReturnsCard() {
         <RotateCcwIcon className="size-5" />
       </span>
       <h3 className="text-card-title">Returns</h3>
-      <p className="text-sm text-muted-foreground">Report windows count from the delivery date recorded by the courier.</p>
+      <p className="text-sm text-muted-foreground">Report windows count from the delivery date recorded on your order.</p>
       <ul className="flex flex-col gap-1 text-sm">
         <li>
           <strong>{w.report_window_damage_days} days</strong> for damaged, wrong or missing items

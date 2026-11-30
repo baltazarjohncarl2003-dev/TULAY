@@ -7,7 +7,7 @@ export const metadata = { title: "Privacy Policy" };
 // Privacy notice under the Data Privacy Act of 2012 (RA 10173), its IRR and NPC issuances. Draft: needs legal review.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="November 9, 2026">
+    <LegalPage title="Privacy Policy" updated="November 30, 2026">
       <p>
         {SITE.name} respects your privacy. This notice explains what personal information we collect, why, how we
         protect it, who we share it with, and the rights you have under the{" "}
@@ -23,7 +23,8 @@ export default function PrivacyPage() {
         <strong>personal information controller</strong> for the information described here. {SITE.name} is a
         marketplace that connects buyers with suppliers, manufacturers, wholesalers, distributors and service
         providers. Suppliers make and sell the products and services;
-        PayMongo processes payments; Ninja Van delivers. {SITE.name} never holds buyer money.
+        PayMongo processes payments. Orders are delivered by Lalamove or by a courier the supplier chooses, or handed over
+        directly. {SITE.name} never holds buyer money.
       </p>
 
       <h2>2. Data Protection Officer</h2>
@@ -41,7 +42,8 @@ export default function PrivacyPage() {
           and email confirmation or password-reset links), and your role (buyer or supplier).
         </li>
         <li>
-          <strong>Business details:</strong> business name, industry, city, province, website, and delivery addresses.
+          <strong>Business details:</strong> business name, industry, city, province, website, and delivery
+          and pickup addresses, including their map locations.
         </li>
         <li>
           <strong>Supplier verification:</strong> registration documents (DTI/SEC, BIR), government IDs of authorized
@@ -53,8 +55,8 @@ export default function PrivacyPage() {
           with the other party, reviews, returns and disputes.
         </li>
         <li>
-          <strong>Payment and delivery records:</strong> payment status and references from PayMongo, and shipment and
-          cash-on-delivery status from Ninja Van. We do not see or store your full card number.
+          <strong>Payment and delivery records:</strong> payment status and references from PayMongo, and shipment
+          status from Lalamove or the supplier. We do not see or store your full card number.
         </li>
         <li>
           <strong>Technical data:</strong> IP address, device and browser type, and security logs. We use cookies only
@@ -91,12 +93,14 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>The other party in your deal.</strong> A supplier sees the buyer details needed to quote, produce and
-          deliver an order. A buyer sees the supplier&apos;s business profile.
+          deliver an order. A buyer sees the supplier&apos;s business profile. If the supplier uses its own courier, it
+          gives that courier the delivery details.
         </li>
         <li>
           <strong>Service providers (personal information processors)</strong> bound by data sharing or processing
           agreements: Supabase (database, sign-in and file storage), Vercel (website hosting), PayMongo (payments),
-          Ninja Van (delivery and cash on delivery), Resend (account and order emails) and
+          Lalamove (delivery prices and bookings, using the names, mobile numbers, addresses and map locations of the
+          sender and recipient), Resend (account and order emails) and
           Sentry (error monitoring).
         </li>
         <li>
