@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LogoMark } from "@/components/logo";
 import { getOrder } from "@/lib/data/orders";
 import { mySupplierId } from "@/lib/data/supplier";
 import { php, qty } from "@/lib/format";
@@ -51,7 +52,10 @@ async function Waybills({ searchParams }: Search) {
             className="waybill flex w-[105mm] flex-col gap-2 border border-black bg-white p-3 text-[11px] leading-tight text-black print:h-[148mm] print:border-0"
           >
             <header className="flex items-center justify-between border-b border-black pb-1.5">
-              <span className="text-base font-bold tracking-tight">BUYSON</span>
+              <span className="flex items-center gap-1.5 text-base font-bold tracking-tight">
+                <LogoMark className="h-6" />
+                BUYSON
+              </span>
               <span className="font-semibold">{carrierLabel(o.shipment.carrier, o.shipment.carrierName)}</span>
             </header>
             {codes ? (

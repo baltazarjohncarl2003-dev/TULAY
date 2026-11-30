@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeftIcon, ArrowLeftRightIcon, BellIcon, LogOutIcon, MessageSquareIcon, ShoppingCartIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { LogoMark } from "@/components/logo";
 import { MessagesMenu } from "@/components/messages-menu";
 import { ROLE_NAV } from "@/components/nav";
 import { WorkspaceNav } from "@/components/workspace-nav";
@@ -35,8 +36,9 @@ export async function WorkspaceShell({ role, userName, children }: { role: Role;
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
         <div className="flex h-14 items-center gap-2 px-4 sm:gap-3">
-          <Link href="/" className="text-base sm:text-xl font-extrabold tracking-tight text-primary">
-            BUYSON
+          <Link href="/" className="flex items-center gap-1.5 text-xl font-extrabold tracking-tight text-brand">
+            <LogoMark className="h-8" />
+            <span className="sr-only lg:not-sr-only">BUYSON</span>
           </Link>
           <Link
             href="/marketplace"

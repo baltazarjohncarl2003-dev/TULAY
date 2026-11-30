@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 import { HeaderSearch } from "@/components/header-search";
+import { LogoMark } from "@/components/logo";
 import { MegaMenu } from "@/components/mega-menu";
 import { MessagesMenu } from "@/components/messages-menu";
 import { BottomNavLinks, MainNavLinks, MobileMenu, type BottomTab, type NavLink } from "@/components/mobile-menu";
@@ -180,8 +181,9 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 md:grid md:h-20 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-8">
         <Link
           href="/"
-          className="text-xl font-extrabold tracking-tight text-primary md:flex md:h-12 md:items-center md:text-4xl lg:text-5xl"
+          className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-brand md:h-12 md:text-2xl lg:text-5xl"
         >
+          <LogoMark className="h-9 lg:h-12" />
           BUYSON
         </Link>
         <HeaderSearch className="hidden w-full md:flex" />
@@ -277,7 +279,8 @@ export function SiteFooter() {
     <footer className="mt-auto bg-ink pb-16 text-ink-foreground md:pb-0">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
         <div className="flex flex-col gap-2 text-sm">
-          <Link href="/" className="text-xl font-extrabold tracking-tight text-white">
+          <Link href="/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-white">
+            <LogoMark className="h-9" />
             BUYSON
           </Link>
         </div>
