@@ -31,5 +31,8 @@ export async function POST(request: Request) {
     console.error("payment webhook", error.message);
     return new Response("Could not record the event", { status: 500 });
   }
+  // A paid event for a session the database does not know yet is not stored as seen. The 503 makes the gateway
+  // retry, and the retry confirms the payment once the session is recorded.
+  if (data === "unknown") return new Response("Unknown payment session", { status: 503 });
   return Response.json({ result: data });
 }

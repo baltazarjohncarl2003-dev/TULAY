@@ -329,6 +329,16 @@ export async function adminVoidShipment(orderId: string, reason: string): Promis
   return error ? dbError(error) : { ok: true };
 }
 
+/** Support: the courier's dashboard shows the parcel delivered but its message never reached BUYSON. Starts the payout hold. */
+export async function adminMarkDelivered(orderId: string, note: string): Promise<ActionResult> {
+  const r = reasonSchema.safeParse(note);
+  if (!uuid.safeParse(orderId).success) return notFound;
+  if (!r.success) return { ok: false, error: r.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_mark_delivered", { p_order_id: orderId, p_note: r.data });
+  return error ? dbError(error) : { ok: true };
+}
+
 /** Support: clears a stuck booking claim after checking on the courier dashboard that nothing was booked. */
 export async function adminReleaseCourierBooking(orderId: string, reason: string): Promise<ActionResult> {
   const r = reasonSchema.safeParse(reason);

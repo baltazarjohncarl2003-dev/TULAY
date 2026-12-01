@@ -3265,6 +3265,10 @@ export type Database = {
         Args: { p_rfq_id: string; p_supplier_ids: string[] }
         Returns: number
       }
+      admin_mark_delivered: {
+        Args: { p_note: string; p_order_id: string }
+        Returns: string
+      }
       admin_record_courier_booking: {
         Args: {
           p_carrier: string

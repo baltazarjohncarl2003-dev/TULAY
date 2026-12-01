@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/action-result";
-import { adminRecordCourierBooking, adminReleaseCourierBooking, adminVoidShipment } from "@/lib/actions/delivery";
+import { adminMarkDelivered, adminRecordCourierBooking, adminReleaseCourierBooking, adminVoidShipment } from "@/lib/actions/delivery";
 
 const reasonSchema = z.string().trim().min(3, "Give a reason (at least 3 characters)").max(500, "Keep the reason under 500 characters");
 
@@ -127,11 +127,13 @@ function ReasonForm({
 export function CourierSupportForms({ orderId, canRelease,
   canVoid,
   canRecord,
+  canDeliver,
 }: {
   orderId: string;
   canRelease: boolean;
   canVoid: boolean;
   canRecord: boolean;
+  canDeliver: boolean;
 }) {
   return (
     <>
@@ -152,6 +154,15 @@ export function CourierSupportForms({ orderId, canRelease,
           button="Void Courier Booking"
           success="Courier booking voided"
           act={(reason) => adminVoidShipment(orderId, reason)}
+        />
+      )}
+      {canDeliver && (
+        <ReasonForm
+          title="Mark delivered"
+          help="Use this only when the courier's own dashboard shows the parcel delivered and this order is still not delivered here. It starts the supplier's payout hold and the buyer's report windows."
+          button="Mark Delivered"
+          success="Order marked delivered"
+          act={(reason) => adminMarkDelivered(orderId, reason)}
         />
       )}
     </>

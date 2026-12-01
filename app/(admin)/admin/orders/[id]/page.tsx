@@ -164,6 +164,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               canRelease={order.courierBookingClaimedAt !== null}
               canRecord={order.courierBookingClaimedAt !== null && order.shipment === null}
               canVoid={order.shipment !== null && !order.shipment.manual && order.shipment.status === "booked"}
+              canDeliver={order.shipment !== null && !order.shipment.manual && ["paid", "confirmed", "in_production", "shipped"].includes(order.status)}
             />
           )}
         </section>
