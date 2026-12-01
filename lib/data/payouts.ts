@@ -40,7 +40,8 @@ export async function payoutsForOrder(orderId: string): Promise<OrderPayout[]> {
   if (error) fail(error);
   return data
     .flatMap((i) =>
-      i.payouts
+      // A cancelled payout was replaced before any money moved, so the order page leaves it out.
+      i.payouts && i.payouts.status !== "cancelled"
         ? [{ ref: i.payouts.ref, status: i.payouts.status, amountCentavos: i.amount_centavos, scheduledAt: i.payouts.scheduled_at, releasedAt: i.payouts.released_at }]
         : [],
     )

@@ -3343,7 +3343,11 @@ export type Database = {
         }[]
       }
       admin_supplier_owners: {
-        Args: { p_name_like: string; p_supplier_ids: string[] }
+        Args: {
+          p_name_like: string
+          p_owner_ids: string[]
+          p_supplier_ids: string[]
+        }
         Returns: {
           business_name: string
           owner_id: string
@@ -4087,7 +4091,7 @@ export type Database = {
       payment_method: "card" | "ewallet" | "online_banking" | "qrph"
       payment_option: "online" | "cod" | "split"
       payment_status: "pending" | "paid" | "failed" | "expired" | "needs_review"
-      payout_status: "scheduled" | "released"
+      payout_status: "scheduled" | "released" | "cancelled"
       product_status: "draft" | "pending" | "approved" | "rejected"
       product_unit: "pcs" | "boxes" | "packs" | "sets" | "kg"
       proof_status: "sent" | "approved" | "changes_requested"
@@ -4328,7 +4332,7 @@ export const Constants = {
       payment_method: ["card", "ewallet", "online_banking", "qrph"],
       payment_option: ["online", "cod", "split"],
       payment_status: ["pending", "paid", "failed", "expired", "needs_review"],
-      payout_status: ["scheduled", "released"],
+      payout_status: ["scheduled", "released", "cancelled"],
       product_status: ["draft", "pending", "approved", "rejected"],
       product_unit: ["pcs", "boxes", "packs", "sets", "kg"],
       proof_status: ["sent", "approved", "changes_requested"],

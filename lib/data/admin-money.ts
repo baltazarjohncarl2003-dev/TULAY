@@ -200,7 +200,7 @@ export async function listRefundHistory(page: number): Promise<Paged<AdminRefund
 
 // ---------------------------------------------------------------- payouts
 
-export const PAYOUT_STATUSES = ["scheduled", "released"] as const;
+export const PAYOUT_STATUSES = ["scheduled", "released", "cancelled"] as const;
 
 // A claim in any of these still ties up the order's money.
 const CLOSED_CLAIMS = ["declined", "resolved", "cancelled"];
