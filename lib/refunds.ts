@@ -15,11 +15,12 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function settleRefund(refundId: string): Promise<ActionResult> {
   const admin = createAdminClient();
-  const { data: rf } = await admin
+  const { data: rf, error: readError } = await admin
     .from("refunds")
     .select("amount_centavos, reason, status, idempotency_key, payments(provider_ref)")
     .eq("id", refundId)
     .maybeSingle();
+  if (readError) return readFailed(refundId, readError);
   if (rf?.status !== "pending") return { ok: true }; // already settled (retry or double click)
   const providerRef = rf.payments?.provider_ref;
   if (!providerRef) return { ok: false, error: "Refund recorded; BUYSON finance will complete it." };
@@ -49,16 +50,28 @@ export async function settleRefund(refundId: string): Promise<ActionResult> {
  */
 export async function settleRefundGroup(refundId: string): Promise<ActionResult> {
   const admin = createAdminClient();
-  const { data: one } = await admin.from("refunds").select("id, group_id").eq("id", refundId).maybeSingle();
+  const { data: one, error: readError } = await admin.from("refunds").select("id, group_id").eq("id", refundId).maybeSingle();
+  if (readError) return readFailed(refundId, readError);
   if (!one) return { ok: true };
   const head = one.group_id ?? one.id;
-  const { data: pending } = await admin.from("refunds").select("id").eq("status", "pending").or(`id.eq.${head},group_id.eq.${head}`);
+  const { data: pending, error: listError } = await admin
+    .from("refunds")
+    .select("id")
+    .eq("status", "pending")
+    .or(`id.eq.${head},group_id.eq.${head}`);
+  if (listError) return readFailed(refundId, listError);
   let first: ActionResult | null = null;
   for (const r of pending ?? []) {
     const done = await settleRefund(r.id);
     if (!done.ok && !first) first = done;
   }
   return first ?? { ok: true };
+}
+
+/** A failed read is not "already settled": the refund stays pending and finance must see it. */
+function readFailed(refundId: string, error: { code?: string; message: string }): ActionResult {
+  console.error("refund read failed", refundId, error.code ?? error.message);
+  return { ok: false, error: "The refund is not confirmed yet. BUYSON finance can retry it from Payments." };
 }
 
 /** Finance: re-sends a refund that is still pending (the server stopped before the gateway answered). */

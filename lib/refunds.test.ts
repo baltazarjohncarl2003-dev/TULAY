@@ -6,8 +6,9 @@ const rpc = vi.fn(async () => ({ error: null }));
 const row = { amount_centavos: 5000, reason: "Claim", status: "pending", idempotency_key: "key-1", payments: { provider_ref: "ref-1" } };
 
 let groupId: string | null = null;
+let readError: { message: string } | null = null;
 let pendingIds: { id: string }[] = [];
-const orFilter = vi.fn(async () => ({ data: pendingIds }));
+const orFilter = vi.fn(async () => ({ data: pendingIds, error: null }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/payments", () => ({ getPaymentProvider: () => ({ refund }) }));
@@ -15,7 +16,14 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc,
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { ...row, id: "r1", group_id: groupId } }), or: orFilter }) }) }),
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => (readError ? { data: null, error: readError } : { data: { ...row, id: "r1", group_id: groupId }, error: null }),
+          or: orFilter,
+        }),
+      }),
+    }),
   }),
 }));
 
@@ -39,6 +47,17 @@ describe("settleRefund", () => {
     refund.mockRejectedValue(new RefundRefusedError("declined"));
     expect((await settleRefund("r1")).ok).toBe(false);
     expect(rpc).toHaveBeenCalledWith("complete_refund", { p_refund_id: "r1", p_provider_refund_ref: null, p_success: false });
+  });
+
+  it("returns an error, not ok, when the refund cannot be read", async () => {
+    readError = { message: "permission denied for table refunds" };
+    try {
+      expect((await settleRefund("r1")).ok).toBe(false);
+      expect((await settleRefundGroup("r1")).ok).toBe(false);
+      expect(refund).not.toHaveBeenCalled();
+    } finally {
+      readError = null;
+    }
   });
 
   it("leaves the refund pending when the outcome is unknown", async () => {

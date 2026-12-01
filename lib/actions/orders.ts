@@ -40,15 +40,24 @@ export async function addToCart(raw: Record<string, unknown>): Promise<AddToCart
   const supabase = await createClient();
   const { data: user } = await supabase.auth.getUser();
   if (!user.user) return { ok: false, error: "Sign in to add items to your cart.", unauthenticated: true };
-  const found = supabase.from("cart_items").select("id").eq("product_id", productId);
-  const { data: before } = await (variantId ? found.eq("variant_id", variantId) : found.is("variant_id", null)).maybeSingle();
-  const { error } = await supabase
-    .from("cart_items")
-    .upsert(
-      { user_id: user.user.id, product_id: productId, variant_id: variantId || null, quantity },
-      { onConflict: "user_id,product_id,variant_id" },
-    );
-  return error ? dbError(error) : { ok: true, existed: !!before };
+  const line = () => {
+    const found = supabase.from("cart_items").select("id").eq("product_id", productId);
+    return (variantId ? found.eq("variant_id", variantId) : found.is("variant_id", null)).maybeSingle();
+  };
+  // Column grants: insert (product_id, variant_id, quantity; user_id defaults to the caller) and update (quantity) only,
+  // so no upsert: a PostgREST upsert updates every column it sends.
+  const setQuantity = async (id: string): Promise<AddToCartResult> => {
+    const { error } = await supabase.from("cart_items").update({ quantity }).eq("id", id);
+    return error ? dbError(error) : { ok: true, existed: true };
+  };
+  const { data: before } = await line();
+  if (before) return setQuantity(before.id);
+  const { error } = await supabase.from("cart_items").insert({ product_id: productId, variant_id: variantId || null, quantity });
+  if (error?.code === "23505") {
+    const { data: raced } = await line(); // a parallel add (double click) inserted it first
+    if (raced) return setQuantity(raced.id);
+  }
+  return error ? dbError(error) : { ok: true, existed: false };
 }
 
 export async function updateCartItem(id: string, quantity: number): Promise<ActionResult> {
