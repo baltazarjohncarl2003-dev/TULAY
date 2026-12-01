@@ -116,7 +116,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <div className="flex min-w-0 flex-col gap-4">
           <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-accent text-primary/70">
             {p.imageUrl ? (
-              <Image src={p.imageUrl} alt={p.title} fill unoptimized={p.imageUrl.startsWith("data:")} sizes="(min-width: 1024px) 40rem, 100vw" className="object-cover" />
+              <Image src={p.imageUrl} alt={p.title} fill preload unoptimized={p.imageUrl.startsWith("data:")} sizes="(min-width: 1024px) 40rem, 100vw" className="object-cover" />
             ) : (
               <CategoryIcon slug={p.categorySlug} className="size-24" />
             )}

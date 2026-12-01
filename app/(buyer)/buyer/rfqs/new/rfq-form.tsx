@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ChevronDownIcon, GlobeIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -231,8 +232,7 @@ function RfqFormFields({
 
         <div className="flex items-center gap-3">
           {author.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={author.avatarUrl} alt="" className="size-10 rounded-full object-cover" />
+            <Image src={author.avatarUrl} alt="" width={40} height={40} className="size-10 rounded-full object-cover" />
           ) : (
             <span aria-hidden className="grid size-10 place-items-center rounded-full bg-primary font-semibold text-primary-foreground">
               {author.name.charAt(0).toUpperCase()}

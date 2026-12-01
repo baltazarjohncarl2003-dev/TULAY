@@ -16,10 +16,14 @@ import { createClient } from "@/lib/supabase/server";
 /** Cache tag for every public catalog read; actions that change a live listing or supplier call updateTag(CATALOG_TAG). */
 export const CATALOG_TAG = "catalog";
 
-/** Marks a "use cache" read as public catalog data: shared by all visitors, refreshed within a minute. */
+/**
+ * Marks a "use cache" read as public catalog data: shared by all visitors, refreshed within a minute of a
+ * visit. Kept up to 7 days so the first visitor after a quiet spell gets the old page while it refreshes,
+ * instead of waiting for a rebuild (owner, 2026-12-01). In-app edits call updateTag(CATALOG_TAG) at once.
+ */
 function catalogCache() {
   cacheTag(CATALOG_TAG);
-  cacheLife("minutes");
+  cacheLife({ stale: 300, revalidate: 60, expire: 7 * 24 * 60 * 60 });
 }
 
 type DbSupplierStatus = Database["public"]["Enums"]["supplier_status"];

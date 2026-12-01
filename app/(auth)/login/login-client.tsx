@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/co
 import { Input } from "@/components/ui/input";
 import type { ActionResult } from "@/lib/action-result";
 import { safeNextPath } from "@/lib/next-path";
-import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordSchema, signInSchema, signUpSchema } from "@/lib/validation/forms";
 import { finishSignIn, requestPasswordReset, resendConfirmation } from "./actions";
 
@@ -20,6 +19,7 @@ const TOO_MANY = "Too many attempts. Wait a minute and try again.";
 async function signIn(raw: Record<string, unknown>, next: string | null): Promise<ActionResult> {
   const input = signInSchema.safeParse(raw);
   if (!input.success) return { ok: false, error: "Please fix the highlighted fields." };
+  const { createClient } = await import("@/lib/supabase/client");
   const { data, error } = await createClient().auth.signInWithPassword(input.data);
   if (error?.code === "email_not_confirmed") {
     return { ok: false, error: "Confirm your email first. Open the link we sent to your inbox." };
@@ -34,6 +34,7 @@ async function signUp(raw: Record<string, unknown>): Promise<ActionResult> {
   if (!input.success) return { ok: false, error: "Please fix the highlighted fields." };
   const { email, password, name, role } = input.data;
   // The handle_new_user trigger reads full_name and role; /auth/confirm sends the person on to `next`.
+  const { createClient } = await import("@/lib/supabase/client");
   const { error } = await createClient().auth.signUp({
     email,
     password,

@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { cloneElement, isValidElement, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
+// Type only: pages that just use Field or NativeSelect must not load zod.
+import type { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
+import { fieldErrorsOf } from "@/lib/field-errors";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 
@@ -35,7 +37,7 @@ export function useServerForm<S extends z.ZodType>(
     const raw = formToObject(new FormData(e.currentTarget));
     const result = schema.safeParse(raw);
     if (!result.success) {
-      setErrors(z.flattenError(result.error).fieldErrors as Errors);
+      setErrors(fieldErrorsOf(result.error.issues));
       toast.error("Please fix the highlighted fields.");
       return;
     }

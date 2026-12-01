@@ -1,6 +1,6 @@
-import { createCn } from "cn/config";
+import { createCn } from "cn/engine";
+import tables from "./cn-tables";
 
-// The type scale in app/globals.css: register it as font sizes so cn() never drops one as a "text color".
-export const cn = createCn({
-  extend: { classGroups: { "font-size": [{ text: ["display", "title", "heading", "card-title", "body", "meta", "micro"] }] } },
-});
+// Merge tables compiled from our sources and cn.config.mjs (the custom type scale) by `cn build`;
+// withCn in next.config.ts rebuilds them on `next dev` and `next build`. Commit lib/cn-tables.ts when it changes.
+export const cn = createCn(tables);

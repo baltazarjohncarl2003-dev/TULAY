@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // cn build output (withCn in next.config.ts).
+    "lib/cn-tables.ts",
     // Supabase CLI generated files.
     "supabase/.temp/**",
     // Playwright output (a failed run leaves trace-viewer JavaScript here).

@@ -36,7 +36,9 @@ export function SavedItemsProvider({ initial, children }: { initial?: Saved | nu
   useEffect(() => {
     if (initial !== undefined) return;
     let live = true;
-    getMySaved().then(
+    // No Supabase session cookie = a visitor: skip the server call (the server would read the same cookie).
+    const signedIn = /(?:^|;\s*)sb-[^=]*-auth-token/.test(document.cookie);
+    (signedIn ? getMySaved() : Promise.resolve(null)).then(
       (s) => live && setSigned(s),
       () => live && setSigned(null),
     );

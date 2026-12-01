@@ -96,7 +96,6 @@ export function SupplierRow({ supplier, products }: { supplier: Supplier; produc
                         src={p.imageUrl}
                         alt=""
                         fill
-                        unoptimized
                         sizes="11rem"
                         className="object-cover"
                       />

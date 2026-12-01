@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
 import { toast } from "sonner";
 import { setAvatar } from "@/lib/actions/account";
-import { createClient } from "@/lib/supabase/client";
 
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const MAX_BYTES = 2 * 1024 * 1024; // matches the avatars bucket limit
@@ -27,6 +26,7 @@ export function AvatarUpload({ userId, name, url }: { userId: string; name: stri
     }
     const storagePath = `${userId}/${crypto.randomUUID()}.${ext}`;
     startTransition(async () => {
+      const { createClient } = await import("@/lib/supabase/client");
       const bucket = createClient().storage.from("avatars");
       const { error } = await bucket.upload(storagePath, file, { contentType: file.type });
       if (error) {

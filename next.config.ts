@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withCn } from "cn/next";
 
 // Supabase storage host for next/image. The local stack sits on a private IP, which the optimizer refuses unless allowed.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
@@ -73,4 +74,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Compiles lib/cn-tables.ts (class-merge tables fitted to our sources) before dev and build, so cn() ships
+// ~9 KB of tables instead of the full Tailwind config.
+export default withCn(nextConfig, {
+  config: "cn.config.mjs",
+  out: "lib/cn-tables.ts",
+  content: ["{app,components,lib}/**/*.{ts,tsx}"],
+});

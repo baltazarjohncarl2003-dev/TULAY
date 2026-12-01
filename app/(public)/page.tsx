@@ -165,7 +165,7 @@ export default async function HomePage() {
           ) : (
           <div className="grid items-start gap-3 md:grid-cols-[1fr_15rem] lg:grid-cols-[1fr_17rem]">
             <SwipeRow label="Popular searches">
-              {popular.map(({ term, image }) => (
+              {popular.map(({ term, image }, i) => (
                 <li key={term} className="flex w-[38%] shrink-0 snap-start p-0.5 sm:w-[24%]">
                   <Link
                     href={`/marketplace?q=${encodeURIComponent(term)}`}
@@ -180,6 +180,7 @@ export default async function HomePage() {
                         src={image}
                         alt=""
                         fill
+                        loading={i < 4 ? "eager" : undefined}
                         sizes="(min-width: 1024px) 150px, (min-width: 640px) 24vw, 38vw"
                         className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
                       />
