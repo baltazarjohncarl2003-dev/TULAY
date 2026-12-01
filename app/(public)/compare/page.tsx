@@ -12,7 +12,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const ids = [...new Set(raw.split(",").filter(Boolean))].slice(0, COMPARE_MAX);
   const { products, suppliers } = ids.length ? await listLiveProductsByIds(ids) : { products: [], suppliers: [] };
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-6">
+    <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6">
       <Suspense>
         <CompareClient initial={{ ids, products, suppliers }} categories={CATEGORIES} />
       </Suspense>

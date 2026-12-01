@@ -298,23 +298,53 @@ export async function listSuppliers(): Promise<Supplier[]> {
   return data.map(toSupplier);
 }
 
-/** An approved supplier's storefront with its live listings, newest first; null if not public. */
-export async function getStorefront(id: string): Promise<{ supplier: Supplier; products: Product[] } | null> {
+/** Listings per storefront page. */
+export const STOREFRONT_PAGE_SIZE = 20;
+
+/** Live listings of a supplier, newest first, `from` to `to` inclusive, with the total count. */
+function liveListingsOf(supabase: ReturnType<typeof createPublicClient>, supplierId: string, from: number, to: number) {
+  return supabase
+    .from("products")
+    .select(PRODUCT_COLUMNS, { count: "exact" })
+    .eq("supplier_id", supplierId)
+    .eq("status", "approved")
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(from, to);
+}
+
+/**
+ * An approved supplier's storefront with one page of its live listings, newest first; null if not public.
+ * A page past the end comes back with no products (the total still says how many there are).
+ */
+export async function getStorefront(
+  id: string,
+  page = 1,
+): Promise<{ supplier: Supplier; products: Product[]; total: number } | null> {
   "use cache";
   catalogCache();
   if (!UUID.test(id)) return null;
   const supabase = createPublicClient();
-  const { data: s, error } = await supabase.from("suppliers").select(SUPPLIER_COLUMNS).eq("id", id).eq("status", "verified").maybeSingle();
+  const from = (Math.max(1, page) - 1) * STOREFRONT_PAGE_SIZE;
+  const [{ data: s, error }, listings] = await Promise.all([
+    supabase.from("suppliers").select(SUPPLIER_COLUMNS).eq("id", id).eq("status", "verified").maybeSingle(),
+    liveListingsOf(supabase, id, from, from + STOREFRONT_PAGE_SIZE - 1),
+  ]);
   if (error) fail(error);
   if (!s) return null;
-  const { data: products, error: e2 } = await supabase
-    .from("products")
-    .select(PRODUCT_COLUMNS)
-    .eq("supplier_id", id)
-    .eq("status", "approved")
-    .order("created_at", { ascending: false });
-  if (e2) fail(e2);
-  return { supplier: toSupplier(s), products: products.map((p) => toProduct(p)) };
+  // PostgREST answers a range past the end with 416; that is just an empty page.
+  if (listings.error && listings.status !== 416) fail(listings.error);
+  return { supplier: toSupplier(s), products: (listings.data ?? []).map((p) => toProduct(p)), total: listings.count ?? 0 };
+}
+
+/** A supplier's `limit` newest live listings (product page "more from this seller"). Cached for all visitors. */
+export async function newestListings(supplierId: string, limit: number): Promise<Product[]> {
+  "use cache";
+  catalogCache();
+  if (!UUID.test(supplierId)) return [];
+  const { data, error } = await liveListingsOf(createPublicClient(), supplierId, 0, limit - 1);
+  if (error) fail(error);
+  return data.map((p) => toProduct(p));
 }
 
 // ---------------------------------------------------------------- supplier workspace

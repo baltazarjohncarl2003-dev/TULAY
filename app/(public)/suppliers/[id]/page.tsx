@@ -7,7 +7,7 @@ import { ProductCard } from "@/components/product-card";
 import { ApprovedBadge, BUSINESS_TYPE_LABEL } from "@/components/supplier-card";
 import { buttonVariants } from "@/components/ui/button";
 import { categoryName } from "@/lib/categories";
-import { getStorefront } from "@/lib/data/catalog";
+import { getStorefront, STOREFRONT_PAGE_SIZE } from "@/lib/data/catalog";
 import { supplierReviews } from "@/lib/data/claims";
 import { date, qty } from "@/lib/format";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
@@ -26,17 +26,27 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title, description, openGraph: { title, description, images: [DEFAULT_OG_IMAGE] } };
 }
 
-export default async function SupplierPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const found = await getStorefront(id);
+export default async function SupplierPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
+  const [{ id }, { page: raw }] = await Promise.all([params, searchParams]);
+  const n = Number(Array.isArray(raw) ? raw[0] : raw);
+  const page = Number.isSafeInteger(n) && n > 1 ? n : 1;
+  const found = await getStorefront(id, page);
   if (!found) notFound();
   const s = found.supplier;
   const products = found.products;
+  const totalPages = Math.ceil(found.total / STOREFRONT_PAGE_SIZE);
+  const pageHref = (to: number) => (to > 1 ? `/suppliers/${s.id}?page=${to}#products` : `/suppliers/${s.id}#products`);
   const reviews = await supplierReviews(s.id);
   const location = [s.city, s.province].filter(Boolean).join(", ");
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
       <header className="flex flex-col gap-4 rounded-lg bg-ink p-6 text-ink-foreground sm:flex-row sm:items-center">
         <div
           aria-hidden="true"
@@ -81,7 +91,28 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
             ))}
           </div>
         ) : (
-          <EmptyState title="No listings published yet." />
+          <EmptyState title={found.total > 0 ? "No listings on this page." : "No listings published yet."} />
+        )}
+        {totalPages > 1 && (
+          <nav aria-label="Listing pages" className="flex items-center justify-between gap-2 text-sm">
+            {page > 1 ? (
+              <Link href={pageHref(page - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                Previous
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="text-muted-foreground">
+              Page {page} of {totalPages}
+            </span>
+            {page < totalPages ? (
+              <Link href={pageHref(page + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                Next
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
         )}
       </section>
 

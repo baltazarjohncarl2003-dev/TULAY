@@ -68,7 +68,8 @@ export default function SellPage() {
         </div>
       </section>
 
-      <Suspense fallback={null}>
+      {/* Full-height fallback: the details are long, so an empty one would pull the footer up and then drop it. */}
+      <Suspense fallback={<div className="min-h-screen" />}>
         <SellDetails />
       </Suspense>
     </main>

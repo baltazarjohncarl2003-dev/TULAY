@@ -24,7 +24,7 @@ export default async function RequestsPage({
   const totalPages = Math.ceil(total / BOARD_PAGE_SIZE);
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-6">
+    <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6">
       <PageHeader
         eyebrow="Buyer requests"
         title="What buyers need"

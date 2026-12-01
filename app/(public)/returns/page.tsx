@@ -10,7 +10,8 @@ const WINDOWS = ["report_window_damage_days", "report_window_return_days", "repo
 // Windows are admin settings read at request time; final values await legal review per CLAUDE.md open items.
 export default function ReturnsPage() {
   return (
-    <Suspense fallback={null}>
+    // Full-height fallback: the policy text is long, so an empty one would pull the footer up and then drop it.
+    <Suspense fallback={<div className="min-h-screen" />}>
       <Returns />
     </Suspense>
   );

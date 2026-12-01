@@ -10,7 +10,7 @@ import { ProductActions } from "./product-actions";
 import { ApprovedBadge, BUSINESS_TYPE_LABEL } from "@/components/supplier-card";
 import { buttonVariants } from "@/components/ui/button";
 import { CATEGORIES, categoryName } from "@/lib/categories";
-import { getProduct, getStorefront, searchProducts } from "@/lib/data/catalog";
+import { getProduct, newestListings, searchProducts } from "@/lib/data/catalog";
 import { claimSettings, supplierReviews } from "@/lib/data/claims";
 import type { Product, Supplier } from "@/lib/types";
 import { label, php, qty } from "@/lib/format";
@@ -73,13 +73,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const s = found.supplier;
   const cat = CATEGORIES.find((c) => c.slug === p.categorySlug);
   const topSlug = cat?.parentSlug ?? p.categorySlug;
-  const [storefront, related, reviews, claims] = await Promise.all([
-    getStorefront(p.supplierId),
+  const [newest, related, reviews, claims] = await Promise.all([
+    // One extra in case this listing is among them.
+    newestListings(p.supplierId, 6),
     searchProducts({ category: topSlug, sort: "newest", pageSize: 12 }),
     supplierReviews(s.id),
     claimSettings(),
   ]);
-  const moreFromSupplier = (storefront?.products ?? [])
+  const moreFromSupplier = newest
     .filter((x) => x.id !== p.id)
     .slice(0, 5)
     .map((product) => ({ product, supplier: s }));
@@ -90,7 +91,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const crumbs = [...new Set([topSlug, p.categorySlug])];
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-6">
       {p.status !== "approved" && (
         <Notice tone="warn">Preview: this listing is {p.status} and is not public yet.</Notice>
       )}
