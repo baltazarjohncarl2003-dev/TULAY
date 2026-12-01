@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowLeftIcon, ArrowLeftRightIcon, BellIcon, LogOutIcon, MessageSquareIcon, ShoppingCartIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -8,30 +10,91 @@ import { ROLE_NAV } from "@/components/nav";
 import { WorkspaceNav } from "@/components/workspace-nav";
 import { signOut } from "@/app/(auth)/login/actions";
 import { canAdmin, getSessionUser } from "@/lib/auth";
-import { myAvatarUrl } from "@/lib/data/account";
+import { avatarUrl } from "@/lib/data/account";
 import { countUnreadNotifications } from "@/lib/data/notifications";
 import { getCart } from "@/lib/data/orders";
-import { mySellerName } from "@/lib/data/supplier";
 import type { Role } from "@/lib/types";
 
 const ICON_LINK = cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative [&_svg:not([class*='size-'])]:size-6");
 
-/** Signed-in layout: top bar + role sidebar (horizontal scroller on mobile). Server-rendered; refreshes with router.refresh(). */
-export async function WorkspaceShell({ role, userName, children }: { role: Role; userName: string; children: React.ReactNode }) {
-  // Failed counts or names must not take down every workspace page.
-  const [user, unread, cartLines, sellerName, avatar] = await Promise.all([
-    getSessionUser(),
-    countUnreadNotifications().catch(() => 0),
-    role === "admin" ? Promise.resolve(0) : getCart().then((c) => c.length).catch(() => 0),
-    role === "supplier" ? mySellerName().catch(() => null) : Promise.resolve(null),
-    myAvatarUrl().catch(() => null),
-  ]);
-  // Selling mode speaks as the business, not the person.
-  const displayName = sellerName || userName || "My account";
-  // Hide admin pages the admin's sub-roles cannot use; the database still enforces them.
-  const nav = ROLE_NAV[role].filter((n) => !n.roles || (user !== null && canAdmin(user, ...n.roles)));
-  const showMessages = role !== "admin" || (user !== null && canAdmin(user, "support"));
+// Each piece that reads the session streams in on its own; a failed count or name never takes down the page.
 
+async function CartLink() {
+  const lines = await getCart().then((c) => c.length, () => 0);
+  return (
+    <Link href="/buyer/cart" aria-label={lines > 0 ? `Cart, ${lines} ${lines === 1 ? "line" : "lines"}` : "Cart"} className={ICON_LINK}>
+      <ShoppingCartIcon aria-hidden />
+      {lines > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-micro leading-4 font-semibold text-primary-foreground">
+          {lines > 99 ? "99+" : lines}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+async function NotificationsLink({ role }: { role: Role }) {
+  const unread = await countUnreadNotifications().catch(() => 0);
+  return (
+    <Link href={`/${role}/notifications`} aria-label={`Notifications, ${unread} unread`} className={ICON_LINK}>
+      <BellIcon aria-hidden />
+      {unread > 0 && <span aria-hidden className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive ring-2 ring-background" />}
+    </Link>
+  );
+}
+
+function AccountLinkView({ role, name, avatar }: { role: Role; name: string; avatar: string | null }) {
+  return (
+    <Link href={`/${role}/account`} aria-label={`My account: ${name}`} className="flex items-center gap-2 text-sm">
+      {avatar ? (
+        <Image src={avatar} alt="" width={32} height={32} className="size-8 rounded-full object-cover" />
+      ) : (
+        <span className="grid size-8 place-items-center rounded-full bg-primary font-semibold text-primary-foreground">
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      <span className="hidden max-w-48 truncate lg:inline">{name}</span>
+    </Link>
+  );
+}
+
+async function AccountLink({ role }: { role: Role }) {
+  const user = await getSessionUser();
+  // Selling mode speaks as the business, not the person.
+  const name = (role === "supplier" && (user?.supplier?.businessName || user?.businessName)) || user?.fullName || user?.email || "My account";
+  return <AccountLinkView role={role} name={name} avatar={avatarUrl(user?.avatarPath ?? null)} />;
+}
+
+/** Admin pages the admin's sub-roles cannot use are hidden; the database still enforces them. */
+async function AdminNav({ variant }: { variant: "mobile" | "sidebar" }) {
+  const user = await getSessionUser();
+  return <WorkspaceNav nav={ROLE_NAV.admin.filter((n) => !n.roles || (user !== null && canAdmin(user, ...n.roles)))} variant={variant} />;
+}
+
+async function AdminMessagesLink() {
+  const user = await getSessionUser();
+  if (!user || !canAdmin(user, "support")) return null;
+  return (
+    <Link href="/admin/messages" aria-label="Messages" className={ICON_LINK}>
+      <MessageSquareIcon aria-hidden />
+    </Link>
+  );
+}
+
+function Nav({ role, variant }: { role: Role; variant: "mobile" | "sidebar" }) {
+  if (role !== "admin") return <WorkspaceNav nav={ROLE_NAV[role]} variant={variant} />;
+  return (
+    <Suspense fallback={<WorkspaceNav nav={ROLE_NAV.admin.filter((n) => !n.roles)} variant={variant} />}>
+      <AdminNav variant={variant} />
+    </Suspense>
+  );
+}
+
+/**
+ * Signed-in layout: top bar + role sidebar (horizontal scroller on mobile). The frame reads no request data, so it
+ * paints at once; counts, avatar and name stream in. Refreshes with router.refresh().
+ */
+export function WorkspaceShell({ role, children }: { role: Role; children: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
@@ -68,45 +131,35 @@ export async function WorkspaceShell({ role, userName, children }: { role: Role;
               </Link>
             )}
             {role !== "admin" && (
-              <Link
-                href="/buyer/cart"
-                aria-label={cartLines > 0 ? `Cart, ${cartLines} ${cartLines === 1 ? "line" : "lines"}` : "Cart"}
-                className={ICON_LINK}
+              <Suspense
+                fallback={
+                  <Link href="/buyer/cart" aria-label="Cart" className={ICON_LINK}>
+                    <ShoppingCartIcon aria-hidden />
+                  </Link>
+                }
               >
-                <ShoppingCartIcon aria-hidden />
-                {cartLines > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-micro leading-4 font-semibold text-primary-foreground">
-                    {cartLines > 99 ? "99+" : cartLines}
-                  </span>
-                )}
-              </Link>
+                <CartLink />
+              </Suspense>
             )}
             {role !== "admin" ? (
               <MessagesMenu href={`/${role}/messages`} variant="workspace" triggerClassName={ICON_LINK} />
             ) : (
-              showMessages && (
-                <Link href="/admin/messages" aria-label="Messages" className={ICON_LINK}>
-                  <MessageSquareIcon aria-hidden />
-                </Link>
-              )
+              <Suspense fallback={null}>
+                <AdminMessagesLink />
+              </Suspense>
             )}
-            <Link href={`/${role}/notifications`} aria-label={`Notifications, ${unread} unread`} className={ICON_LINK}>
-              <BellIcon aria-hidden />
-              {unread > 0 && (
-                <span aria-hidden className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive ring-2 ring-background" />
-              )}
-            </Link>
-            <Link href={`/${role}/account`} aria-label={`My account: ${displayName}`} className="flex items-center gap-2 text-sm">
-              {avatar ? (
-                // eslint-disable-next-line @next/next/no-img-element -- small public storage image, no optimizer needed
-                <img src={avatar} alt="" className="size-8 rounded-full object-cover" />
-              ) : (
-                <span className="grid size-8 place-items-center rounded-full bg-primary font-semibold text-primary-foreground">
-                  {displayName.slice(0, 1).toUpperCase()}
-                </span>
-              )}
-              <span className="hidden max-w-48 truncate lg:inline">{displayName}</span>
-            </Link>
+            <Suspense
+              fallback={
+                <Link href={`/${role}/notifications`} aria-label="Notifications" className={ICON_LINK}>
+                  <BellIcon aria-hidden />
+                </Link>
+              }
+            >
+              <NotificationsLink role={role} />
+            </Suspense>
+            <Suspense fallback={<AccountLinkView role={role} name="My account" avatar={null} />}>
+              <AccountLink role={role} />
+            </Suspense>
             <form action={signOut}>
               <button type="submit" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <LogOutIcon aria-hidden="true" className="sm:hidden" />
@@ -115,11 +168,11 @@ export async function WorkspaceShell({ role, userName, children }: { role: Role;
             </form>
           </div>
         </div>
-        <WorkspaceNav nav={nav} variant="mobile" />
+        <Nav role={role} variant="mobile" />
       </header>
       <div className="flex flex-1">
         <aside className="hidden w-60 shrink-0 border-r bg-muted/30 p-3 lg:block">
-          <WorkspaceNav nav={nav} variant="sidebar" />
+          <Nav role={role} variant="sidebar" />
         </aside>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
           {children}

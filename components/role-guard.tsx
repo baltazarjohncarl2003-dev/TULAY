@@ -1,16 +1,39 @@
+import { Suspense } from "react";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { requireRole, type UserRole } from "@/lib/auth";
 
-/** Checks the session and role, then renders the workspace. Must sit inside a <Suspense> (reads cookies). */
-export async function RoleGuard({ role, children }: { role: UserRole; children: React.ReactNode }) {
-  const user = await requireRole(role);
+/**
+ * The workspace frame at once (logo, menu: no request data, so it is in the instant shell), and the page once
+ * the session and role check pass. The page renders in parallel (Next.js renders layouts and pages together)
+ * but nothing of it is sent before the check; RLS still guards every read.
+ */
+export function RoleGuard({ role, children }: { role: UserRole; children: React.ReactNode }) {
   return (
-    <WorkspaceShell role={role} userName={user.fullName || user.email}>
-      {children}
+    <WorkspaceShell role={role}>
+      <Suspense fallback={<WorkspaceFallback />}>
+        <Guarded role={role}>{children}</Guarded>
+      </Suspense>
     </WorkspaceShell>
   );
 }
 
+async function Guarded({ role, children }: { role: UserRole; children: React.ReactNode }) {
+  await requireRole(role);
+  return children;
+}
+
 export function WorkspaceFallback() {
-  return <div className="flex flex-1 items-center justify-center p-8 text-sm text-muted-foreground">Loading your workspace…</div>;
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-6">
+      <div className="h-8 w-64 animate-pulse rounded-md bg-muted" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="h-24 animate-pulse rounded-md bg-muted" />
+        <div className="h-24 animate-pulse rounded-md bg-muted" />
+        <div className="h-24 animate-pulse rounded-md bg-muted" />
+        <div className="h-24 animate-pulse rounded-md bg-muted" />
+      </div>
+      <div className="h-64 animate-pulse rounded-md bg-muted" />
+      <span className="sr-only">Loading your workspace…</span>
+    </div>
+  );
 }

@@ -1,5 +1,4 @@
 import "server-only";
-import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getCourier } from "@/lib/shipping";
@@ -65,27 +64,10 @@ export async function getMyApplication(): Promise<SupplierApplication | null> {
   };
 }
 
-/** The signed-in user's supplier id, or null when they have not applied. Once per request. */
-export const mySupplierId = cache(async (): Promise<string | null> => {
-  const user = await getSessionUser();
-  if (!user) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("suppliers").select("id").eq("owner_id", user.id).maybeSingle();
-  if (error) throw new Error(error.message);
-  return data?.id ?? null;
-});
-
-/** The name the signed-in account sells under: its store name, else its profile business name; null if neither. */
-export const mySellerName = cache(async (): Promise<string | null> => {
-  const user = await getSessionUser();
-  if (!user) return null;
-  const supabase = await createClient();
-  const [store, profile] = await Promise.all([
-    supabase.from("suppliers").select("business_name").eq("owner_id", user.id).maybeSingle(),
-    supabase.from("profiles").select("business_name").eq("id", user.id).single(),
-  ]);
-  return store.data?.business_name || profile.data?.business_name || null;
-});
+/** The signed-in user's supplier id, or null when they have not applied (from the per-request identity read). */
+export async function mySupplierId(): Promise<string | null> {
+  return (await getSessionUser())?.supplier?.id ?? null;
+}
 
 /** Links to the supplier's own uploaded documents, valid for an hour (storage RLS: owner and verifiers only). */
 export async function signedDocumentUrls(paths: string[]): Promise<Record<string, string>> {
@@ -125,8 +107,7 @@ export type PickupSettings = Database["public"]["Tables"]["supplier_pickup_setti
 
 /** Verified supplier: pickup settings for Ninja Van bookings. */
 export async function getMyNinjaVan(): Promise<{ pickup: PickupSettings | null }> {
-  const supabase = await createClient();
-  const { data: sid } = await supabase.rpc("my_supplier_id");
+  const [supabase, sid] = await Promise.all([createClient(), mySupplierId()]);
   if (!sid) return { pickup: null };
   const { data: pickup } = await supabase.from("supplier_pickup_settings").select("*").eq("supplier_id", sid).maybeSingle();
   return { pickup };
@@ -144,8 +125,8 @@ export async function getCourierVehicles(): Promise<Vehicle[]> {
 
 export async function getMyShippingRates(): Promise<{ rates: Partial<Record<ShippingZone, number>>; flatFeeCentavos: number }> {
   const supabase = await createClient();
-  const [{ data: sid }, { data: flat }] = await Promise.all([
-    supabase.rpc("my_supplier_id"),
+  const [sid, { data: flat }] = await Promise.all([
+    mySupplierId(),
     supabase.from("platform_settings").select("value").eq("key", "shipping_flat_fee_centavos").maybeSingle(),
   ]);
   const { data, error } = sid

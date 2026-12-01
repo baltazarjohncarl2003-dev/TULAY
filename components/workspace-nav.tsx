@@ -2,18 +2,36 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import type { NavItem } from "@/components/nav";
 
-/** Workspace links with the current page highlighted: a horizontal scroller on mobile, a sidebar on desktop. */
-export function WorkspaceNav({ nav, variant }: { nav: NavItem[]; variant: "mobile" | "sidebar" }) {
+type Props = { nav: NavItem[]; variant: "mobile" | "sidebar" };
+
+/**
+ * Workspace links with the current page highlighted: a horizontal scroller on mobile, a sidebar on desktop.
+ * On dynamic routes the path is not known when the shell is prerendered, so the links show unhighlighted
+ * until the highlight streams in.
+ */
+export function WorkspaceNav(props: Props) {
+  return (
+    <Suspense fallback={<NavLinks {...props} active={undefined} />}>
+      <ActiveNav {...props} />
+    </Suspense>
+  );
+}
+
+function ActiveNav({ nav, variant }: Props) {
   const pathname = usePathname();
   // Longest matching prefix wins so /buyer/rfqs/new doesn't also light up /buyer/rfqs.
   const active = nav
     .filter((n) => pathname === n.href || pathname.startsWith(n.href + "/"))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  return <NavLinks nav={nav} variant={variant} active={active} />;
+}
 
+function NavLinks({ nav, variant, active }: Props & { active: string | undefined }) {
   // relative: keeps the absolutely positioned sr-only "(opens in a new tab)" inside the scroller, or it widens the page.
   if (variant === "mobile")
     return (

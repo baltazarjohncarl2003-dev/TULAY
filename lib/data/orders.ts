@@ -197,9 +197,8 @@ async function ordersQuery(view: "buyer" | "supplier", count: boolean) {
   let q = supabase.from("orders").select(ORDER_COLUMNS, count ? { count: "exact" } : undefined);
   if (view === "buyer") q = q.eq("buyer_id", user.id);
   else {
-    const { data: s } = await supabase.from("suppliers").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!s) return null;
-    q = q.eq("supplier_id", s.id);
+    if (!user.supplier) return null;
+    q = q.eq("supplier_id", user.supplier.id);
   }
   return { q }; // wrapped: the builder is thenable, so returning it from an async function would run it
 }

@@ -72,9 +72,8 @@ export async function listClaims(view: "buyer" | "supplier" | "admin"): Promise<
   let q = supabase.from("claims").select(CLAIM_COLUMNS).order("created_at", { ascending: false });
   if (view === "buyer") q = q.eq("buyer_id", user.id);
   if (view === "supplier") {
-    const { data: s } = await supabase.from("suppliers").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!s) return [];
-    q = q.eq("supplier_id", s.id);
+    if (!user.supplier) return [];
+    q = q.eq("supplier_id", user.supplier.id);
   }
   // shortcut: no paging yet; add range() once accounts have hundreds of claims.
   const { data, error } = await q;
@@ -172,9 +171,8 @@ export async function listReviews(view: "supplier" | "admin"): Promise<Review[]>
   const supabase = await createClient();
   let q = supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(200);
   if (view === "supplier") {
-    const { data: s } = await supabase.from("suppliers").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!s) return [];
-    q = q.eq("supplier_id", s.id);
+    if (!user.supplier) return [];
+    q = q.eq("supplier_id", user.supplier.id);
   }
   const { data, error } = await q;
   if (error) fail(error);

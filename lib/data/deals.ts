@@ -42,55 +42,67 @@ function fail(error: { message: string }): never {
   throw new Error(error.message);
 }
 
+// An RFQ with everything about it, in one request: invites (with the invited supplier), quotes, offers,
+// selections and the buyer's contact. RLS applies to every embedded table, so each viewer gets exactly what
+// separate reads would give them (a hidden buyer profile comes back null).
+const RFQ_DEEP =
+  `${RFQ_COLUMNS}, rfq_invites(rfq_id, supplier_id, status, created_at, suppliers(${SUPPLIER_COLUMNS})), quotes(*), offers(*), selections(*), profiles(id, full_name, business_name, email, phone)` as const;
+/** RFQ_DEEP plus the message threads (one RFQ only). */
+const RFQ_DEEP_MESSAGES = `${RFQ_DEEP}, rfq_messages(*)` as const;
+
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type Viewer = DealBundle["viewer"];
-type RfqRow = {
-  id: string; ref: string; buyer_id: string; product: string; description: string; specs: string; quantity: number | null;
-  unit: Rfq["unit"]; city: string; province: string; required_by: string | null; budget_centavos: number | null;
-  sharing_consent: boolean; public_board: boolean; delivery_preference: Rfq["deliveryPreference"]; needs_bir_invoice: boolean;
-  status: Rfq["status"]; created_at: string; categories: { slug: string } | null;
-};
+type DeepRow = NonNullable<Awaited<ReturnType<typeof deepRfqs>>["data"]>[number];
+type MessageRow = NonNullable<Awaited<ReturnType<typeof deepRfqsWithMessages>>["data"]>[number]["rfq_messages"][number];
+type RfqRow = DeepRow & { rfq_messages?: MessageRow[] };
+
+const deepRfqs = (supabase: Supabase) => supabase.from("rfqs").select(RFQ_DEEP);
+const deepRfqsWithMessages = (supabase: Supabase) => supabase.from("rfqs").select(RFQ_DEEP_MESSAGES);
 
 const empty = (viewer: Viewer): DealBundle => ({
   viewer, rfqs: [], invites: [], quotes: [], offers: [], messages: [], selections: [], suppliers: [], buyers: {},
 });
 
-/** The session, its client and the viewer's own supplier id; null when signed out. Once per request. */
-const viewerOf = cache(async (): Promise<{ supabase: Supabase; viewer: Viewer } | null> => {
+/** The viewer's ids, from the per-request identity read; null when signed out. */
+async function viewerOf(): Promise<Viewer | null> {
   const user = await getSessionUser();
-  if (!user) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("suppliers").select("id").eq("owner_id", user.id).maybeSingle();
-  if (error) fail(error);
-  return { supabase, viewer: { userId: user.id, role: user.role, supplierId: data?.id ?? null } };
-});
+  return user ? { userId: user.id, role: user.role, supplierId: user.supplier?.id ?? null } : null;
+}
 
 const SIGNED_OUT: Viewer = { userId: "", role: "buyer", supplierId: null };
 
-/** Everything about the given RFQs (already read and in display order): invites, quotes, offers, selections, names. */
-async function bundleFor(supabase: Supabase, viewer: Viewer, rfqRows: RfqRow[], withMessages: boolean): Promise<DealBundle> {
-  if (rfqRows.length === 0) return empty(viewer);
-  const ids = rfqRows.map((r) => r.id);
-  const [invites, quotes, offers, messages, selections, notes] = await Promise.all([
-    supabase.from("rfq_invites").select("rfq_id, supplier_id, status, created_at").in("rfq_id", ids),
-    supabase.from("quotes").select("*").in("rfq_id", ids).order("created_at"),
-    supabase.from("offers").select("*").in("rfq_id", ids).order("seq"),
-    withMessages ? supabase.from("rfq_messages").select("*").in("rfq_id", ids).order("id") : { data: [], error: null },
-    supabase.from("selections").select("*").in("rfq_id", ids),
-    // The review note is not readable from the table; this returns it only for the buyer's own RFQs (or support).
-    supabase.rpc("rfq_review_notes", { p_ids: ids }),
-  ]);
-  for (const r of [invites, quotes, offers, messages, selections, notes]) if (r.error) fail(r.error);
-  const noteFor = new Map((notes.data ?? []).map((n) => [n.rfq_id, n.note]));
+/** Unique RFQs in first-seen order (list pages reach the same RFQ through several quotes or selections). */
+function uniqueRfqs(rows: (RfqRow | null)[]): RfqRow[] {
+  const byId = new Map<string, RfqRow>();
+  for (const r of rows) if (r && !byId.has(r.id)) byId.set(r.id, r);
+  return [...byId.values()];
+}
 
-  const supplierIds = [...new Set(invites.data!.map((i) => i.supplier_id))];
-  const buyerIds = [...new Set(rfqRows.map((r) => r.buyer_id))];
-  const [sups, profiles] = await Promise.all([
-    supplierIds.length ? supabase.from("suppliers").select(SUPPLIER_COLUMNS).in("id", supplierIds) : { data: [], error: null },
-    supabase.from("profiles").select("id, full_name, business_name, email, phone").in("id", buyerIds),
-  ]);
-  if (sups.error) fail(sups.error);
-  if (profiles.error) fail(profiles.error);
+/**
+ * The bundle for RFQ rows already read with RFQ_DEEP and in display order. The review note is not readable from
+ * the table: rfq_review_notes returns it only for the buyer's own RFQs (or support admins), so it is asked only
+ * when the viewer could get one. Pass `notes` when they were read alongside the rows.
+ */
+async function bundleFor(
+  supabase: Supabase,
+  viewer: Viewer,
+  rfqRows: RfqRow[],
+  notes?: { rfq_id: string; note: string }[],
+): Promise<DealBundle> {
+  if (rfqRows.length === 0) return empty(viewer);
+  if (!notes) {
+    const ids = rfqRows.filter((r) => viewer.role === "admin" || r.buyer_id === viewer.userId).map((r) => r.id);
+    const res = ids.length ? await supabase.rpc("rfq_review_notes", { p_ids: ids }) : { data: [], error: null };
+    if (res.error) fail(res.error);
+    notes = res.data ?? [];
+  }
+  const noteFor = new Map(notes.map((n) => [n.rfq_id, n.note]));
+  const invites = rfqRows.flatMap((r) => r.rfq_invites);
+  const quotes = rfqRows.flatMap((r) => r.quotes).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const offers = rfqRows.flatMap((r) => r.offers).sort((a, b) => a.seq - b.seq);
+  const messages = rfqRows.flatMap((r) => r.rfq_messages ?? []).sort((a, b) => a.id - b.id);
+  const sups = new Map(invites.flatMap((i) => (i.suppliers ? [[i.suppliers.id, i.suppliers] as const] : [])));
+  const profiles = rfqRows.flatMap((r) => (r.profiles ? [r.profiles] : []));
 
   return {
     viewer,
@@ -102,63 +114,65 @@ async function bundleFor(supabase: Supabase, viewer: Viewer, rfqRows: RfqRow[], 
       budgetCentavos: r.budget_centavos, sharingConsent: r.sharing_consent, publicBoard: r.public_board, deliveryPreference: r.delivery_preference,
       needsBirInvoice: r.needs_bir_invoice, status: r.status, reviewNote: noteFor.get(r.id) ?? "", createdAt: r.created_at,
     })),
-    invites: invites.data!.map((i) => ({ rfqId: i.rfq_id, supplierId: i.supplier_id, status: i.status, createdAt: i.created_at })),
-    quotes: quotes.data!.map((q) => ({
+    invites: invites.map((i) => ({ rfqId: i.rfq_id, supplierId: i.supplier_id, status: i.status, createdAt: i.created_at })),
+    quotes: quotes.map((q) => ({
       id: q.id, ref: q.ref, rfqId: q.rfq_id, supplierId: q.supplier_id, revision: q.revision, quantity: q.quantity,
       unitPriceCentavos: q.unit_price_centavos, setupFeeCentavos: q.setup_fee_centavos, shippingFeeCentavos: q.shipping_fee_centavos,
       taxCentavos: q.tax_centavos, leadDays: q.lead_days, validUntil: q.valid_until, paymentTerms: q.payment_terms, notes: q.notes,
       createdAt: q.created_at, priceTiers: q.price_tiers as PriceTier[], deliveryTerms: q.delivery_terms, birInvoice: q.bir_invoice,
     })),
-    offers: offers.data!.map((o) => ({
+    offers: offers.map((o) => ({
       id: o.id, rfqId: o.rfq_id, supplierId: o.supplier_id, quoteId: o.quote_id, actorId: o.actor_id, action: o.action,
       quantity: o.quantity, unitPriceCentavos: o.unit_price_centavos, leadDays: o.lead_days, paymentTerms: o.payment_terms,
       message: o.message, relatedOfferId: o.related_offer_id, createdAt: o.created_at,
     })),
-    messages: messages.data!.map((m) => ({
+    messages: messages.map((m) => ({
       id: String(m.id), rfqId: m.rfq_id, supplierId: m.supplier_id, senderId: m.sender_id, body: m.body, createdAt: m.created_at,
     })),
-    selections: selections.data!.map((s) => ({
+    // selections.rfq_id is unique, so each RFQ embeds one selection or null.
+    selections: rfqRows.flatMap((r) => (r.selections ? [r.selections] : [])).map((s) => ({
       id: s.id, ref: s.ref, rfqId: s.rfq_id, buyerId: s.buyer_id, supplierId: s.supplier_id, quoteId: s.quote_id,
       amountCentavos: s.amount_centavos, amountIsEstimate: s.amount_is_estimate, status: "recorded" as const,
     })),
-    suppliers: sups.data!.map(toSupplier),
+    suppliers: [...sups.values()].map(toSupplier),
     buyers: Object.fromEntries(
-      profiles.data!.map((p) => [p.id, { name: p.full_name, businessName: p.business_name, email: p.email, phone: p.phone }]),
+      profiles.map((p) => [p.id, { name: p.full_name, businessName: p.business_name, email: p.email, phone: p.phone }]),
     ),
   };
-}
-
-/** RFQ rows by id, in the order of `ids` (ids the viewer may not see are dropped). */
-async function rfqsByIds(supabase: Supabase, ids: string[]): Promise<RfqRow[]> {
-  if (ids.length === 0) return [];
-  const { data, error } = await supabase.from("rfqs").select(RFQ_COLUMNS).in("id", ids);
-  if (error) fail(error);
-  const byId = new Map(data.map((r) => [r.id, r]));
-  return [...new Set(ids)].flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One RFQ with everything about it, including its message threads. Empty when it is not visible. Once per request. */
 export const loadDeal = cache(async (rfqId: string): Promise<DealBundle> => {
-  const v = await viewerOf();
-  if (!v) return empty(SIGNED_OUT);
-  if (!UUID.test(rfqId)) return empty(v.viewer);
-  return bundleFor(v.supabase, v.viewer, await rfqsByIds(v.supabase, [rfqId]), true);
+  if (!UUID.test(rfqId)) return empty((await viewerOf()) ?? SIGNED_OUT);
+  const supabase = await createClient();
+  // All three at once: RLS scopes the RFQ and the notes to the caller, whoever they turn out to be.
+  const [viewer, rows, notes] = await Promise.all([
+    viewerOf(),
+    deepRfqsWithMessages(supabase).eq("id", rfqId),
+    supabase.rpc("rfq_review_notes", { p_ids: [rfqId] }),
+  ]);
+  if (!viewer) return empty(SIGNED_OUT);
+  if (rows.error) fail(rows.error);
+  if (notes.error) fail(notes.error);
+  return bundleFor(supabase, viewer, rows.data, notes.data);
 });
 
 /** Dashboards: every open RFQ the viewer can see, newest first, then the most recent closed ones. No messages. */
 export const loadDashboardDeals = cache(async (): Promise<DealBundle> => {
-  const v = await viewerOf();
-  if (!v) return empty(SIGNED_OUT);
+  const supabase = await createClient();
   const open = `(${OPEN_RFQ_STATUSES.join(",")})`;
-  const [openRows, closedRows] = await Promise.all([
-    v.supabase.from("rfqs").select(RFQ_COLUMNS).filter("status", "in", open).order("created_at", { ascending: false }),
-    v.supabase.from("rfqs").select(RFQ_COLUMNS).not("status", "in", open).order("created_at", { ascending: false }).limit(RECENT_CLOSED),
+  // RLS scopes the RFQs to the caller, so they need not wait for the identity read.
+  const [viewer, openRows, closedRows] = await Promise.all([
+    viewerOf(),
+    deepRfqs(supabase).filter("status", "in", open).order("created_at", { ascending: false }),
+    deepRfqs(supabase).not("status", "in", open).order("created_at", { ascending: false }).limit(RECENT_CLOSED),
   ]);
+  if (!viewer) return empty(SIGNED_OUT);
   if (openRows.error) fail(openRows.error);
   if (closedRows.error) fail(closedRows.error);
-  return bundleFor(v.supabase, v.viewer, [...openRows.data, ...closedRows.data], false);
+  return bundleFor(supabase, viewer, [...openRows.data, ...closedRows.data]);
 });
 
 export type DealListView = "buyer_rfqs" | "supplier_invites" | "supplier_quotes" | "admin_rfqs" | "admin_selections";
@@ -178,13 +192,12 @@ const paged = (rows: string[], total: number | null, page: number, perPage = tot
  * params.q (ref or product); without a status filter, page 1 starts with every RFQ waiting for review.
  */
 export async function loadDealPage(view: DealListView, params: ListParams): Promise<{ deals: DealBundle; paged: Paged<string> }> {
-  const v = await viewerOf();
-  if (!v) return { deals: empty(SIGNED_OUT), paged: paged([], 0, 1) };
-  const { supabase, viewer } = v;
+  const [viewer, supabase] = await Promise.all([viewerOf(), createClient()]);
+  if (!viewer) return { deals: empty(SIGNED_OUT), paged: paged([], 0, 1) };
   const [from, to] = range(params.page);
 
   if (view === "buyer_rfqs" || view === "admin_rfqs") {
-    let q = supabase.from("rfqs").select(RFQ_COLUMNS, { count: "exact" });
+    let q = supabase.from("rfqs").select(RFQ_DEEP, { count: "exact" });
     let review: RfqRow[] = [];
     if (view === "buyer_rfqs") {
       q = q.eq("buyer_id", viewer.userId);
@@ -199,7 +212,7 @@ export async function loadDealPage(view: DealListView, params: ListParams): Prom
         // The review queue first: unpaged, it is bounded by the review workload.
         q = q.neq("status", "under_review");
         if (params.page === 1) {
-          let r = supabase.from("rfqs").select(RFQ_COLUMNS).eq("status", "under_review");
+          let r = deepRfqs(supabase).eq("status", "under_review");
           if (like) r = r.or(`ref.ilike.${like},product.ilike.${like}`);
           const res = await r.order("created_at", { ascending: false });
           if (res.error) fail(res.error);
@@ -211,7 +224,7 @@ export async function loadDealPage(view: DealListView, params: ListParams): Prom
     if (error) fail(error);
     const rows = [...review, ...data];
     return {
-      deals: await bundleFor(supabase, viewer, rows, false),
+      deals: await bundleFor(supabase, viewer, rows),
       paged: paged(rows.map((r) => r.id), (count ?? 0) + review.length, params.page, count),
     };
   }
@@ -220,36 +233,36 @@ export async function loadDealPage(view: DealListView, params: ListParams): Prom
     if (!viewer.supplierId) return { deals: empty(viewer), paged: paged([], 0, 1) };
     const { data, count, error } = await supabase
       .from("rfq_invites")
-      .select("rfq_id", { count: "exact" })
+      .select(`rfq_id, rfqs(${RFQ_DEEP})`, { count: "exact" })
       .eq("supplier_id", viewer.supplierId)
       .order("created_at", { ascending: false })
       .range(from, to);
     if (error) fail(error);
     const ids = data.map((i) => i.rfq_id);
-    return { deals: await bundleFor(supabase, viewer, await rfqsByIds(supabase, ids), false), paged: paged(ids, count, params.page) };
+    return { deals: await bundleFor(supabase, viewer, uniqueRfqs(data.map((i) => i.rfqs))), paged: paged(ids, count, params.page) };
   }
 
   if (view === "supplier_quotes") {
     if (!viewer.supplierId) return { deals: empty(viewer), paged: paged([], 0, 1) };
     const { data, count, error } = await supabase
       .from("quotes")
-      .select("id, rfq_id", { count: "exact" })
+      .select(`id, rfqs(${RFQ_DEEP})`, { count: "exact" })
       .eq("supplier_id", viewer.supplierId)
       .order("created_at", { ascending: false })
       .range(from, to);
     if (error) fail(error);
-    const deals = await bundleFor(supabase, viewer, await rfqsByIds(supabase, data.map((q) => q.rfq_id)), false);
+    const deals = await bundleFor(supabase, viewer, uniqueRfqs(data.map((q) => q.rfqs)));
     return { deals, paged: paged(data.map((q) => q.id), count, params.page) };
   }
 
   // admin_selections
   const { data, count, error } = await supabase
     .from("selections")
-    .select("id, rfq_id", { count: "exact" })
+    .select(`id, rfqs(${RFQ_DEEP})`, { count: "exact" })
     .order("created_at", { ascending: false })
     .range(from, to);
   if (error) fail(error);
-  const deals = await bundleFor(supabase, viewer, await rfqsByIds(supabase, data.map((s) => s.rfq_id)), false);
+  const deals = await bundleFor(supabase, viewer, uniqueRfqs(data.map((s) => s.rfqs)));
   return { deals, paged: paged(data.map((s) => s.id), count, params.page) };
 }
 
@@ -274,9 +287,9 @@ const ZERO: DealCounts = {
 
 /** Once per request; zeros when signed out. */
 export const getDealCounts = cache(async (): Promise<DealCounts> => {
-  const v = await viewerOf();
-  if (!v) return ZERO;
-  const { data, error } = await v.supabase.rpc("deal_counts");
+  const supabase = await createClient();
+  const [viewer, { data, error }] = await Promise.all([viewerOf(), supabase.rpc("deal_counts")]);
+  if (!viewer) return ZERO;
   if (error) fail(error);
   const n = (data ?? {}) as Record<string, number>;
   return {

@@ -1,4 +1,5 @@
 import "server-only";
+import { getSessionUser } from "@/lib/auth";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -51,8 +52,5 @@ export async function listBoardRequests(page: number): Promise<{ requests: Board
 
 /** True when the signed-in user has a supplier account (any status; the database still requires it verified to quote). */
 export async function hasSupplierAccount(): Promise<boolean> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("my_supplier_id");
-  if (error) throw new Error(error.message);
-  return !!data;
+  return !!(await getSessionUser())?.supplier;
 }

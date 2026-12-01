@@ -107,12 +107,8 @@ export async function loadChatInbox(before: InboxCursor | null = null): Promise<
   const user = await getSessionUser();
   if (!user || user.role === "admin") return null;
   const supabase = await createClient();
-  const [rows, mine] = await Promise.all([
-    supabase.rpc("chat_inbox", { p_before_at: before?.at, p_before_id: before?.id, p_limit: INBOX_PAGE + 1 }),
-    supabase.rpc("my_supplier_id"),
-  ]);
+  const rows = await supabase.rpc("chat_inbox", { p_before_at: before?.at, p_before_id: before?.id, p_limit: INBOX_PAGE + 1 });
   if (rows.error) throw new Error(rows.error.message);
-  if (mine.error) throw new Error(mine.error.message);
   const chats = rows.data.slice(0, INBOX_PAGE).map((r): ChatSummary => {
     const kind = r.kind === "rfq" ? "rfq" : "direct";
     const side = r.side === "supplier" ? "supplier" : "buyer";
@@ -135,7 +131,7 @@ export async function loadChatInbox(before: InboxCursor | null = null): Promise<
   });
   return {
     viewerId: user.id,
-    supplierId: mine.data ?? null,
+    supplierId: user.supplier?.id ?? null,
     chats,
     hasMore: rows.data.length > INBOX_PAGE,
     loadedAt: new Date().toISOString(),

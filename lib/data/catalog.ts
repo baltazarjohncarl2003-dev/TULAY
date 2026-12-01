@@ -351,11 +351,8 @@ export async function newestListings(supplierId: string, limit: number): Promise
 
 /** The signed-in supplier's listings in every status (with review notes), newest first. Empty if not a supplier. */
 export async function listMyProducts(): Promise<{ supplierId: string | null; canList: boolean; products: Product[] }> {
-  const user = await getSessionUser();
-  if (!user) return { supplierId: null, canList: false, products: [] };
-  const supabase = await createClient();
-  const { data: s, error } = await supabase.from("suppliers").select("id, status").eq("owner_id", user.id).maybeSingle();
-  if (error) fail(error);
+  const [user, supabase] = await Promise.all([getSessionUser(), createClient()]);
+  const s = user?.supplier;
   if (!s) return { supplierId: null, canList: false, products: [] };
   const { data, error: e2 } = await supabase
     .from("products")

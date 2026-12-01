@@ -19,6 +19,12 @@ export type SessionUser = {
   aal: string | null;
   /** Admin sub-roles held (empty for non-admins). The database enforces them; the UI only hides what would fail. */
   subRoles: AdminSubRole[];
+  /** Path in the public avatars bucket, or null. */
+  avatarPath: string | null;
+  /** The profile's business name ("" when not given). */
+  businessName: string;
+  /** The account's supplier (selling) record, any status; null until they apply. */
+  supplier: { id: string; status: Database["public"]["Enums"]["supplier_status"]; businessName: string } | null;
 };
 
 export type AdminSubRole = Database["public"]["Enums"]["admin_sub_role"];
@@ -28,26 +34,53 @@ export function canAdmin(user: Pick<SessionUser, "subRoles">, ...roles: AdminSub
   return user.subRoles.includes("super_admin") || roles.some((r) => user.subRoles.includes(r));
 }
 
-/** The signed-in user, verified against Supabase Auth (getClaims checks the JWT). Once per request. */
+/** The user id inside a JWT, unverified (null when unreadable). */
+function tokenSubject(token: string): string | null {
+  try {
+    const sub: unknown = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()).sub;
+    return typeof sub === "string" ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The signed-in user with everything pages ask about identity (profile, avatar, supplier record, admin roles),
+ * verified against Supabase Auth (getClaims checks the JWT). One database read, once per request.
+ */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   // Session checks read the clock (token expiry); mark the render as request-time first (Cache Components).
   await connection();
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
+  // The profile read starts from the session token's own (unverified) user id instead of waiting for getClaims.
+  // That is safe: the database verifies the token on the read (RLS), and the row is used only when getClaims
+  // confirms the same user.
+  const { data: s } = await supabase.auth.getSession();
+  const sub = s.session ? tokenSubject(s.session.access_token) : null;
+  if (!sub) return null;
+  const [{ data }, { data: p }] = await Promise.all([
+    supabase.auth.getClaims(),
+    supabase
+      .from("profiles")
+      .select("id, email, role, status, full_name, avatar_path, business_name, suppliers(id, status, business_name), admin_roles(sub_role)")
+      .eq("id", sub)
+      .maybeSingle(),
+  ]);
   const claims = data?.claims;
-  if (!claims?.sub) return null;
-  const { data: p } = await supabase
-    .from("profiles")
-    .select("id, email, role, status, full_name")
-    .eq("id", claims.sub)
-    .maybeSingle();
-  if (!p) return null;
-  let subRoles: AdminSubRole[] = [];
-  if (p.role === "admin") {
-    const { data: roles } = await supabase.from("admin_roles").select("sub_role").eq("user_id", p.id);
-    subRoles = (roles ?? []).map((r) => r.sub_role);
-  }
-  return { id: p.id, email: p.email, role: p.role, status: p.status, fullName: p.full_name, aal: claims.aal ?? null, subRoles };
+  if (!claims?.sub || claims.sub !== sub || !p) return null;
+  return {
+    id: p.id,
+    email: p.email,
+    role: p.role,
+    status: p.status,
+    fullName: p.full_name,
+    aal: claims.aal ?? null,
+    // Only admins hold sub-roles; never trust a row for anyone else.
+    subRoles: p.role === "admin" ? p.admin_roles.map((r) => r.sub_role) : [],
+    avatarPath: p.avatar_path,
+    businessName: p.business_name ?? "",
+    supplier: p.suppliers ? { id: p.suppliers.id, status: p.suppliers.status, businessName: p.suppliers.business_name } : null,
+  };
 });
 
 /** The fake courier page is for the order's supplier or BUYSON support, never the buyer. */

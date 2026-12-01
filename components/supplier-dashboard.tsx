@@ -30,20 +30,20 @@ const LISTING_STATUSES = [
 export async function SupplierDashboard() {
   await connection();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
-  const [deals, mine, orders, claims, payouts, notifications] = await Promise.all([
+  const [deals, mine, orders, claims, payouts, notifications, app, replyHours] = await Promise.all([
     loadDashboardDeals(),
     listMyProducts(),
     listOpenOrders("supplier"),
     listClaims("supplier"),
     listPayouts(),
     listMyNotifications(5),
+    getMyApplication(),
+    // Admin setting; until it exists no reply-time warning is shown (nothing is hardcoded).
+    getNumberSettings(["invite_reply_hours"]).then(
+      (s) => s.invite_reply_hours,
+      () => null,
+    ),
   ]);
-  const app = await getMyApplication();
-  // Admin setting; until it exists no reply-time warning is shown (nothing is hardcoded).
-  const replyHours = await getNumberSettings(["invite_reply_hours"]).then(
-    (s) => s.invite_reply_hours,
-    () => null,
-  );
   const supplierId = deals.viewer.supplierId;
 
   const missing = missingDocuments(app?.documents.map((d) => d.kind) ?? []);
