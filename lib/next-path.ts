@@ -9,7 +9,8 @@ export function safeNextPath(raw: unknown): string | null {
   if (typeof raw !== "string" || raw.length > 512) return null;
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\") || /[\u0000-\u001f]/.test(raw)) return null;
   const url = new URL(raw, "http://same.site");
-  if (url.origin !== "http://same.site") return null;
+  // Removing dot segments can turn "/.//evil.example" into "//evil.example", which a browser reads as another host.
+  if (url.origin !== "http://same.site" || url.pathname.startsWith("//")) return null;
   if (url.pathname === "/login" || url.pathname === "/mfa") return null;
   return url.pathname + url.search;
 }

@@ -228,6 +228,9 @@ double_confirm_changes = true
 enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = true
+# Audit 2026-12-01: Supabase Auth can also demand the current password on a password change
+# (update_password_require_current_password; reset-link sessions are exempt), but CLI 2.113 has no config key for it,
+# so it is off locally. Turn it on in the hosted project's Auth settings.
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "60s" # legacy COOLDOWN_MS
 # Number of characters used in the email OTP.
@@ -259,11 +262,12 @@ content_path = "./supabase/templates/reset-password.html"
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./templates/password_changed_notification.html"
+# Tells the owner of an account when its password changes (audit 2026-12-01). Hosted: Authentication > Emails >
+# Security notifications > "Password changed", with this template.
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Your BUYSON password was changed"
+content_path = "./templates/password-changed.html" # notification paths resolve from supabase/
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.

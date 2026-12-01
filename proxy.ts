@@ -3,8 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isPrefetch, MODE_COOKIE, modeForPath } from "@/lib/mode";
 import { PATH_HEADER } from "@/lib/next-path";
 
-// Refreshes the Supabase session cookie on every page request (Server Components can't write cookies).
-// Authorization is not done here: role guards live in the workspace layouts and in RLS.
+// Refreshes the Supabase session cookie on every page request (Server Components can't write cookies), and sends
+// signed-out visitors of the workspaces to sign in before any page renders. Roles are checked by the workspace
+// layouts (RoleGuard) and every read by RLS; this is only the signed-in check.
+const WORKSPACE = /^\/(buyer|supplier|admin)(\/|$)/;
+
 export async function proxy(request: NextRequest) {
   // Overwrites any client-sent value; consumers still validate it with safeNextPath.
   request.headers.set(PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search);
@@ -26,7 +29,15 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getClaims();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims && WORKSPACE.test(request.nextUrl.pathname)) {
+    // Proxy redirects must be absolute; nextUrl keeps the host the visitor used. Keep any refreshed cookies.
+    const login = new URL("/login", request.nextUrl);
+    login.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    const redirect = NextResponse.redirect(login, 307);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
   // Remember the hub last used so the public ribbon shows Post a Request (buying) or Buyer Requests (selling).
   // Only real visits count: <Link> prefetches of hub links (footer, Switch button) must not flip the mode.
   const mode = isPrefetch(request.headers) ? null : modeForPath(request.nextUrl.pathname);

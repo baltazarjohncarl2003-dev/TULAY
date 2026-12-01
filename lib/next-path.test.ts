@@ -10,6 +10,12 @@ describe("safeNextPath", () => {
       expect(safeNextPath(bad)).toBeNull();
     }
   });
+  it("rejects paths that become protocol-relative once dot segments are removed (audit 2026-12-01)", () => {
+    for (const bad of ["/.//evil.example", "/..//evil.example", "/x/..//evil.example", "/%2e//evil.example"]) {
+      expect(safeNextPath(bad)).toBeNull();
+    }
+    expect(safeNextPath("/buyer/orders?x=1")).toBe("/buyer/orders?x=1");
+  });
   it("rejects auth pages to avoid loops", () => {
     expect(safeNextPath("/login?next=/x")).toBeNull();
     expect(safeNextPath("/mfa")).toBeNull();

@@ -5,7 +5,9 @@
 --   buyer2@tulay.test    buyer (Bea Santos)
 --   buyer3@tulay.test    buyer (Carlo Mendoza)
 --   supplier@tulay.test  supplier (no application yet)
---   admin@tulay.test     super admin (enrol an authenticator app on first sign-in)
+--   admin@tulay.test     super admin. Two-step code: add the key VQHTT4FKL4XKACO6IVG6VLMXLPNQJODW (local only) to an
+--                        authenticator app. Admins must have a verified authenticator before they get the role (audit
+--                        2026-12-01), so the seed admin comes with one.
 --   supplier1@tulay.test ... supplier13@tulay.test  sample supplier owners (supplier1 = PrintHaus Manila, verified;
 --                        supplier5 = Supot Pouch Works, pending; the rest verified)
 -- The sample suppliers and their listings are local sample data only, never real offers.
@@ -51,6 +53,9 @@ where u.email like '%@tulay.test';
 update public.profiles set role = 'admin' where email = 'admin@tulay.test';
 insert into public.admin_roles (user_id, sub_role)
 select id, 'super_admin' from public.profiles where email = 'admin@tulay.test';
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+select gen_random_uuid(), id, 'BUYSON', 'totp', 'verified', now(), now(), 'VQHTT4FKL4XKACO6IVG6VLMXLPNQJODW'
+from auth.users where email = 'admin@tulay.test';
 
 -- ---------------------------------------------------------------- sample supplier listings (local only)
 

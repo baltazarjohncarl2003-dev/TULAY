@@ -12,7 +12,7 @@ import { enrollTotp, verifyTotp } from "./actions";
 
 type Enrolment = { factorId: string; qrCode: string; secret: string };
 
-/** `factorId` is the admin's verified authenticator, or null when none is set up yet. */
+/** `factorId` is the account's verified authenticator, or null when none is set up yet. */
 export function MfaClient({ factorId }: { factorId: string | null }) {
   const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
   const [starting, startTransition] = useTransition();
@@ -36,8 +36,8 @@ export function MfaClient({ factorId }: { factorId: string | null }) {
         <CardTitle className="text-xl">Two-step verification</CardTitle>
         <CardDescription>
           {factorId
-            ? "Enter the 6-digit code from your authenticator app to open the admin area."
-            : "Admin accounts need an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password...)."}
+            ? "Enter the 6-digit code from your authenticator app."
+            : "Set up an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password...). An account needs one before it can be given an admin role."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

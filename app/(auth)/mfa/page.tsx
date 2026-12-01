@@ -16,12 +16,14 @@ export default function MfaPage() {
   );
 }
 
-/** Admins must pass an authenticator-app check every session before the admin area opens. */
+/**
+ * Admins must pass an authenticator-app check every session before the admin area opens. Any other account may set
+ * up an authenticator here, which it must do before it can be given an admin role (actions.ts).
+ */
 async function MfaGate() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (user.role !== "admin") redirect(homeFor(user.role));
-  if (user.aal === "aal2") redirect("/admin");
+  if (user.aal === "aal2") redirect(user.role === "admin" ? "/admin" : homeFor(user.role));
   const supabase = await createClient();
   const { data } = await supabase.auth.mfa.listFactors();
   return <MfaClient factorId={data?.totp[0]?.id ?? null} />;

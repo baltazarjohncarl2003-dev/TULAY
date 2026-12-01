@@ -19,7 +19,21 @@ export function GET(request: NextRequest) {
   return back(`/auth/continue?${request.nextUrl.searchParams.toString()}`);
 }
 
+/** True when the post comes from this site's own page. Browsers always send Origin on a form POST. */
+function fromThisSite(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
+  // Another site's form could otherwise sign the visitor in to an account of the attacker's choosing.
+  if (!fromThisSite(request)) return new NextResponse("Forbidden", { status: 403 });
   const form = await request.formData();
   const tokenHash = String(form.get("token_hash") ?? "");
   const type = String(form.get("type") ?? "") as "email" | "recovery";
