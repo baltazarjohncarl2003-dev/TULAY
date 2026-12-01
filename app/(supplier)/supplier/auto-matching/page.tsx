@@ -9,11 +9,14 @@ export const metadata = { title: "Automatic Matching" };
 export default async function SupplierAutoMatchingPage() {
   const user = await getSessionUser();
   const supabase = await createClient();
-  const { data: s, error } = await supabase
-    .from("suppliers")
-    .select("id, status, auto_invites, delivery_areas, keywords, max_quantity")
-    .eq("owner_id", user?.id ?? "")
-    .maybeSingle();
+  const sid = user?.supplier?.id;
+  const { data: s, error } = sid
+    ? await supabase
+        .from("suppliers")
+        .select("id, status, auto_invites, delivery_areas, keywords, max_quantity")
+        .eq("id", sid)
+        .maybeSingle()
+    : { data: null, error: null };
   if (error) throw new Error(error.message);
 
   return (

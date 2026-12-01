@@ -40,6 +40,7 @@ export type Database = {
           city: string
           created_at: string
           id: string
+          idempotency_key: string
           label: string
           lat: number | null
           line1: string
@@ -56,6 +57,7 @@ export type Database = {
           city: string
           created_at?: string
           id?: string
+          idempotency_key?: string
           label?: string
           lat?: number | null
           line1: string
@@ -72,6 +74,7 @@ export type Database = {
           city?: string
           created_at?: string
           id?: string
+          idempotency_key?: string
           label?: string
           lat?: number | null
           line1?: string
@@ -563,6 +566,7 @@ export type Database = {
           claim_id: string
           created_at: string
           id: number
+          idempotency_key: string | null
           sender_id: string
         }
         Insert: {
@@ -570,6 +574,7 @@ export type Database = {
           claim_id: string
           created_at?: string
           id?: never
+          idempotency_key?: string | null
           sender_id: string
         }
         Update: {
@@ -577,6 +582,7 @@ export type Database = {
           claim_id?: string
           created_at?: string
           id?: never
+          idempotency_key?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -778,6 +784,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          idempotency_key: string | null
           note: string
           rate_bps: number
           starts_at: string
@@ -787,6 +794,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          idempotency_key?: string | null
           note?: string
           rate_bps: number
           starts_at: string
@@ -796,6 +804,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          idempotency_key?: string | null
           note?: string
           rate_bps?: number
           starts_at?: string
@@ -818,6 +827,7 @@ export type Database = {
           handled_at: string | null
           handled_by: string | null
           id: string
+          idempotency_key: string | null
           message: string
           name: string
           reference: string
@@ -831,6 +841,7 @@ export type Database = {
           handled_at?: string | null
           handled_by?: string | null
           id?: string
+          idempotency_key?: string | null
           message: string
           name: string
           reference?: string
@@ -844,6 +855,7 @@ export type Database = {
           handled_at?: string | null
           handled_by?: string | null
           id?: string
+          idempotency_key?: string | null
           message?: string
           name?: string
           reference?: string
@@ -2332,6 +2344,7 @@ export type Database = {
           body: string
           created_at: string
           id: number
+          idempotency_key: string | null
           rfq_id: string
           sender_id: string
           supplier_id: string
@@ -2340,6 +2353,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: never
+          idempotency_key?: string | null
           rfq_id: string
           sender_id: string
           supplier_id: string
@@ -2348,6 +2362,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: never
+          idempotency_key?: string | null
           rfq_id?: string
           sender_id?: string
           supplier_id?: string
@@ -3194,14 +3209,15 @@ export type Database = {
         Returns: string
       }
       add_claim_message: {
-        Args: { p_body: string; p_claim_id: string }
+        Args: { p_body: string; p_claim_id: string; p_idempotency_key: string }
         Returns: undefined
       }
       admin_add_banned_term: { Args: { p_term: string }; Returns: undefined }
       admin_add_commission_schedule: {
         Args: {
-          p_category_id?: string
-          p_note?: string
+          p_category_id: string
+          p_idempotency_key: string
+          p_note: string
           p_rate_bps: number
           p_starts_at: string
         }
@@ -3326,6 +3342,14 @@ export type Database = {
           supplier_id: string
         }[]
       }
+      admin_supplier_owners: {
+        Args: { p_name_like: string; p_supplier_ids: string[] }
+        Returns: {
+          business_name: string
+          owner_id: string
+          supplier_id: string
+        }[]
+      }
       admin_update_setting: {
         Args: { p_key: string; p_value: Json }
         Returns: undefined
@@ -3343,6 +3367,7 @@ export type Database = {
       }
       attach_payment_session: {
         Args: {
+          p_buyer_id: string
           p_checkout_id: string
           p_provider: string
           p_provider_ref: string
@@ -3401,6 +3426,13 @@ export type Database = {
       check_can_book_shipment: {
         Args: { p_order_id: string }
         Returns: undefined
+      }
+      claim_message_sides: {
+        Args: { p_claim_ids: string[] }
+        Returns: {
+          message_id: number
+          side: string
+        }[]
       }
       commission_rate_bps: {
         Args: { p_at?: string; p_category_id: string }
@@ -3556,6 +3588,14 @@ export type Database = {
       }
       mark_shipped: { Args: { p_order_id: string }; Returns: undefined }
       my_avatar_file_count: { Args: never; Returns: number }
+      my_supplier: {
+        Args: never
+        Returns: {
+          business_name: string
+          id: string
+          status: Database["public"]["Enums"]["supplier_status"]
+        }[]
+      }
       my_supplier_id: { Args: never; Returns: string }
       open_claim: {
         Args: {
@@ -3789,7 +3829,12 @@ export type Database = {
         Returns: string
       }
       send_rfq_message: {
-        Args: { p_body: string; p_rfq_id: string; p_supplier_id: string }
+        Args: {
+          p_body: string
+          p_idempotency_key: string
+          p_rfq_id: string
+          p_supplier_id: string
+        }
         Returns: number
       }
       set_pickup_settings: {
@@ -3898,6 +3943,7 @@ export type Database = {
         Args: {
           p_client: string
           p_email: string
+          p_idempotency_key?: string
           p_message: string
           p_name: string
           p_reference: string

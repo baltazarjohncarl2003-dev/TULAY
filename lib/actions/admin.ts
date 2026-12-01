@@ -73,7 +73,9 @@ export async function updateSetting(raw: Record<string, unknown>): Promise<Actio
   return error ? dbError(error) : { ok: true };
 }
 
-export async function addCommissionSchedule(raw: Record<string, unknown>): Promise<ActionResult> {
+/** Finance: schedules a commission step. A retry with the same key adds nothing (CLAUDE.md rule 5). */
+export async function addCommissionSchedule(raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
+  if (!z.string().uuid().safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
   const input = parseInput(commissionScheduleSchema, raw);
   if (!input.ok) return input;
   const { ratePercent, startsOn, categorySlug, note } = input.data;
@@ -87,8 +89,9 @@ export async function addCommissionSchedule(raw: Record<string, unknown>): Promi
   const { error } = await supabase.rpc("admin_add_commission_schedule", {
     p_rate_bps: ratePercent,
     p_starts_at: `${startsOn}T00:00:00+08:00`, // midnight Philippine time
-    p_category_id: categoryId,
+    p_category_id: (categoryId ?? null) as string, // null = all categories (the argument has no default)
     p_note: note,
+    p_idempotency_key: idempotencyKey,
   });
   return error ? dbError(error) : { ok: true };
 }

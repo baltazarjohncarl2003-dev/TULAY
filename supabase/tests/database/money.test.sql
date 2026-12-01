@@ -3,6 +3,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(61);
 
+-- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
+create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
+declare prev text := current_setting('role'); buyer uuid := auth.uid();
+begin
+  perform set_config('role', 'service_role', true);
+  perform public.attach_payment_session(buyer, p_checkout, p_provider, p_ref);
+  perform set_config('role', prev, true);
+end $f$;
+
 -- Hide local seed data (supabase/seed.sql) so counts only see this file's fixtures; rolled back at the end.
 update public.suppliers set status = 'suspended';
 
@@ -87,7 +96,7 @@ select is((select total_centavos from public.orders where supplier_id = 'e200000
 select is((select array_agg(stock order by name) from public.product_variants), array[2, 50], 'option stock reserved (L, M)');
 select is((select stock from public.products where title = 'Box'), 1, 'product stock reserved');
 select throws_ok($$ select public.confirm_payment('fake', 'x', 'x', 1, null, '{}') $$, '42501', null, 'buyers cannot confirm payments');
-select lives_ok($$ select public.attach_payment_session((select id from public.checkouts), 'fake', 'ref-1') $$, 'payment session attached');
+select lives_ok($$ select pg_temp.attach((select id from public.checkouts), 'fake', 'ref-1') $$, 'payment session attached');
 
 select pg_temp.as_user('e1000000-0000-4000-8000-000000000002');
 select is((select count(*)::int from public.orders), 0, 'supplier cannot see an unpaid order');
@@ -171,7 +180,7 @@ set local role authenticated;
 select pg_temp.as_user('e1000000-0000-4000-8000-000000000001');
 insert into public.cart_items (product_id, variant_id, quantity) values ('e3000000-0000-4000-8000-000000000001', 'e4000000-0000-4000-8000-000000000001', 10);
 select is((select amount_centavos from public.start_checkout(gen_random_uuid(), 'card', (select id from public.addresses))), 100000::bigint, 'new checkout: 10 x 100.00');
-select public.attach_payment_session((select id from public.checkouts where status = 'pending'), 'fake', 'ref-b');
+select pg_temp.attach((select id from public.checkouts where status = 'pending'), 'fake', 'ref-b');
 reset role;
 set local role service_role;
 select is(public.confirm_payment('fake', 'evt-b', 'ref-b', 100000, null, '{}'), 'paid', 'new order paid');
@@ -203,7 +212,7 @@ set local role authenticated;
 select pg_temp.as_user('e1000000-0000-4000-8000-000000000001');
 insert into public.cart_items (product_id, quantity) values ('e3000000-0000-4000-8000-000000000002', 1);
 select is((select amount_centavos from public.start_checkout(gen_random_uuid(), 'card', (select id from public.addresses))), 2500::bigint, 'second checkout');
-select public.attach_payment_session((select id from public.checkouts where status = 'pending'), 'fake', 'ref-2');
+select pg_temp.attach((select id from public.checkouts where status = 'pending'), 'fake', 'ref-2');
 reset role;
 update public.checkouts set expires_at = now() - interval '1 minute' where status = 'pending';
 select is(private.expire_checkouts(), 1, 'unpaid checkout expires');

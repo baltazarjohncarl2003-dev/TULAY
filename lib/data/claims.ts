@@ -11,7 +11,7 @@ function fail(error: { message: string }): never {
 }
 
 const CLAIM_COLUMNS =
-  "*, orders(ref), suppliers(business_name, owner_id), claim_evidence(storage_path, file_name), claim_messages(id, sender_id, body, created_at), claim_status_history(to_status, note, created_at)" as const;
+  "*, orders(ref), suppliers(business_name), claim_evidence(storage_path, file_name), claim_messages(id, sender_id, body, created_at), claim_status_history(to_status, note, created_at)" as const;
 
 type ClaimRow = {
   id: string; ref: string; order_id: string; buyer_id: string; supplier_id: string; type: ClaimType; item_ids: string[];
@@ -19,17 +19,35 @@ type ClaimRow = {
   restocking_fee_centavos: number; manual_refund_centavos: number; manual_refund_ref: string; return_required: boolean;
   return_payer: "buyer" | "supplier" | null; ra_number: string | null; return_tracking_ref: string; return_received_at: string | null;
   response_note: string; decision_note: string; created_at: string; resolved_at: string | null;
-  orders: { ref: string } | null; suppliers: { business_name: string; owner_id: string } | null;
+  orders: { ref: string } | null; suppliers: { business_name: string } | null;
   online_refund_id: string | null;
   claim_evidence: { storage_path: string; file_name: string }[];
   claim_messages: { id: number; sender_id: string; body: string; created_at: string }[];
   claim_status_history: { to_status: ClaimStatus; note: string; created_at: string }[];
 };
 
-function toClaim(c: ClaimRow, refund: Claim["onlineRefund"]): Claim {
+/**
+ * The supplier's sender id in each claim's thread, from claim_message_sides: owner_id is not readable (audit
+ * 2026-12-01, D2), and the thread only needs to know which messages are the supplier's. "" until the supplier writes.
+ */
+async function supplierSenders(supabase: Awaited<ReturnType<typeof createClient>>, claims: ClaimRow[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const withMessages = claims.filter((c) => c.claim_messages.length);
+  if (!withMessages.length) return out;
+  const { data, error } = await supabase.rpc("claim_message_sides", { p_claim_ids: withMessages.map((c) => c.id) });
+  if (error) fail(error);
+  const fromSupplier = new Set((data ?? []).filter((r) => r.side === "supplier").map((r) => r.message_id));
+  for (const c of withMessages) {
+    const m = c.claim_messages.find((x) => fromSupplier.has(x.id));
+    if (m) out.set(c.id, m.sender_id);
+  }
+  return out;
+}
+
+function toClaim(c: ClaimRow, refund: Claim["onlineRefund"], supplierSender = ""): Claim {
   return {
     id: c.id, ref: c.ref, orderId: c.order_id, orderRef: c.orders?.ref ?? "", buyerId: c.buyer_id, supplierId: c.supplier_id,
-    supplierName: c.suppliers?.business_name ?? "Supplier", supplierOwnerId: c.suppliers?.owner_id ?? "", type: c.type, itemIds: c.item_ids, description: c.description,
+    supplierName: c.suppliers?.business_name ?? "Supplier", supplierOwnerId: supplierSender, type: c.type, itemIds: c.item_ids, description: c.description,
     status: c.status, remedy: c.remedy, refundCentavos: c.refund_centavos, restockingFeeCentavos: c.restocking_fee_centavos,
     onlineRefund: refund,
     manualRefundCentavos: c.manual_refund_centavos, manualRefundRef: c.manual_refund_ref, returnRequired: c.return_required,
@@ -79,8 +97,8 @@ export async function listClaims(view: "buyer" | "supplier" | "admin"): Promise<
   const { data, error } = await q;
   if (error) fail(error);
   const rows = data as unknown as ClaimRow[];
-  const refunds = await onlineRefunds(supabase, rows);
-  return rows.map((c) => toClaim(c, (c.online_refund_id && refunds.get(c.online_refund_id)) || null));
+  const [refunds, senders] = await Promise.all([onlineRefunds(supabase, rows), supplierSenders(supabase, rows)]);
+  return rows.map((c) => toClaim(c, (c.online_refund_id && refunds.get(c.online_refund_id)) || null, senders.get(c.id)));
 }
 
 export async function getClaim(id: string): Promise<Claim | null> {
@@ -90,7 +108,8 @@ export async function getClaim(id: string): Promise<Claim | null> {
   if (error) fail(error);
   if (!data) return null;
   const row = data as unknown as ClaimRow;
-  return toClaim(row, (row.online_refund_id && (await onlineRefunds(supabase, [row])).get(row.online_refund_id)) || null);
+  const [refunds, senders] = await Promise.all([onlineRefunds(supabase, [row]), supplierSenders(supabase, [row])]);
+  return toClaim(row, (row.online_refund_id && refunds.get(row.online_refund_id)) || null, senders.get(row.id));
 }
 
 /** Claims on one order (buyer's order page: is one open, can a new one be filed). */

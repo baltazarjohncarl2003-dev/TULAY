@@ -86,7 +86,7 @@ select is((select count(*)::int from public.quotes), 0, 'a competitor cannot see
 select lives_ok($$ select public.respond_rfq_invite(pg_temp.rfq(), false) $$, 'S2 declines');
 select throws_ok($$ select public.submit_quote(pg_temp.rfq(), gen_random_uuid(), 40, 30000, null, null, null, 7, current_date + 10,
   'COD', '', 'buyer_pickup', 'none') $$, '22023', null, 'declined supplier cannot quote');
-select throws_ok($$ select public.send_rfq_message(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000002', 'hi') $$,
+select throws_ok($$ select public.send_rfq_message(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000002', 'hi', gen_random_uuid()) $$,
   '22023', null, 'declined thread is closed');
 
 -- ------------------------------------------------------------ negotiation
@@ -96,7 +96,7 @@ select lives_ok($$ select public.make_offer(pg_temp.rfq(), 'd2000000-0000-4000-8
   40, 28000, 7, '50% down', 'Can you do 280?') $$, 'buyer counters');
 select throws_ok($$ select public.make_offer(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000001', gen_random_uuid(), 'counter', null,
   40, 27000, 7, '50% down', '') $$, '22023', null, 'must wait for a reply');
-select lives_ok($$ select public.send_rfq_message(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000001', 'Logo in white please') $$,
+select lives_ok($$ select public.send_rfq_message(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000001', 'Logo in white please', gen_random_uuid()) $$,
   'buyer messages the supplier');
 
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000003');
@@ -107,7 +107,7 @@ select throws_ok($$ select public.make_offer(pg_temp.rfq(), 'd2000000-0000-4000-
 select is((select unit_price_centavos from public.offers where action = 'accept'), 28000::bigint, 'accept copies the counter''s terms');
 
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000002');
-select throws_ok($$ select public.send_rfq_message(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000001', 'hi') $$,
+select throws_ok($$ select public.send_rfq_message(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000001', 'hi', gen_random_uuid()) $$,
   'P0002', null, 'outsiders cannot message');
 
 -- ------------------------------------------------------------ selection

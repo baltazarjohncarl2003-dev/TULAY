@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useRef } from "react";
 import { submitContact } from "@/lib/actions/contact";
 import { Field, NativeSelect, useServerForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { CONTACT_TOPICS, contactSchema } from "@/lib/validation/forms";
 
 export function ContactForm() {
+  // One key per message; a retried submit reuses it so support receives one row.
+  const contactKey = useRef<string | null>(null);
   const { errors, onSubmit, pending } = useServerForm(
     contactSchema,
-    submitContact,
+    (raw) => submitContact(raw, (contactKey.current ??= crypto.randomUUID())),
     "Message sent. We'll reply by email.",
+    () => {
+      contactKey.current = null;
+    },
   );
   const consentError = errors.privacyAck?.[0];
   const params = useSearchParams();

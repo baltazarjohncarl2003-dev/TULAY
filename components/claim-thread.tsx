@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 import { Field, useServerForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -39,11 +39,15 @@ export function ClaimThread({
 }) {
   // Remounting the form clears the textarea after a successful send.
   const [formKey, setFormKey] = useState(0);
+  const messageKey = useRef<string | null>(null);
   const { errors, onSubmit, pending } = useServerForm(
     messageSchema,
-    (raw) => addClaimMessage(claimId, String(raw.body ?? "")),
+    (raw) => addClaimMessage(claimId, String(raw.body ?? ""), (messageKey.current ??= crypto.randomUUID())),
     "Message sent",
-    () => setFormKey((k) => k + 1),
+    () => {
+      messageKey.current = null;
+      setFormKey((k) => k + 1);
+    },
   );
 
   return (

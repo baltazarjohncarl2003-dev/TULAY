@@ -177,8 +177,9 @@ export async function setRestockingFee(percent: string): Promise<ActionResult> {
   }
   if (bps > cap) return { ok: false, error: `Above BUYSON's cap of ${cap / 100}%` };
   const supabase = await createClient();
-  const { data: user } = await supabase.auth.getUser();
-  const { data, error } = await supabase.from("suppliers").update({ restocking_fee_bps: bps }).eq("owner_id", user.user?.id ?? "").select("id");
+  const { data: sid } = await supabase.rpc("my_supplier_id"); // owner_id is not readable (D2)
+  if (!sid) return { ok: false, error: "Apply as a supplier first." };
+  const { data, error } = await supabase.from("suppliers").update({ restocking_fee_bps: bps }).eq("id", sid).select("id");
   if (error) return dbError(error);
   if (!data.length) return { ok: false, error: "Apply as a supplier first." };
   updateTag(CATALOG_TAG);
@@ -187,12 +188,13 @@ export async function setRestockingFee(percent: string): Promise<ActionResult> {
 
 // ---------------------------------------------------------------- both sides + support
 
-export async function addClaimMessage(claimId: string, body: string): Promise<ActionResult> {
+export async function addClaimMessage(claimId: string, body: string, idempotencyKey: string): Promise<ActionResult> {
   if (!uuid.safeParse(claimId).success) return notFound;
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
   const text = String(body).trim();
   if (!text || text.length > 2000) return { ok: false, error: "Messages are 1 to 2000 characters" };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("add_claim_message", { p_claim_id: claimId, p_body: text });
+  const { error } = await supabase.rpc("add_claim_message", { p_claim_id: claimId, p_body: text, p_idempotency_key: idempotencyKey });
   return error ? dbError(error) : { ok: true };
 }
 

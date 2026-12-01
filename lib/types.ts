@@ -312,7 +312,7 @@ export type Claim = {
   buyerId: string;
   supplierId: string;
   supplierName: string;
-  /** Profile id of the supplier's owner (labels their messages in the claim thread). */
+  /** Sender id of the supplier's messages in the claim thread (labels them); "" until the supplier writes. */
   supplierOwnerId: string;
   type: ClaimType;
   /** Order items concerned; empty = the whole order. */

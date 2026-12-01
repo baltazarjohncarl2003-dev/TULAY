@@ -236,12 +236,16 @@ export function MessageThread({
 }) {
   const [threadId, setThreadId] = useState(threads[0]?.supplierId ?? "");
   const formRef = useRef<HTMLFormElement>(null);
+  const messageKey = useRef<string | null>(null);
   const current = threads.find((t) => t.supplierId === threadId) ?? threads[0];
   const { errors, onSubmit, pending } = useServerForm(
     messageSchema,
-    (raw) => sendRfqMessage(rfqId, current?.supplierId ?? "", raw),
+    (raw) => sendRfqMessage(rfqId, current?.supplierId ?? "", raw, (messageKey.current ??= crypto.randomUUID())),
     "Message sent",
-    () => formRef.current?.reset(),
+    () => {
+      messageKey.current = null;
+      formRef.current?.reset();
+    },
   );
   if (!current) return null;
 

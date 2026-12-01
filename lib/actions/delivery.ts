@@ -32,14 +32,17 @@ const toRow = (a: z.output<typeof addressSchema>) => ({
 });
 
 /** Adds (addressId null) or edits one of the caller's addresses. RLS: own rows only. */
-export async function saveAddress(addressId: string | null, raw: Record<string, unknown>): Promise<ActionResult> {
+export async function saveAddress(addressId: string | null, raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
   if (addressId !== null && !uuid.safeParse(addressId).success) return notFound;
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
   const input = parseInput(addressSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
   const { error } = addressId
     ? await supabase.from("addresses").update(toRow(input.data)).eq("id", addressId)
-    : await supabase.from("addresses").insert(toRow(input.data));
+    : await supabase.from("addresses").insert({ ...toRow(input.data), idempotency_key: idempotencyKey });
+  // 23505: this same submit already saved the row (unique on user_id + idempotency_key), so a retry counts as success.
+  if (error?.code === "23505") return { ok: true };
   return error ? dbError(error) : { ok: true };
 }
 

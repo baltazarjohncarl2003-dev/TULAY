@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 import { Field, NativeSelect, useServerAction, useServerForm } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
@@ -256,10 +256,14 @@ function SynonymsCard({ synonyms, canEdit }: { synonyms: { term: string; synonym
 }
 
 function AddScheduleForm() {
+  const key = useRef<string | null>(null); // one key per step, reused if the submit is retried
   const { errors, onSubmit, pending } = useServerForm(
     commissionScheduleSchema,
-    addCommissionSchedule,
+    (raw) => addCommissionSchedule(raw, (key.current ??= crypto.randomUUID())),
     "Commission step scheduled",
+    () => {
+      key.current = null;
+    },
   );
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">

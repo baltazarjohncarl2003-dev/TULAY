@@ -27,6 +27,8 @@ export function AddressBook({ addresses, provinces }: { addresses: Address[]; pr
   const remove = useServerAction();
   const [deleting, setDeleting] = useState<Address | null>(null);
   const formCard = useRef<HTMLDivElement>(null);
+  // One key per address form; a retried submit reuses it so the database keeps one row.
+  const addressKey = useRef<string | null>(null);
 
   // On phones the form sits below the list, so bring it into view and focus its first field.
   function edit(id: string) {
@@ -41,11 +43,12 @@ export function AddressBook({ addresses, provinces }: { addresses: Address[]; pr
   function reset() {
     setEditingId(null);
     setFormRev((n) => n + 1);
+    addressKey.current = null;
   }
 
   const { errors, onSubmit, pending } = useServerForm(
     addressSchema,
-    (raw) => saveAddress(editingId, raw),
+    (raw) => saveAddress(editingId, raw, (addressKey.current ??= crypto.randomUUID())),
     "Address saved",
     reset,
   );

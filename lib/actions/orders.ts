@@ -199,8 +199,13 @@ async function sendToGateway(checkoutId: string, amountCentavos: number, pm: Pay
   const { data: pay } = await supabase.from("payments").select("provider_ref, status").eq("checkout_id", checkoutId).maybeSingle();
   if (pay?.status !== "pending") return { ok: false, error: "This checkout is closed. Please start again." };
   if (pay.provider_ref) return { ok: true, redirectUrl: provider.resumeUrl(pay.provider_ref) }; // retry of the same submit
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, error: "Sign in to continue." };
   const session = await provider.createSession({ checkoutId, amountCentavos, method: pm, description: "BUYSON order" });
-  const { error } = await supabase.rpc("attach_payment_session", {
+  // Service-only (audit 2026-12-01): the browser must not choose the gateway name or reference. The database checks the
+  // checkout belongs to this buyer.
+  const { error } = await createAdminClient().rpc("attach_payment_session", {
+    p_buyer_id: auth.user.id,
     p_checkout_id: checkoutId,
     p_provider: provider.name,
     p_provider_ref: session.providerRef,

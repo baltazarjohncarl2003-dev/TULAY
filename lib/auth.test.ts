@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   tokenSub: "u1" as string | null,
   claimsSub: "u1" as string | null,
   profile: null as Record<string, unknown> | null,
+  supplier: null as Record<string, unknown> | null,
   queriedId: "",
 }));
 
@@ -23,6 +24,8 @@ vi.mock("@/lib/supabase/server", () => ({
       }),
       getClaims: async () => ({ data: state.claimsSub ? { claims: { sub: state.claimsSub, aal: "aal1" } } : null }),
     },
+    // The supplier comes from my_supplier() (owner_id is not readable, audit 2026-12-01).
+    rpc: (fn: string) => ({ maybeSingle: async () => ({ data: fn === "my_supplier" ? state.supplier : null }) }),
     from: () => ({
       select: () => ({
         eq: (_col: string, id: string) => {
@@ -38,13 +41,14 @@ const { getSessionUser } = await import("@/lib/auth");
 
 const profile = (over: Record<string, unknown> = {}) => ({
   id: "u1", email: "a@b.test", role: "buyer", status: "active", full_name: "Ana", avatar_path: null, business_name: null,
-  suppliers: { id: "s1", status: "verified", business_name: "Ana Prints" }, admin_roles: [], ...over,
+  admin_roles: [], ...over,
 });
 
 beforeEach(() => {
   state.tokenSub = "u1";
   state.claimsSub = "u1";
   state.profile = profile();
+  state.supplier = { id: "s1", status: "verified", business_name: "Ana Prints" };
   state.queriedId = "";
 });
 

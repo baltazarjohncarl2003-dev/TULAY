@@ -26,7 +26,9 @@ export default async function SupplierClaimsPage() {
   const [claims, settings, { data: supplier, error }] = await Promise.all([
     listClaims("supplier"),
     claimSettings(),
-    supabase.from("suppliers").select("restocking_fee_bps").eq("owner_id", user.id).maybeSingle(),
+    user.supplier
+      ? supabase.from("suppliers").select("restocking_fee_bps").eq("id", user.supplier.id).maybeSingle()
+      : { data: null, error: null },
   ]);
   if (error) throw new Error(error.message);
 

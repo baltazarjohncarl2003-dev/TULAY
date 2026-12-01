@@ -8,7 +8,8 @@ import { contactSchema } from "@/lib/validation/forms";
 import { visitorHash } from "@/lib/visitor";
 
 /** Public contact form: stored for BUYSON support (and support is notified). */
-export async function submitContact(raw: Record<string, unknown>): Promise<ActionResult> {
+export async function submitContact(raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
+  if (!z.string().uuid().safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
   const input = parseInput(contactSchema, raw);
   if (!input.ok) return input;
   const { topic, name, email, reference, message } = input.data;
@@ -23,6 +24,7 @@ export async function submitContact(raw: Record<string, unknown>): Promise<Actio
     p_message: message,
     p_client: await visitorHash(auth.user?.id),
     p_user_id: auth.user?.id,
+    p_idempotency_key: idempotencyKey,
   });
   return error ? dbError(error) : { ok: true };
 }

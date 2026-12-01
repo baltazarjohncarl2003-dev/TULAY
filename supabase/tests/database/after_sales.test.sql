@@ -4,6 +4,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(44);
 
+-- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
+create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
+declare prev text := current_setting('role'); buyer uuid := auth.uid();
+begin
+  perform set_config('role', 'service_role', true);
+  perform public.attach_payment_session(buyer, p_checkout, p_provider, p_ref);
+  perform set_config('role', prev, true);
+end $f$;
+
 -- Hide local seed data (supabase/seed.sql) so counts only see this file's fixtures; rolled back at the end.
 update public.suppliers set status = 'suspended';
 update public.platform_settings set value = '0' where key = 'shipping_flat_fee_centavos';
@@ -39,7 +48,7 @@ begin
   insert into public.cart_items (user_id, product_id, quantity) values ('a5000000-0000-4000-8000-000000000001', p_product::uuid, 1);
   select * into co from public.start_checkout(gen_random_uuid(), 'ewallet', 'a8000000-0000-4000-8000-000000000001', p_option::public.payment_option);
   if co.amount_centavos > 0 then
-    perform public.attach_payment_session(co.checkout_id, 'fake', ref);
+    perform pg_temp.attach(co.checkout_id, 'fake', ref);
     perform public.confirm_payment('fake', 'evt-' || ref, ref, co.amount_centavos, 0, '{}');
   end if;
   select id into oid from public.orders where checkout_id = co.checkout_id;

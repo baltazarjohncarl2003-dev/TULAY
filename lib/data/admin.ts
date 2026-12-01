@@ -58,7 +58,9 @@ export async function listSupplierApplications(p: ListParams): Promise<Paged<Adm
   let query = supabase
     .from("suppliers")
     .select(
-      "*, categories(name), profiles(full_name, email), supplier_documents(id, kind, file_name, storage_path), supplier_status_history(to_status, reason, created_at)",
+      // Named columns and no profiles embed: both would need suppliers.owner_id, which is not readable (D2). Owners
+      // come from admin_supplier_owners below.
+      "id, business_name, legal_name, city, province, moq, lead_days, description, status, submitted_at, categories(name), supplier_documents(id, kind, file_name, storage_path), supplier_status_history(to_status, reason, created_at)",
       { count: "exact" },
     )
     .order("submitted_at", { ascending: queue })
@@ -69,6 +71,21 @@ export async function listSupplierApplications(p: ListParams): Promise<Paged<Adm
   const { data, error, count } = await query;
   if (error) fail(error);
   const rows = data ?? [];
+
+  const owners = new Map<string, { full_name: string; email: string }>(); // supplier id -> owner profile
+  if (rows.length) {
+    const { data: links, error: linkError } = await supabase.rpc("admin_supplier_owners", { p_supplier_ids: rows.map((s) => s.id), p_owner_ids: null as unknown as string[], p_name_like: null as unknown as string });
+    if (linkError) fail(linkError);
+    const ownerIds = (links ?? []).map((l) => l.owner_id);
+    const { data: people, error: peopleError } = ownerIds.length
+      ? await supabase.from("profiles").select("id, full_name, email").in("id", ownerIds)
+      : { data: [], error: null };
+    if (peopleError) fail(peopleError);
+    for (const l of links ?? []) {
+      const person = (people ?? []).find((x) => x.id === l.owner_id);
+      if (person) owners.set(l.supplier_id, person);
+    }
+  }
 
   const paths = rows.flatMap((s) => s.supplier_documents.map((d) => d.storage_path));
   const urls = new Map<string, string>();
@@ -90,8 +107,8 @@ export async function listSupplierApplications(p: ListParams): Promise<Paged<Adm
       description: s.description,
       status: s.status,
       submittedAt: s.submitted_at,
-      ownerName: s.profiles?.full_name ?? "",
-      ownerEmail: s.profiles?.email ?? "",
+      ownerName: owners.get(s.id)?.full_name ?? "",
+      ownerEmail: owners.get(s.id)?.email ?? "",
       documents: s.supplier_documents.map((d) => ({
         id: d.id,
         kind: d.kind,
@@ -357,8 +374,8 @@ export async function listAdminUsers(p: ListParams): Promise<Paged<AdminUserRow>
     else {
       const like = `%${p.q}%`;
       const parts = [`email.ilike.${orValue(like)}`, `full_name.ilike.${orValue(like)}`, `business_name.ilike.${orValue(like)}`];
-      const { data: owners } = await supabase.from("suppliers").select("owner_id").ilike("business_name", like).limit(50);
-      if (owners?.length) parts.push(`id.in.${inList(owners.map((x) => x.owner_id))}`);
+      const { data: owners } = await supabase.rpc("admin_supplier_owners", { p_supplier_ids: null as unknown as string[], p_owner_ids: null as unknown as string[], p_name_like: like });
+      if (owners?.length) parts.push(`id.in.${inList(owners.slice(0, 50).map((x) => x.owner_id))}`);
       query = query.or(parts.join(","));
     }
   }
@@ -369,7 +386,10 @@ export async function listAdminUsers(p: ListParams): Promise<Paged<AdminUserRow>
   const ids = rows.map((r) => r.id);
   const adminIds = rows.filter((r) => r.role === "admin").map((r) => r.id);
   const [{ data: sups }, { data: roles }] = await Promise.all([
-    ids.length ? supabase.from("suppliers").select("owner_id, business_name").in("owner_id", ids) : { data: [] },
+    // owner_id is not readable (D2): admins look businesses up through admin_supplier_owners.
+    ids.length
+      ? supabase.rpc("admin_supplier_owners", { p_supplier_ids: null as unknown as string[], p_owner_ids: ids, p_name_like: null as unknown as string })
+      : { data: [] },
     adminIds.length ? supabase.from("admin_roles").select("user_id, sub_role").in("user_id", adminIds) : { data: [] },
   ]);
   return paged(

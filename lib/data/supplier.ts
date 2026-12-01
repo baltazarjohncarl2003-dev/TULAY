@@ -32,13 +32,15 @@ export type SupplierApplication = {
 export async function getMyApplication(): Promise<SupplierApplication | null> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  if (!user.supplier) return null;
   const supabase = await createClient();
   const { data: s, error } = await supabase
     .from("suppliers")
     .select(
-      "*, categories(slug), supplier_status_history(to_status, reason, created_at), supplier_documents(id, kind, file_name, storage_path, created_at)",
+      // Named columns: owner_id is not readable (audit 2026-12-01, D2), so "*" would be refused.
+      "id, business_name, legal_name, city, province, moq, lead_days, description, status, submitted_at, reviewed_at, categories(slug), supplier_status_history(to_status, reason, created_at), supplier_documents(id, kind, file_name, storage_path, created_at)",
     )
-    .eq("owner_id", user.id)
+    .eq("id", user.supplier.id)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!s) return null;

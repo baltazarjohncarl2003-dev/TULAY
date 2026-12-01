@@ -3,6 +3,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(10);
 
+-- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
+create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
+declare prev text := current_setting('role'); buyer uuid := auth.uid();
+begin
+  perform set_config('role', 'service_role', true);
+  perform public.attach_payment_session(buyer, p_checkout, p_provider, p_ref);
+  perform set_config('role', prev, true);
+end $f$;
+
 update public.suppliers set status = 'suspended';
 
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -27,7 +36,7 @@ begin
   insert into public.cart_items (user_id, product_id, quantity) values ('f5000000-0000-4000-8000-000000000001', 'f7000000-0000-4000-8000-000000000001', 3);
   perform pg_temp.as_user('f5000000-0000-4000-8000-000000000001');
   select s.checkout_id, s.amount_centavos into c, d from public.start_checkout(gen_random_uuid(), 'qrph', 'f8000000-0000-4000-8000-000000000001', 'online') s;
-  perform public.attach_payment_session(c, 'fake', ref);
+  perform pg_temp.attach(c, 'fake', ref);
   return query select c, d;
 end $$;
 

@@ -4,6 +4,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(44);
 
+-- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
+create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
+declare prev text := current_setting('role'); buyer uuid := auth.uid();
+begin
+  perform set_config('role', 'service_role', true);
+  perform public.attach_payment_session(buyer, p_checkout, p_provider, p_ref);
+  perform set_config('role', prev, true);
+end $f$;
+
 -- Hide local seed data (supabase/seed.sql) so counts only see this file's fixtures; rolled back at the end.
 update public.suppliers set status = 'suspended';
 
@@ -79,7 +88,7 @@ select pg_temp.cart('f7000000-0000-4000-8000-000000000002');
 select is((select amount_centavos from public.start_checkout(gen_random_uuid(), 'ewallet', 'f8000000-0000-4000-8000-000000000001', 'cod')),
   17500::bigint, 'custom COD: 50% of (200.00 + 150.00) online first');
 insert into ids select 'custom', pg_temp.last_order();
-select public.attach_payment_session((select checkout_id from public.orders where id = (select v from ids where k = 'custom')), 'fake', 'ref-d1');
+select pg_temp.attach((select checkout_id from public.orders where id = (select v from ids where k = 'custom')), 'fake', 'ref-d1');
 reset role;
 set local role service_role;
 select is(public.confirm_payment('fake', 'evt-d1', 'ref-d1', 17500, null, '{}'), 'paid', 'downpayment confirmed');
@@ -164,7 +173,7 @@ select throws_ok($$ select * from public.start_checkout(gen_random_uuid(), 'ewal
 select pg_temp.cart('f7000000-0000-4000-8000-000000000001');
 select public.start_checkout(gen_random_uuid(), 'ewallet', 'f8000000-0000-4000-8000-000000000001');
 insert into ids select 'own', pg_temp.last_order();
-select public.attach_payment_session((select checkout_id from public.orders where id = (select v from ids where k = 'own')), 'fake', 'ref-d2');
+select pg_temp.attach((select checkout_id from public.orders where id = (select v from ids where k = 'own')), 'fake', 'ref-d2');
 reset role;
 set local role service_role;
 select public.confirm_payment('fake', 'evt-d2', 'ref-d2', 25000, null, '{}');

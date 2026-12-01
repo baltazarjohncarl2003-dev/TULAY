@@ -3,6 +3,19 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(18);
 
+-- Audit 2026-12-01: submit_contact_message takes an idempotency key; each call here is a new message.
+create function pg_temp.contact(a text, b text, c text, d text, e text, f text, g uuid default null) returns uuid
+language sql as $f$ select public.submit_contact_message(a, b, c, d, e, f, g, gen_random_uuid()) $f$;
+
+-- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
+create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
+declare prev text := current_setting('role'); buyer uuid := auth.uid();
+begin
+  perform set_config('role', 'service_role', true);
+  perform public.attach_payment_session(buyer, p_checkout, p_provider, p_ref);
+  perform set_config('role', prev, true);
+end $f$;
+
 update public.suppliers set status = 'suspended';
 
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -39,7 +52,7 @@ begin
   insert into public.cart_items (user_id, product_id, quantity) values (pg_temp.buyer()::uuid, p::uuid, 1);
   perform pg_temp.as_user(pg_temp.buyer());
   select s.checkout_id, s.amount_centavos into c, d from public.start_checkout(gen_random_uuid(), 'qrph', 'f4000000-0000-4000-8000-000000000001', 'online') s;
-  perform public.attach_payment_session(c, 'fake', ref);
+  perform pg_temp.attach(c, 'fake', ref);
   return query select c, (select o.id from public.orders o where o.checkout_id = c limit 1), d;
 end $$;
 create function pg_temp.paid(p text, ref text) returns table (cid uuid, oid uuid, amt bigint) language plpgsql as $$
@@ -105,8 +118,8 @@ select is((select amount_centavos from public.refunds where id = (select id from
 -- 9. Site-wide contact limit
 update public.platform_settings set value = '1' where key = 'contact_messages_per_hour';
 delete from public.contact_messages;
-select lives_ok($$ select public.submit_contact_message('general', 'A', 'a@test.ph', '', 'Hello there, first message', repeat('a', 64)) $$, 'first message accepted');
-select throws_ok($$ select public.submit_contact_message('general', 'B', 'b@test.ph', '', 'Hello there, second message', repeat('b', 64)) $$, '22023', null, 'a new email cannot pass the site limit');
+select lives_ok($$ select pg_temp.contact('general', 'A', 'a@test.ph', '', 'Hello there, first message', repeat('a', 64)) $$, 'first message accepted');
+select throws_ok($$ select pg_temp.contact('general', 'B', 'b@test.ph', '', 'Hello there, second message', repeat('b', 64)) $$, '22023', null, 'a new email cannot pass the site limit');
 
 -- 11. Public columns
 set local role anon;

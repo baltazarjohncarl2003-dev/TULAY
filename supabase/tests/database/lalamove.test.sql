@@ -4,6 +4,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(144);
 
+-- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
+create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
+declare prev text := current_setting('role'); buyer uuid := auth.uid();
+begin
+  perform set_config('role', 'service_role', true);
+  perform public.attach_payment_session(buyer, p_checkout, p_provider, p_ref);
+  perform set_config('role', prev, true);
+end $f$;
+
 update public.suppliers set status = 'suspended'; -- hide seed suppliers; rolled back at the end
 
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -65,7 +74,7 @@ begin
   insert into public.cart_items (product_id, quantity) values (p_product::uuid, 1);
   select s.checkout_id, s.amount_centavos into co, due
   from public.start_checkout(gen_random_uuid(), 'qrph', p_address::uuid, 'online', p_quotes) s;
-  perform public.attach_payment_session(co, 'fake', ref);
+  perform pg_temp.attach(co, 'fake', ref);
   perform set_config('role', 'service_role', true);
   perform public.confirm_payment('fake', 'evt-' || ref, ref, due, null, '{}');
   perform set_config('role', 'authenticated', true);
@@ -209,7 +218,7 @@ select pg_temp.as_user('e6000000-0000-4000-8000-000000000004');
 select throws_ok($$ select * from public.start_shipping_topup_checkout((select v from ids where k = 'above'), 'e6100000-0000-4000-8000-000000000004', 'qrph') $$,
   'P0002', null, 'only the buyer can pay a top-up');
 select pg_temp.as_user(pg_temp.buyer());
-select lives_ok($$ select public.attach_payment_session(
+select lives_ok($$ select pg_temp.attach(
   (select id from public.checkouts where order_id = (select v from ids where k = 'above') and shipping_topup), 'fake', 'ref-top') $$, 'payment page opened');
 set local role service_role;
 select is(public.confirm_payment('fake', 'evt-top', 'ref-top', 3000, null, '{}'), 'paid', 'the gateway confirms the top-up');
@@ -287,7 +296,7 @@ begin
   perform set_config('role', 'authenticated', true);
   perform pg_temp.as_user(pg_temp.buyer());
   select s.checkout_id into c from public.start_shipping_topup_checkout(p_order, gen_random_uuid(), 'qrph') s;
-  perform public.attach_payment_session(c, 'fake', p_ref);
+  perform pg_temp.attach(c, 'fake', p_ref);
   perform set_config('role', prev, true);
   return c;
 end $$;

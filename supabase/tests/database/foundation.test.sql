@@ -115,9 +115,9 @@ select ok((select count(*) from public.audit_log where action = 'setting.update'
 
 -- ------------------------------------------------------------ finance: commission schedule
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);
-select throws_ok($$ select public.admin_add_commission_schedule(100, now() - interval '1 day') $$,
+select throws_ok($$ select public.admin_add_commission_schedule(100, now() - interval '1 day', null, '', gen_random_uuid()) $$,
   '22023', null, 'commission cannot change retroactively');
-select lives_ok($$ select public.admin_add_commission_schedule(100, '2027-04-01 00:00:00+08', null, 'April step') $$,
+select lives_ok($$ select public.admin_add_commission_schedule(100, '2027-04-01 00:00:00+08', null, 'April step', gen_random_uuid()) $$,
   'finance schedules a future step');
 
 -- ------------------------------------------------------------ suspension

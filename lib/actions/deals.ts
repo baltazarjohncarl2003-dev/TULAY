@@ -205,12 +205,13 @@ export async function selectSupplier(rfqId: string, quoteId: string, raw: Record
 }
 
 /** Buyer or invited supplier: a message in the RFQ thread with that supplier. */
-export async function sendRfqMessage(rfqId: string, supplierId: string, raw: Record<string, unknown>): Promise<ActionResult> {
+export async function sendRfqMessage(rfqId: string, supplierId: string, raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
   if (!uuid.safeParse(rfqId).success || !uuid.safeParse(supplierId).success) return notFound;
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
   const input = parseInput(messageSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("send_rfq_message", { p_rfq_id: rfqId, p_supplier_id: supplierId, p_body: input.data.body });
+  const { error } = await supabase.rpc("send_rfq_message", { p_rfq_id: rfqId, p_supplier_id: supplierId, p_body: input.data.body, p_idempotency_key: idempotencyKey });
   return error ? dbError(error) : { ok: true };
 }
 
@@ -228,11 +229,12 @@ export async function saveDiscovery(raw: Record<string, unknown>): Promise<Actio
   const areas = [...new Set(d.deliveryAreas.split(",").map((a) => a.trim()).filter(Boolean))];
   if (areas.length > 30 || areas.some((a) => a.length > 100)) return { ok: false, error: "Up to 30 areas, 100 characters each" };
   const supabase = await createClient();
-  const { data: user } = await supabase.auth.getUser();
+  const { data: sid } = await supabase.rpc("my_supplier_id"); // owner_id is not readable (D2)
+  if (!sid) return { ok: false, error: "Apply as a supplier first." };
   const { data, error } = await supabase
     .from("suppliers")
     .update({ auto_invites: d.autoInvites, delivery_areas: areas, keywords: d.keywords, max_quantity: d.maxQuantity })
-    .eq("owner_id", user.user?.id ?? "")
+    .eq("id", sid)
     .select("id");
   if (error) return dbError(error);
   if (!data.length) return { ok: false, error: "Apply as a supplier first." };

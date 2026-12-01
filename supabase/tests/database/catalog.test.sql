@@ -47,10 +47,10 @@ select throws_ok(
   '42501', null, 'pending supplier cannot list products');
 select lives_ok(
   $$ update public.suppliers set keywords = 'pouch, sachet', business_type = 'wholesaler', delivery_areas = '{Luzon}', years_operating = 3
-     where owner_id = auth.uid() $$,
+     where id = public.my_supplier_id() $$,
   'owner edits listing details');
-select is((select business_type::text from public.suppliers where owner_id = auth.uid()), 'wholesaler', 'listing details saved');
-select throws_ok($$ update public.suppliers set status = 'verified' where owner_id = auth.uid() $$,
+select is((select business_type::text from public.suppliers where id = public.my_supplier_id()), 'wholesaler', 'listing details saved');
+select throws_ok($$ update public.suppliers set status = 'verified' where id = public.my_supplier_id() $$,
   '42501', null, 'owner cannot change supplier status');
 update public.suppliers set keywords = 'hacked' where business_name = 'Verified Co';
 select is((select count(*)::int from public.suppliers where keywords = 'hacked'), 0, 'cannot edit another supplier');

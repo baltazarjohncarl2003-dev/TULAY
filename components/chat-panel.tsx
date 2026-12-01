@@ -186,7 +186,7 @@ type SendResult = { ok: true; conversationId?: string } | { ok: false; error: st
 // RFQ chats carry an rfqId and direct chats never do, so that field picks the action.
 function deliver(chat: Chat, body: string, idempotencyKey: string): Promise<SendResult> {
   return chat.rfqId !== null
-    ? sendRfqMessage(chat.rfqId, chat.supplierId, { body })
+    ? sendRfqMessage(chat.rfqId, chat.supplierId, { body }, idempotencyKey)
     : sendDirectMessage(
         { conversationId: chat.conversationId, supplierId: chat.conversationId ? null : chat.supplierId },
         { body },

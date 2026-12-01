@@ -58,13 +58,16 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const { data: s } = await supabase.auth.getSession();
   const sub = s.session ? tokenSubject(s.session.access_token) : null;
   if (!sub) return null;
-  const [{ data }, { data: p }] = await Promise.all([
+  // The supplier comes from my_supplier(), not a profiles embed: that join runs on suppliers.owner_id, which signed-in
+  // users may not read (audit 2026-12-01, D2). Same round trip, run in parallel.
+  const [{ data }, { data: p }, { data: mine }] = await Promise.all([
     supabase.auth.getClaims(),
     supabase
       .from("profiles")
-      .select("id, email, role, status, full_name, avatar_path, business_name, suppliers(id, status, business_name), admin_roles(sub_role)")
+      .select("id, email, role, status, full_name, avatar_path, business_name, admin_roles(sub_role)")
       .eq("id", sub)
       .maybeSingle(),
+    supabase.rpc("my_supplier").maybeSingle(),
   ]);
   const claims = data?.claims;
   if (!claims?.sub || claims.sub !== sub || !p) return null;
@@ -79,7 +82,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     subRoles: p.role === "admin" ? p.admin_roles.map((r) => r.sub_role) : [],
     avatarPath: p.avatar_path,
     businessName: p.business_name ?? "",
-    supplier: p.suppliers ? { id: p.suppliers.id, status: p.suppliers.status, businessName: p.suppliers.business_name } : null,
+    supplier: mine ? { id: mine.id, status: mine.status, businessName: mine.business_name } : null,
   };
 });
 

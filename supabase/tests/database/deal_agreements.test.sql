@@ -4,6 +4,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(35);
 
+-- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
+create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
+declare prev text := current_setting('role'); buyer uuid := auth.uid();
+begin
+  perform set_config('role', 'service_role', true);
+  perform public.attach_payment_session(buyer, p_checkout, p_provider, p_ref);
+  perform set_config('role', prev, true);
+end $f$;
+
 insert into auth.users (id, email, raw_user_meta_data) values
   ('e1000000-0000-4000-8000-000000000001', 'da-buyer@test.ph', '{"role":"buyer"}'),
   ('e1000000-0000-4000-8000-000000000002', 'da-owner@test.ph', '{"role":"supplier"}'),
@@ -56,7 +65,7 @@ create function pg_temp.pay(p_checkout uuid, p_ref text) returns text language p
 declare r text;
 begin
   perform pg_temp.as_user('e1000000-0000-4000-8000-000000000001');
-  perform public.attach_payment_session(p_checkout, 'fake', p_ref);
+  perform pg_temp.attach(p_checkout, 'fake', p_ref);
   reset role;
   select public.confirm_payment('fake', 'evt-' || p_ref, p_ref,
     (select amount_centavos from public.payments where checkout_id = p_checkout), 0, '{}') into r;
@@ -159,7 +168,7 @@ select pg_temp.deal(2000, 100, 0, 5000, 'standard', 3);
 select pg_temp.pay((select checkout_id from public.start_agreement_checkout(pg_temp.agr(), 'f3000000-0000-4000-8000-000000000001', 'qrph')), 'dp3');
 select pg_temp.as_user('e1000000-0000-4000-8000-000000000001');
 -- The buyer opens the balance payment page, then cancels the order while it is open; the payment lands afterwards.
-select public.attach_payment_session(
+select pg_temp.attach(
   (select checkout_id from public.start_balance_checkout((pg_temp.ord()).id, 'f3000000-0000-4000-8000-000000000002', 'qrph')),
   'fake', 'bal3');
 select lives_ok($$ select public.cancel_order((pg_temp.ord()).id, 'Changed plans') $$, 'the buyer cancels before production');
