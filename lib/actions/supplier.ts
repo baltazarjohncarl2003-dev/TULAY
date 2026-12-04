@@ -2,6 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
+import { getSessionUser } from "@/lib/auth";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { pickupSettingsSchema, shippingRatesSchema, supplierDocumentSchema, supplierProfileSchema } from "@/lib/validation/forms";
@@ -27,6 +28,33 @@ export async function savePickupSettings(raw: Record<string, unknown>): Promise<
     p_service_type: d.serviceType === "" ? undefined : d.serviceType,
   });
   return error ? dbError(error) : { ok: true };
+}
+
+const LOGO_FILE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
+/**
+ * Points the supplier at a logo the browser already uploaded to supplier-logos/<supplier id>/<file>, then deletes
+ * the old one. Storage RLS limits uploads to the caller's folder; the suppliers check constraint does the same for the column.
+ */
+export async function setSupplierLogo(storagePath: unknown): Promise<ActionResult> {
+  const sid = (await getSessionUser())?.supplier?.id;
+  if (!sid) return { ok: false, error: "Apply as a supplier first." };
+  if (typeof storagePath !== "string" || !LOGO_FILE.test(storagePath) || !storagePath.startsWith(`${sid}/`)) {
+    return { ok: false, error: "Invalid file path" };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("suppliers").update({ logo_path: storagePath }).eq("id", sid).select("id");
+  if (error) return dbError(error);
+  if (!data.length) return { ok: false, error: "This account is suspended. Contact BUYSON support." };
+  updateTag(CATALOG_TAG);
+  // Delete every other file in the folder: the previous logo and any stray from a failed save.
+  // The new logo is already saved, so a failed cleanup is logged, not shown to the user.
+  const bucket = supabase.storage.from("supplier-logos");
+  const { data: files, error: listError } = await bucket.list(sid);
+  const stale = (files ?? []).map((f) => `${sid}/${f.name}`).filter((p) => p !== storagePath);
+  const { error: removeError } = stale.length ? await bucket.remove(stale) : { error: null };
+  if (listError || removeError) console.error("setSupplierLogo: old logos not cleaned up", listError ?? removeError);
+  return { ok: true };
 }
 
 /** Create or resubmit the caller's application. The database checks role, status and category. */

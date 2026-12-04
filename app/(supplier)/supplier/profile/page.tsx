@@ -1,3 +1,4 @@
+import { AvatarUpload } from "@/components/avatar-upload";
 import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCourierVehicles, getMyApplication, getMyNinjaVan, getMyShippingRates, signedDocumentUrls } from "@/lib/data/supplier";
@@ -113,6 +114,21 @@ export default async function SupplierProfilePage() {
               </Card>
             )}
           </>
+        )}
+
+        {app && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Company logo</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <AvatarUpload kind="logo" ownerId={app.id} name={app.businessName} url={app.logoUrl} />
+              <p className="text-sm text-muted-foreground">
+                Shown to buyers on your storefront and in supplier listings. JPG, PNG or WebP, up to 2 MB. A square
+                image works best.
+              </p>
+            </CardContent>
+          </Card>
         )}
 
         {app && (

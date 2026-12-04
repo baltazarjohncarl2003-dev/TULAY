@@ -2981,6 +2981,7 @@ export type Database = {
           keywords: string
           lead_days: number
           legal_name: string
+          logo_path: string | null
           max_quantity: number | null
           moq: number
           owner_id: string
@@ -3005,6 +3006,7 @@ export type Database = {
           keywords?: string
           lead_days: number
           legal_name: string
+          logo_path?: string | null
           max_quantity?: number | null
           moq: number
           owner_id: string
@@ -3029,6 +3031,7 @@ export type Database = {
           keywords?: string
           lead_days?: number
           legal_name?: string
+          logo_path?: string | null
           max_quantity?: number | null
           moq?: number
           owner_id?: string

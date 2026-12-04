@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CategoryIcon } from "@/components/category-icon";
-import { ApprovedBadge, BUSINESS_TYPE_LABEL } from "@/components/supplier-card";
+import { ApprovedBadge, BUSINESS_TYPE_LABEL, SupplierLogo } from "@/components/supplier-card";
 import { MessageSupplierButton } from "@/components/message-supplier-button";
 import { SaveButton } from "@/components/save-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,12 +19,7 @@ export function SupplierRow({ supplier, products }: { supplier: Supplier; produc
     <article className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-md bg-accent text-primary"
-          >
-            <CategoryIcon slug={s.categorySlug} />
-          </div>
+          <SupplierLogo supplier={s} />
           <div className="flex min-w-0 flex-col gap-1">
             <h3 className="text-card-title truncate">
               <Link href={`/suppliers/${s.id}`} className="hover:underline">

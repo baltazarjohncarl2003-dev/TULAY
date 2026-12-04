@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CategoryIcon } from "@/components/category-icon";
 import { EmptyState, Notice, Row } from "@/components/common";
 import { ProductCard } from "@/components/product-card";
-import { ApprovedBadge, BUSINESS_TYPE_LABEL } from "@/components/supplier-card";
+import { ApprovedBadge, BUSINESS_TYPE_LABEL, SupplierLogo } from "@/components/supplier-card";
 import { buttonVariants } from "@/components/ui/button";
 import { categoryName } from "@/lib/categories";
 import { getStorefront, STOREFRONT_PAGE_SIZE } from "@/lib/data/catalog";
@@ -48,12 +47,7 @@ export default async function SupplierPage({
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
       <header className="flex flex-col gap-4 rounded-lg bg-ink p-6 text-ink-foreground sm:flex-row sm:items-center">
-        <div
-          aria-hidden="true"
-          className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"
-        >
-          <CategoryIcon slug={s.categorySlug} className="size-10" />
-        </div>
+        <SupplierLogo supplier={s} className="size-20 rounded-lg" iconClassName="size-10" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-title tracking-tight">{s.businessName}</h1>
           <p className="text-sm">

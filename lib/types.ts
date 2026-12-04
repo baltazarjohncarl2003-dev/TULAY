@@ -26,6 +26,8 @@ export type Supplier = {
   restockingFeeBps?: number;
   /** Self-reported by the supplier, not verified by BUYSON. null = not stated. */
   yearsOperating: number | null;
+  /** Public URL of the company logo; null or absent = none, show the category icon. */
+  logoUrl?: string | null;
 };
 
 export type BusinessType = "manufacturer" | "supplier" | "wholesaler" | "distributor" | "service_provider";

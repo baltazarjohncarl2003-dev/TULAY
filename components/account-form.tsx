@@ -55,7 +55,7 @@ export function AccountForm({
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <Card>
         <CardContent className="flex flex-col items-center gap-3 text-center">
-          <AvatarUpload userId={profile.id} name={heading} url={profile.avatarUrl} />
+          <AvatarUpload ownerId={profile.id} name={heading} url={profile.avatarUrl} />
           <h2 className="text-lg font-semibold">{heading}</h2>
           <p className="text-sm break-all text-muted-foreground">{profile.email}</p>
           <div className="flex flex-wrap justify-center gap-2">

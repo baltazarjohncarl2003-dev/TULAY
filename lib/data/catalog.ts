@@ -30,7 +30,7 @@ type DbSupplierStatus = Database["public"]["Enums"]["supplier_status"];
 
 // owner_id is not readable by visitors, so ownerId is always "" here.
 export const SUPPLIER_COLUMNS =
-  "id, business_name, legal_name, city, province, moq, lead_days, description, status, business_type, years_operating, delivery_areas, keywords, max_quantity, auto_invites, restocking_fee_bps, categories(slug)" as const;
+  "id, business_name, legal_name, city, province, moq, lead_days, description, status, business_type, years_operating, delivery_areas, keywords, max_quantity, auto_invites, restocking_fee_bps, logo_path, categories(slug)" as const;
 const PRODUCT_COLUMNS =
   "id, supplier_id, title, description, moq, unit, indicative_price_centavos, lead_days, status, return_class, listing_type, created_at, stock, categories(slug), product_media(storage_path, sort_order)" as const;
 
@@ -58,6 +58,11 @@ export function mediaUrl(storagePath: string): string {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-media/${storagePath}`;
 }
 
+/** Public URL of a file in the public supplier-logos bucket, or null. */
+export function logoUrl(storagePath: string | null): string | null {
+  return storagePath ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/supplier-logos/${storagePath}` : null;
+}
+
 /** The UI never says "verified" for anything but admin approval; it calls that state "approved". */
 function supplierStatus(s: DbSupplierStatus): Supplier["status"] {
   if (s === "verified") return "approved";
@@ -69,7 +74,7 @@ function supplierStatus(s: DbSupplierStatus): Supplier["status"] {
 type SupplierRow = {
   id: string; business_name: string; legal_name: string; city: string; province: string; moq: number; lead_days: number;
   description: string; status: DbSupplierStatus; business_type: BusinessType; years_operating: number | null;
-  delivery_areas: string[]; keywords: string; max_quantity: number | null; auto_invites: boolean; restocking_fee_bps: number; categories: { slug: string } | null;
+  delivery_areas: string[]; keywords: string; max_quantity: number | null; auto_invites: boolean; restocking_fee_bps: number; logo_path: string | null; categories: { slug: string } | null;
 };
 export function toSupplier(s: SupplierRow): Supplier {
   return {
@@ -79,6 +84,7 @@ export function toSupplier(s: SupplierRow): Supplier {
     autoInvites: s.auto_invites,
     restockingFeeBps: s.restocking_fee_bps,
     maxQuantity: s.max_quantity, businessType: s.business_type, yearsOperating: s.years_operating,
+    logoUrl: logoUrl(s.logo_path),
   };
 }
 

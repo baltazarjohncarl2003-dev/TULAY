@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheckIcon, MapPinIcon } from "lucide-react";
 import { CategoryIcon } from "@/components/category-icon";
@@ -36,18 +37,41 @@ export function ApprovedBadge({ className }: { className?: string }) {
   );
 }
 
+/** The company logo, or the main category's icon when there is none. Decorative: the name always sits next to it. */
+export function SupplierLogo({
+  supplier,
+  className,
+  iconClassName,
+}: {
+  supplier: Pick<Supplier, "logoUrl" | "categorySlug">;
+  className?: string;
+  iconClassName?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md",
+        supplier.logoUrl ? "border bg-white" : "bg-accent text-primary",
+        className,
+      )}
+    >
+      {supplier.logoUrl ? (
+        <Image src={supplier.logoUrl} alt="" fill sizes="5rem" className="object-contain" />
+      ) : (
+        <CategoryIcon slug={supplier.categorySlug} className={iconClassName} />
+      )}
+    </div>
+  );
+}
+
 /** Business card for directory, search and home. `mainProducts` = a few listing titles. */
 export function SupplierCard({ supplier, mainProducts = [] }: { supplier: Supplier; mainProducts?: string[] }) {
   const s = supplier;
   return (
     <article className="group relative flex flex-col gap-3 rounded-lg border bg-card p-4 text-sm transition-shadow hover:shadow-md">
       <div className="flex items-start gap-3">
-        <div
-          aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-md bg-accent text-primary"
-        >
-          <CategoryIcon slug={s.categorySlug} />
-        </div>
+        <SupplierLogo supplier={s} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="text-card-title truncate">
             {/* The overlay makes the whole card open the profile; buttons sit above it with relative z-10. */}

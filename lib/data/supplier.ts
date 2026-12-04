@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { logoUrl } from "@/lib/data/catalog";
 import { getCourier } from "@/lib/shipping";
 import type { Vehicle } from "@/lib/shipping/types";
 import type { Database } from "@/lib/supabase/database.types";
@@ -23,6 +24,7 @@ export type SupplierApplication = {
   status: SupplierStatus;
   submittedAt: string;
   reviewedAt: string | null;
+  logoUrl: string | null;
   /** Newest first. */
   history: { toStatus: SupplierStatus; reason: string; createdAt: string }[];
   documents: { id: string; kind: SupplierDocumentKind; fileName: string; storagePath: string; createdAt: string }[];
@@ -38,7 +40,7 @@ export async function getMyApplication(): Promise<SupplierApplication | null> {
     .from("suppliers")
     .select(
       // Named columns: owner_id is not readable (audit 2026-12-01, D2), so "*" would be refused.
-      "id, business_name, legal_name, city, province, moq, lead_days, description, status, submitted_at, reviewed_at, categories(slug), supplier_status_history(to_status, reason, created_at), supplier_documents(id, kind, file_name, storage_path, created_at)",
+      "id, business_name, legal_name, city, province, moq, lead_days, description, status, submitted_at, reviewed_at, logo_path, categories(slug), supplier_status_history(to_status, reason, created_at), supplier_documents(id, kind, file_name, storage_path, created_at)",
     )
     .eq("id", user.supplier.id)
     .maybeSingle();
@@ -57,6 +59,7 @@ export async function getMyApplication(): Promise<SupplierApplication | null> {
     status: s.status,
     submittedAt: s.submitted_at,
     reviewedAt: s.reviewed_at,
+    logoUrl: logoUrl(s.logo_path),
     history: s.supplier_status_history
       .map((h) => ({ toStatus: h.to_status, reason: h.reason, createdAt: h.created_at }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
