@@ -2,7 +2,10 @@
 
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { getSessionUser } from "@/lib/auth";
+import { updateTag } from "next/cache";
+import { CATALOG_TAG } from "@/lib/data/catalog";
 import { createClient } from "@/lib/supabase/server";
+import { copyAvatarToLogo } from "@/lib/supplier-logo";
 import { accountSchema } from "@/lib/validation/forms";
 
 export async function saveProfile(raw: Record<string, unknown>): Promise<ActionResult> {
@@ -54,5 +57,11 @@ export async function setAvatar(storagePath: unknown): Promise<ActionResult> {
   const stale = (files ?? []).map((f) => `${user.id}/${f.name}`).filter((p) => p !== storagePath);
   const { error: removeError } = stale.length ? await supabase.storage.from("avatars").remove(stale) : { error: null };
   if (listError || removeError) console.error("setAvatar: old pictures not cleaned up", listError ?? removeError);
+  // A supplier's logo follows the profile picture; the picture is saved either way, so a failure is only logged.
+  if (user.supplier) {
+    const logoError = await copyAvatarToLogo(supabase, user.supplier.id, storagePath);
+    if (logoError) console.error("setAvatar: company logo not updated", logoError);
+    else updateTag(CATALOG_TAG);
+  }
   return { ok: true };
 }

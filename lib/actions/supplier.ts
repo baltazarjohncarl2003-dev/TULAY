@@ -5,6 +5,7 @@ import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { getSessionUser } from "@/lib/auth";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { createClient } from "@/lib/supabase/server";
+import { saveSupplierLogo } from "@/lib/supplier-logo";
 import { pickupSettingsSchema, shippingRatesSchema, supplierDocumentSchema, supplierProfileSchema } from "@/lib/validation/forms";
 
 /** Verified supplier: pickup address and default parcel weight for Ninja Van bookings. Kg -> whole grams here. */
@@ -42,18 +43,9 @@ export async function setSupplierLogo(storagePath: unknown): Promise<ActionResul
   if (typeof storagePath !== "string" || !LOGO_FILE.test(storagePath) || !storagePath.startsWith(`${sid}/`)) {
     return { ok: false, error: "Invalid file path" };
   }
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("suppliers").update({ logo_path: storagePath }).eq("id", sid).select("id");
-  if (error) return dbError(error);
-  if (!data.length) return { ok: false, error: "This account is suspended. Contact BUYSON support." };
+  const error = await saveSupplierLogo(await createClient(), sid, storagePath);
+  if (error) return { ok: false, error };
   updateTag(CATALOG_TAG);
-  // Delete every other file in the folder: the previous logo and any stray from a failed save.
-  // The new logo is already saved, so a failed cleanup is logged, not shown to the user.
-  const bucket = supabase.storage.from("supplier-logos");
-  const { data: files, error: listError } = await bucket.list(sid);
-  const stale = (files ?? []).map((f) => `${sid}/${f.name}`).filter((p) => p !== storagePath);
-  const { error: removeError } = stale.length ? await bucket.remove(stale) : { error: null };
-  if (listError || removeError) console.error("setSupplierLogo: old logos not cleaned up", listError ?? removeError);
   return { ok: true };
 }
 

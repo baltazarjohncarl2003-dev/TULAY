@@ -32,21 +32,19 @@ async function uploadAndSave(kind: keyof typeof KINDS, folder: string, file: Fil
 
 /**
  * Picture (or initial) with a camera button that uploads to <bucket>/<owner id>/ and saves it.
- * `ownerId` is the user id for an avatar, the supplier id for a logo. A supplier's account picture
- * stands for the company, so `logoSupplierId` saves the same file as that supplier's logo too.
+ * `ownerId` is the user id for an avatar, the supplier id for a logo. A supplier's new avatar also becomes
+ * its logo on the server (setAvatar).
  */
 export function AvatarUpload({
   ownerId,
   name,
   url,
   kind = "avatar",
-  logoSupplierId,
 }: {
   ownerId: string;
   name: string;
   url: string | null;
   kind?: keyof typeof KINDS;
-  logoSupplierId?: string;
 }) {
   const k = KINDS[kind];
   const router = useRouter();
@@ -68,9 +66,7 @@ export function AvatarUpload({
         toast.error(error);
         return;
       }
-      const logoError = logoSupplierId ? await uploadAndSave("logo", logoSupplierId, file, ext) : null;
-      if (logoError) toast.error(`Profile picture saved, but the company logo was not: ${logoError}`);
-      else toast.success(logoSupplierId ? "Profile picture and company logo updated" : k.done);
+      toast.success(k.done);
       router.refresh();
     });
   }

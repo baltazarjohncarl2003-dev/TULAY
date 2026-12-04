@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 // The seed password lives only in supabase/seed.sql. It is read at runtime and never written to a file.
-function seedPassword(): string {
+export function seedPassword(): string {
   const sql = readFileSync(join(process.cwd(), "supabase", "seed.sql"), "utf8");
   const match = /crypt\('([^']+)'/.exec(sql);
   if (!match) throw new Error("Could not find the seed password in supabase/seed.sql");
