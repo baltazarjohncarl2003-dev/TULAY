@@ -2294,6 +2294,47 @@ export type Database = {
           },
         ]
       }
+      rfq_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          rfq_id: string
+          size_bytes: number
+          sort_order: number
+          storage_path: string
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          id?: string
+          mime_type: string
+          rfq_id: string
+          size_bytes: number
+          sort_order: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          mime_type?: string
+          rfq_id?: string
+          size_bytes?: number
+          sort_order?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rfq_attachments_rfq_id_fkey"
+            columns: ["rfq_id"]
+            isOneToOne: false
+            referencedRelation: "rfqs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rfq_invites: {
         Row: {
           auto: boolean
@@ -3592,7 +3633,10 @@ export type Database = {
       }
       mark_chat_read: { Args: { p_thread_id: string }; Returns: undefined }
       mark_delivered: { Args: { p_order_id: string }; Returns: undefined }
-      mark_notifications_read: { Args: never; Returns: undefined }
+      mark_notifications_read: {
+        Args: { p_ids?: number[] }
+        Returns: undefined
+      }
       mark_replacement_sent: {
         Args: { p_claim_id: string; p_note?: string }
         Returns: undefined
@@ -3727,6 +3771,21 @@ export type Database = {
         Returns: undefined
       }
       respond_to_board_request: { Args: { p_rfq_id: string }; Returns: boolean }
+      rfq_attachment_path: { Args: { p_id: string }; Returns: string }
+      rfq_attachments_for: {
+        Args: { p_rfq_ids: string[] }
+        Returns: {
+          file_name: string
+          id: string
+          mime_type: string
+          rfq_id: string
+          size_bytes: number
+          sort_order: number
+          storage_path: string
+        }[]
+      }
+      rfq_file_attached: { Args: { p_path: string }; Returns: boolean }
+      rfq_files_has_room: { Args: never; Returns: boolean }
       rfq_review_notes: {
         Args: { p_ids: string[] }
         Returns: {
@@ -3868,6 +3927,10 @@ export type Database = {
       set_product_variants: {
         Args: { p_product_id: string; p_variants: Json }
         Returns: undefined
+      }
+      set_rfq_attachments: {
+        Args: { p_files: Json; p_rfq_id: string }
+        Returns: string[]
       }
       set_rfq_board: {
         Args: { p_on: boolean; p_rfq_id: string }

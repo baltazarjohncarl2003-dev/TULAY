@@ -30,6 +30,18 @@ export function centavosToInput(centavos: number | null | undefined): string {
 
 export const qty = (n: number) => n.toLocaleString("en-PH");
 
+/** Attached file size: whole B/KB, one decimal for MB/GB (".0" dropped). Negative or non-finite shows "0 B". */
+export function fileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+  const b = Math.round(bytes);
+  if (b < 1024) return `${b} B`;
+  const kb = Math.round(b / 1024);
+  if (kb < 1024) return `${kb} KB`;
+  const mb = b / 1024 ** 2;
+  if (mb < 1024) return `${Number(mb.toFixed(1))} MB`;
+  return `${Number((b / 1024 ** 3).toFixed(1))} GB`;
+}
+
 const TZ = "Asia/Manila";
 /** Calendar date (YYYY-MM-DD) in Philippine time; "—" when missing. */
 export const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ }) : "—");

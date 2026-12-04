@@ -36,7 +36,7 @@ async function DashboardBody() {
     getDealCounts(),
     listOpenOrders("buyer"),
     listClaims("buyer"),
-    listMyNotifications(5),
+    listMyNotifications("buyer", 5),
   ]);
   const buyerId = deals.viewer.userId;
   const firstName = deals.buyers[buyerId]?.name.split(" ")[0] || "there";

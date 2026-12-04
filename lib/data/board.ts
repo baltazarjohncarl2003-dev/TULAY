@@ -1,5 +1,6 @@
 import "server-only";
 import { getSessionUser } from "@/lib/auth";
+import { type RfqAttachment, toAttachment } from "@/lib/data/deals";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,6 +23,8 @@ export type BoardRequest = {
   createdAt: string;
   /** null when signed out; true when the caller's supplier already joined. */
   alreadyResponded: boolean | null;
+  /** The request's files in display order. Open one at `/rfq-files/<id>`. */
+  attachments: RfqAttachment[];
 };
 
 /** Open buyer requests on the board, one page at a time, newest first. Safe for anyone, signed in or not. */
@@ -30,6 +33,11 @@ export async function listBoardRequests(page: number): Promise<{ requests: Board
   const { data, error } = await supabase.rpc("list_board_requests", { p_page: page });
   if (error) throw new Error(error.message);
   const rows = data ?? [];
+  // One call for the whole page (24 requests; the function takes up to 100).
+  const files = rows.length
+    ? await supabase.rpc("rfq_attachments_for", { p_rfq_ids: rows.map((r) => r.id) })
+    : { data: [], error: null };
+  if (files.error) throw new Error(files.error.message);
   return {
     requests: rows.map((r) => ({
       id: r.id,
@@ -44,6 +52,7 @@ export async function listBoardRequests(page: number): Promise<{ requests: Board
       requiredBy: r.required_by,
       createdAt: r.created_at,
       alreadyResponded: r.already_responded,
+      attachments: (files.data ?? []).filter((f) => f.rfq_id === r.id).map(toAttachment),
     })),
     // Every row carries the same total. An empty page has no rows, so the total reads as 0.
     total: rows[0]?.total ?? 0,

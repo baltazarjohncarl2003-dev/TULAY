@@ -3,8 +3,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { type ActionResult, parseInput } from "@/lib/action-result";
-import { getSessionUser, homeFor, landingAfterSignIn } from "@/lib/auth";
+import { getSessionUser, landingAfterSignIn, lastHomeFor } from "@/lib/auth";
 import { FLASH_COOKIE, FLASH_OPTIONS } from "@/lib/flash";
+import { MODE_COOKIE } from "@/lib/mode";
 import { RESET_COOKIE } from "@/lib/next-path";
 import { verifyResetProof } from "@/lib/reset-proof";
 import { createClient } from "@/lib/supabase/server";
@@ -61,11 +62,13 @@ export async function updatePassword(raw: Record<string, unknown>): Promise<Acti
   if (error) return { ok: false, error: "We could not update your password. Try again." };
   jar.delete(RESET_COOKIE);
   jar.set(FLASH_COOKIE, "password_updated", FLASH_OPTIONS);
-  redirect(user.role === "admin" ? "/mfa" : homeFor(user.role));
+  redirect(user.role === "admin" ? "/mfa" : await lastHomeFor(user.role));
 }
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  // The last-used workspace belongs to this account; the next person on this browser starts from their own role.
+  (await cookies()).delete(MODE_COOKIE);
   redirect("/login");
 }

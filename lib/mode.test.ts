@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { publicNav } from "@/components/nav";
-import { isPrefetch, modeForPath, parseMode } from "./mode";
+import { hubFor, isPrefetch, modeForPath, parseMode } from "./mode";
 
 const labels = (...args: Parameters<typeof publicNav>) => publicNav(...args).map((n) => n.label);
 
@@ -13,6 +13,7 @@ describe("modeForPath", () => {
     expect(modeForPath("/")).toBeNull();
   });
   it("rejects unknown cookie values", () => expect(parseMode("admin")).toBeNull());
+  it("names the workspace of a mode", () => expect([hubFor("buying"), hubFor("selling")]).toEqual(["buyer", "supplier"]));
   it("spots prefetches, not real visits", () => {
     expect(isPrefetch(new Headers({ "next-router-prefetch": "1" }))).toBe(true);
     expect(isPrefetch(new Headers({ "next-router-segment-prefetch": "/_tree" }))).toBe(true);

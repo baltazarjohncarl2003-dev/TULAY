@@ -13,6 +13,7 @@ import {
   type OpenChatDetail,
   refreshInbox,
 } from "@/lib/chats";
+import type { Side } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 // Loaded when the panel first opens, so the chat UI is not part of every page's JavaScript.
@@ -23,13 +24,18 @@ const ChatPanel = dynamic(() => import("@/components/chat-panel").then((m) => m.
 
 const noop = () => () => {};
 
-/** Messages button with a dropdown panel. Dispatch OPEN_CHAT_EVENT on window to open it (optionally on one supplier). */
+/**
+ * Messages button with a dropdown panel. Dispatch OPEN_CHAT_EVENT on window to open it (optionally on one supplier).
+ * With `side` (a workspace), it lists and counts only that side's chats.
+ */
 export function MessagesMenu({
   href,
   variant,
   triggerClassName,
+  side = null,
 }: {
   href: string;
+  side?: Side | null;
   variant: "site" | "workspace";
   triggerClassName: string;
 }) {
@@ -46,7 +52,7 @@ export function MessagesMenu({
   // Keeps the last good list when a refresh fails or returns nothing.
   const refresh = useCallback(
     () =>
-      fetchChatInbox()
+      fetchChatInbox(null, side)
         .then((next) => {
           if (next) setData((d) => (d ? refreshInbox(d, next) : next));
         })
@@ -54,14 +60,14 @@ export function MessagesMenu({
           // Keep the last good list.
         })
         .finally(() => setLoaded(true)),
-    [],
+    [side],
   );
 
   async function more() {
     const last = data?.chats.at(-1);
     if (!last) return;
     try {
-      const page = await fetchChatInbox(inboxCursor(last));
+      const page = await fetchChatInbox(inboxCursor(last), side);
       if (page) setData((d) => (d ? appendInbox(d, page) : d));
     } catch {
       // Keep the list on screen; the button stays so the reader can retry.
@@ -71,14 +77,14 @@ export function MessagesMenu({
   // The header badge while the panel is closed: one small count, not the chats.
   const refreshCount = useCallback(
     () =>
-      fetchUnreadChatCount()
+      fetchUnreadChatCount(side)
         .then((n) => {
           if (n !== null) setCount(n);
         })
         .catch(() => {
           // Keep the last count.
         }),
-    [],
+    [side],
   );
 
   const handled = useCallback(() => setTarget(null), []);
@@ -190,6 +196,7 @@ export function MessagesMenu({
                 seeAllHref={href}
                 onClose={close}
                 onMore={more}
+                side={side}
               />
             ) : (
               <p className="p-4 text-sm text-muted-foreground">{loaded ? "Could not load chats." : "Loading chats…"}</p>

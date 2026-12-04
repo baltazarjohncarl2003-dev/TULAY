@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centavosToInput, date, dateTime, php, quoteKnownTotal, toCentavos } from "./format";
+import { centavosToInput, date, dateTime, fileSize, php, quoteKnownTotal, toCentavos } from "./format";
 import type { Quote } from "./types";
 
 describe("php", () => {
@@ -45,6 +45,24 @@ describe("date and dateTime (Asia/Manila)", () => {
   });
   it("keeps date-only values on the same day", () => expect(date("2026-11-20")).toBe("2026-11-20"));
   it("shows a dash when missing", () => expect(date(null)).toBe("—"));
+});
+
+describe("fileSize", () => {
+  it("formats bytes, KB, MB and GB", () => {
+    expect(fileSize(0)).toBe("0 B");
+    expect(fileSize(512)).toBe("512 B");
+    expect(fileSize(1024)).toBe("1 KB");
+    expect(fileSize(870400)).toBe("850 KB");
+    expect(fileSize(1048575)).toBe("1 MB");
+    expect(fileSize(2516582)).toBe("2.4 MB");
+    expect(fileSize(10485760)).toBe("10 MB");
+    expect(fileSize(1610612736)).toBe("1.5 GB");
+  });
+  it("shows 0 B for negative or non-finite input", () => {
+    expect(fileSize(-5)).toBe("0 B");
+    expect(fileSize(NaN)).toBe("0 B");
+    expect(fileSize(Infinity)).toBe("0 B");
+  });
 });
 
 describe("quoteKnownTotal", () => {

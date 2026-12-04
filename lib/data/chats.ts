@@ -17,6 +17,7 @@ import { getProduct } from "@/lib/data/catalog";
 import { getNumberSettings } from "@/lib/data/settings";
 import type { Agreement, DealOrder } from "@/lib/agreements";
 import { listMyAddresses } from "@/lib/data/orders";
+import type { Side } from "@/lib/notifications";
 import type { ChatOffer } from "@/lib/offers";
 import type { ShipTo } from "@/lib/types";
 import type { Database } from "@/lib/supabase/database.types";
@@ -102,47 +103,94 @@ function toChatOffer(r: OfferRow): ChatOffer {
   };
 }
 
-/** The signed-in user's chats, newest activity first, one page at a time. Null for visitors and admins. */
-export async function loadChatInbox(before: InboxCursor | null = null): Promise<ChatList | null> {
+/**
+ * The signed-in user's chats, newest activity first, one page at a time. With `onlySide`, only the chats where the
+ * viewer is on that side (the buying or the selling workspace). Null for visitors and admins.
+ */
+export async function loadChatInbox(before: InboxCursor | null = null, onlySide: Side | null = null): Promise<ChatList | null> {
   const user = await getSessionUser();
   if (!user || user.role === "admin") return null;
   const supabase = await createClient();
-  const rows = await supabase.rpc("chat_inbox", { p_before_at: before?.at, p_before_id: before?.id, p_limit: INBOX_PAGE + 1 });
-  if (rows.error) throw new Error(rows.error.message);
-  const chats = rows.data.slice(0, INBOX_PAGE).map((r): ChatSummary => {
-    const kind = r.kind === "rfq" ? "rfq" : "direct";
-    const side = r.side === "supplier" ? "supplier" : "buyer";
-    return {
-      id: r.id,
-      kind,
-      side,
-      name: r.name,
-      subtitle: r.subtitle,
-      conversationId: r.conversation_id ?? null,
-      rfqId: r.rfq_id ?? null,
-      supplierId: r.supplier_id,
-      href: kind === "rfq" ? `/${side}/rfqs/${r.rfq_id}` : side === "buyer" ? `/suppliers/${r.supplier_id}` : null,
-      closed: r.closed,
-      unread: r.unread,
-      lastAt: r.last_at ?? null,
-      lastBody: r.last_body ?? null,
-      negotiation: r.negotiation,
-    };
-  });
+  let cursor = before;
+  let chats: ChatSummary[];
+  let hasMore: boolean;
+  // shortcut: the side is filtered here, so a page can hold fewer than INBOX_PAGE chats, and a page with none of this
+  // side is skipped by reading the next one; give chat_inbox a p_side argument when accounts hold many chats on both sides.
+  do {
+    const rows = await supabase.rpc("chat_inbox", { p_before_at: cursor?.at, p_before_id: cursor?.id, p_limit: INBOX_PAGE + 1 });
+    if (rows.error) throw new Error(rows.error.message);
+    const page = rows.data.slice(0, INBOX_PAGE).map((r): ChatSummary => {
+      const kind = r.kind === "rfq" ? "rfq" : "direct";
+      const side = r.side === "supplier" ? "supplier" : "buyer";
+      return {
+        id: r.id,
+        kind,
+        side,
+        name: r.name,
+        subtitle: r.subtitle,
+        conversationId: r.conversation_id ?? null,
+        rfqId: r.rfq_id ?? null,
+        supplierId: r.supplier_id,
+        href: kind === "rfq" ? `/${side}/rfqs/${r.rfq_id}` : side === "buyer" ? `/suppliers/${r.supplier_id}` : null,
+        closed: r.closed,
+        unread: r.unread,
+        lastAt: r.last_at ?? null,
+        lastBody: r.last_body ?? null,
+        negotiation: r.negotiation,
+      };
+    });
+    const last = page.at(-1);
+    cursor = last ? { at: last.lastAt ?? "-infinity", id: last.id } : null;
+    hasMore = rows.data.length > INBOX_PAGE;
+    chats = onlySide ? page.filter((c) => c.side === onlySide) : page;
+  } while (!chats.length && hasMore);
   return {
     viewerId: user.id,
     supplierId: user.supplier?.id ?? null,
     chats,
-    hasMore: rows.data.length > INBOX_PAGE,
+    hasMore,
     loadedAt: new Date().toISOString(),
   };
 }
 
-/** Unread chats for the header badge (at most 100), or null when it cannot be read (signed out, network). */
-export async function loadUnreadChatCount(): Promise<number | null> {
+/**
+ * Unread chats for the header badge (at most 100), or null when it cannot be read (signed out, network).
+ * With `side`, only that workspace's chats.
+ */
+export async function loadUnreadChatCount(side: Side | null = null): Promise<number | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("chat_unread_count");
-  return error ? null : data;
+  if (!side) {
+    const { data, error } = await supabase.rpc("chat_unread_count");
+    return error ? null : data;
+  }
+  // The same read chat_unread_count makes, with the rows kept so they can be counted by side.
+  const { data, error } = await supabase.rpc("chat_inbox", { p_limit: 100, p_unread_only: true });
+  return error ? null : data.filter((r) => r.side === side).length;
+}
+
+/**
+ * The viewer's side in each of the given chats, by chat id. Malformed ids and direct chats that are not the
+ * viewer's are left out.
+ */
+export async function loadChatSides(chatIds: string[]): Promise<Record<string, Side>> {
+  const user = await getSessionUser();
+  if (!user) return {};
+  const sides: Record<string, Side> = Object.create(null); // no prototype keys: ids like "constructor" come from URLs
+  const direct: string[] = [];
+  for (const id of new Set(chatIds)) {
+    const chat = parseChatId(id);
+    if (!chat) continue;
+    if ("conversationId" in chat) direct.push(id);
+    // An RFQ thread's id names its supplier: that is the viewer's business, or the viewer is the buyer.
+    else sides[id] = chat.supplierId === user.supplier?.id ? "supplier" : "buyer";
+  }
+  if (direct.length) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("direct_conversations").select("id, buyer_id").in("id", direct);
+    if (error) throw new Error(error.message);
+    for (const c of data) sides[c.id] = c.buyer_id === user.id ? "buyer" : "supplier";
+  }
+  return sides;
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;

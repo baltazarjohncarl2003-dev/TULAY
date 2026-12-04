@@ -12,6 +12,15 @@ import type { Message, Offer, PriceTier, Quote, Rfq, RfqInvite, Selection, Suppl
 // contact details come back only for the buyer themselves, admins, and the supplier the buyer selected.
 
 export type BuyerContact = { name: string; businessName: string; email: string; phone: string };
+/** A file on a request. Open it at `/rfq-files/<id>`. */
+/** `path` is set only for the request's own buyer (to keep the file when editing a draft); others get null. */
+export type RfqAttachment = { id: string; fileName: string; mimeType: string; sizeBytes: number; path: string | null };
+/** rfq_attachments_for returns rows already in display order. */
+export const toAttachment = (a: {
+  id: string; file_name: string; mime_type: string; size_bytes: number; storage_path: string | null;
+}): RfqAttachment => ({
+  id: a.id, fileName: a.file_name, mimeType: a.mime_type, sizeBytes: a.size_bytes, path: a.storage_path,
+});
 export type DealBundle = {
   viewer: { userId: string; role: UserRole; supplierId: string | null };
   rfqs: Rfq[];
@@ -21,6 +30,8 @@ export type DealBundle = {
   offers: Offer[];
   /** RFQ thread messages; only loadDeal (one RFQ) fills them. */
   messages: Message[];
+  /** The RFQ's files in display order; only loadDeal (one RFQ) fills them. */
+  attachments: RfqAttachment[];
   selections: Selection[];
   /** Suppliers named in the visible invites. */
   suppliers: Supplier[];
@@ -60,7 +71,7 @@ const deepRfqs = (supabase: Supabase) => supabase.from("rfqs").select(RFQ_DEEP);
 const deepRfqsWithMessages = (supabase: Supabase) => supabase.from("rfqs").select(RFQ_DEEP_MESSAGES);
 
 const empty = (viewer: Viewer): DealBundle => ({
-  viewer, rfqs: [], invites: [], quotes: [], offers: [], messages: [], selections: [], suppliers: [], buyers: {},
+  viewer, rfqs: [], invites: [], quotes: [], offers: [], messages: [], attachments: [], selections: [], suppliers: [], buyers: {},
 });
 
 /** The viewer's ids, from the per-request identity read; null when signed out. */
@@ -129,6 +140,7 @@ async function bundleFor(
     messages: messages.map((m) => ({
       id: String(m.id), rfqId: m.rfq_id, supplierId: m.supplier_id, senderId: m.sender_id, body: m.body, createdAt: m.created_at,
     })),
+    attachments: [],
     // selections.rfq_id is unique, so each RFQ embeds one selection or null.
     selections: rfqRows.flatMap((r) => (r.selections ? [r.selections] : [])).map((s) => ({
       id: s.id, ref: s.ref, rfqId: s.rfq_id, buyerId: s.buyer_id, supplierId: s.supplier_id, quoteId: s.quote_id,
@@ -147,16 +159,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const loadDeal = cache(async (rfqId: string): Promise<DealBundle> => {
   if (!UUID.test(rfqId)) return empty((await viewerOf()) ?? SIGNED_OUT);
   const supabase = await createClient();
-  // All three at once: RLS scopes the RFQ and the notes to the caller, whoever they turn out to be.
-  const [viewer, rows, notes] = await Promise.all([
+  // All at once: RLS scopes the RFQ, and the two functions the notes and files, to the caller, whoever they turn out to be.
+  const [viewer, rows, notes, files] = await Promise.all([
     viewerOf(),
     deepRfqsWithMessages(supabase).eq("id", rfqId),
     supabase.rpc("rfq_review_notes", { p_ids: [rfqId] }),
+    supabase.rpc("rfq_attachments_for", { p_rfq_ids: [rfqId] }),
   ]);
   if (!viewer) return empty(SIGNED_OUT);
   if (rows.error) fail(rows.error);
   if (notes.error) fail(notes.error);
-  return bundleFor(supabase, viewer, rows.data, notes.data);
+  if (files.error) fail(files.error);
+  const bundle = await bundleFor(supabase, viewer, rows.data, notes.data);
+  // A board request's files are public, but this bundle is empty for an RFQ the viewer cannot open: keep it so.
+  return bundle.rfqs.length ? { ...bundle, attachments: files.data.map(toAttachment) } : bundle;
 });
 
 /** Dashboards: every open RFQ the viewer can see, newest first, then the most recent closed ones. No messages. */

@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { CATALOG_TAG } from "@/lib/data/catalog";
+import { unreadNotificationIds } from "@/lib/data/notifications";
 import { createClient } from "@/lib/supabase/server";
 import {
   assignSuppliersSchema,
@@ -11,6 +12,7 @@ import {
   discoverySchema,
   messageSchema,
   quoteSchema,
+  rfqAttachmentsSchema,
   rfqDraftSchema,
   rfqSchema,
   selectSupplierSchema,
@@ -26,40 +28,68 @@ const notFound: Fail = { ok: false, error: "Not found" };
 /**
  * Saves a request. `submit` = false keeps it a draft (only the product name is required);
  * true checks every field and sends it to BUYSON review. New requests need `idempotencyKey`.
+ * `attachments` (staged uploads in the caller's `rfq-files` folder) replaces the request's files; leave it out to
+ * keep them. A failure after the request itself was saved still returns its `id`.
  */
 export async function saveRfq(
   rfqId: string | null,
   raw: Record<string, unknown>,
   submit: boolean,
-): Promise<{ ok: true; id: string } | Fail> {
+  attachments?: unknown,
+): Promise<{ ok: true; id: string } | (Fail & { id?: string })> {
   if (rfqId !== null && !uuid.safeParse(rfqId).success) return notFound;
   const input = submit ? parseInput(rfqSchema, raw) : parseInput(rfqDraftSchema, raw);
   if (!input.ok) return input;
   const d = input.data;
   if (rfqId === null && !d.idempotencyKey) return { ok: false, error: "Please reload the form and try again." };
+  let files: z.output<typeof rfqAttachmentsSchema> | undefined;
+  if (attachments !== undefined) {
+    const parsed = rfqAttachmentsSchema.safeParse(attachments);
+    if (!parsed.success) return { ok: false, error: "Those files cannot be attached. Please upload them again." };
+    files = parsed.data; // set_rfq_attachments checks the caller uploaded each one
+  }
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("save_rfq", {
-    p_rfq_id: rfqId as string, // null creates; the generated types do not mark it nullable
-    p_idempotency_key: (d.idempotencyKey ?? null) as string, // undefined would drop the argument and miss the function
-    p_product: d.product,
-    p_category_slug: d.categorySlug ?? "",
-    p_description: d.description,
-    p_specs: d.specs,
-    p_quantity: d.quantity as number,
-    p_unit: d.unit,
-    p_city: d.city,
-    p_province: d.province,
-    p_required_by: (d.requiredBy ?? null) as string,
-    p_budget_centavos: d.budget as number,
-    p_sharing_consent: d.sharingConsent,
-    p_delivery_preference: d.deliveryPreference,
-    p_needs_bir_invoice: d.needsBirInvoice,
-    p_submit: submit,
-  });
+  const save = (id: string | null, sendForReview: boolean) =>
+    supabase.rpc("save_rfq", {
+      p_rfq_id: id as string, // null creates; the generated types do not mark it nullable
+      p_idempotency_key: (d.idempotencyKey ?? null) as string, // undefined would drop the argument and miss the function
+      p_product: d.product,
+      p_category_slug: d.categorySlug ?? "",
+      p_description: d.description,
+      p_specs: d.specs,
+      p_quantity: d.quantity as number,
+      p_unit: d.unit,
+      p_city: d.city,
+      p_province: d.province,
+      p_required_by: (d.requiredBy ?? null) as string,
+      p_budget_centavos: d.budget as number,
+      p_sharing_consent: d.sharingConsent,
+      p_delivery_preference: d.deliveryPreference,
+      p_needs_bir_invoice: d.needsBirInvoice,
+      p_submit: sendForReview,
+    });
+  // With files, save as a draft first and send for review last: files are locked once a request is in review,
+  // so any failure on the way leaves an editable draft (a retry with the same idempotency key finds it).
+  const { data, error } = await save(rfqId, submit && !files);
   if (error) return dbError(error) as Fail;
-  // The request is already saved if this fails; a retry with the same idempotency key returns the same id and sets the flag again.
+  if (files) {
+    const set = await supabase.rpc("set_rfq_attachments", { p_rfq_id: data, p_files: files });
+    if (set.error) {
+      return { ok: false, error: `Your request was saved, but its files were not: ${(dbError(set.error) as Fail).error}`, id: data };
+    }
+    // shortcut: staged uploads that were never posted are not cleaned up (capped per buyer); add a sweep if buyers hit the cap.
+    if (set.data.length) {
+      const gone = await supabase.storage.from("rfq-files").remove(set.data);
+      if (gone.error) console.error("rfq-files cleanup failed", gone.error.message);
+    }
+  }
   const board = await supabase.rpc("set_rfq_board", { p_rfq_id: data, p_on: d.publicBoard });
-  return board.error ? (dbError(board.error) as Fail) : { ok: true, id: data };
+  if (board.error) return { ...(dbError(board.error) as Fail), id: data };
+  if (files && submit) {
+    const sent = await save(data, true);
+    if (sent.error) return { ...(dbError(sent.error) as Fail), id: data };
+  }
+  return { ok: true, id: data };
 }
 
 export async function cancelRfq(rfqId: string, reason = ""): Promise<ActionResult> {
@@ -215,9 +245,15 @@ export async function sendRfqMessage(rfqId: string, supplierId: string, raw: Rec
   return error ? dbError(error) : { ok: true };
 }
 
-export async function markNotificationsRead(): Promise<ActionResult> {
+/** Marks one workspace's unread notifications read ("buyer" or "supplier"); anything else (the admin list) marks all. */
+export async function markNotificationsRead(side?: unknown): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("mark_notifications_read");
+  let ids: number[] | undefined;
+  if (side === "buyer" || side === "supplier") {
+    ids = await unreadNotificationIds(side);
+    if (!ids.length) return { ok: true };
+  }
+  const { error } = await supabase.rpc("mark_notifications_read", ids ? { p_ids: ids } : {});
   return error ? dbError(error) : { ok: true };
 }
 

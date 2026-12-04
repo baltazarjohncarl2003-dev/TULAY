@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { hubFor, MODE_COOKIE, parseMode } from "@/lib/mode";
 import { PATH_HEADER, safeNextPath } from "@/lib/next-path";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
@@ -102,6 +103,16 @@ export function homeFor(role: UserRole) {
 }
 
 /**
+ * Home of the workspace this browser last used (buying or selling, the tulay_mode cookie), so signing in or coming
+ * back never switches sides by itself. Falls back to the sign-up role's home; admins always get the admin home.
+ */
+export async function lastHomeFor(role: UserRole): Promise<string> {
+  if (role === "admin") return homeFor(role);
+  const mode = parseMode((await cookies()).get(MODE_COOKIE)?.value);
+  return mode ? `/${hubFor(mode)}` : homeFor(role);
+}
+
+/**
  * Where a user goes right after a successful sign-in (password or email link). Suspended or profile-less
  * accounts are signed out again and get null. Admins always pass MFA first.
  */
@@ -115,7 +126,7 @@ export async function landingAfterSignIn(
     await supabase.auth.signOut();
     return null;
   }
-  return profile.role === "admin" ? "/mfa" : (safeNextPath(next) ?? homeFor(profile.role));
+  return profile.role === "admin" ? "/mfa" : (safeNextPath(next) ?? (await lastHomeFor(profile.role)));
 }
 
 /**
@@ -130,7 +141,7 @@ export async function requireRole(role: UserRole): Promise<SessionUser> {
     redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
   }
   if (user.status !== "active") redirect("/login?suspended=1");
-  if ((role === "admin") !== (user.role === "admin")) redirect(homeFor(user.role));
+  if ((role === "admin") !== (user.role === "admin")) redirect(await lastHomeFor(user.role));
   if (role === "admin" && user.aal !== "aal2") redirect("/mfa");
   return user;
 }

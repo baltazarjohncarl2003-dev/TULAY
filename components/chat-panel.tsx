@@ -416,6 +416,7 @@ function ChatListPane({
   seeAllHref,
   hasMore,
   onMore,
+  side = null,
 }: {
   data: ChatList;
   selectedId: string | null;
@@ -425,13 +426,14 @@ function ChatListPane({
   seeAllHref?: string;
   hasMore: boolean;
   onMore?: () => void | Promise<void>;
+  side?: ChatSummary["side"] | null;
 }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ChatFilter>("all");
   const shown = filterChats(data.chats, query, filter);
-  // Buyers/Suppliers only mean something to accounts that also sell.
-  const filters: ChatFilter[] = data.supplierId
+  // Buyers/Suppliers only mean something to accounts that also sell, and not in a one-side inbox.
+  const filters: ChatFilter[] = data.supplierId && !side
     ? ["all", "unread", "buyers", "suppliers", "negotiations"]
     : ["all", "unread", "negotiations"];
 
@@ -969,12 +971,14 @@ type PanelProps = {
   onClose?: () => void;
   /** Loads the next page of older chats. */
   onMore?: () => Promise<void>;
+  /** The side this inbox shows, if only one. */
+  side?: ChatSummary["side"] | null;
 };
 
 const NO_DEFAULTS: RfqDefaults = { city: "", province: "" };
 
 /** Single-pane chat list and conversation (the messages dropdown). Sends go through server actions only. */
-export function ChatPanel({ data, refresh, target, onTargetHandled, seeAllHref, onClose, onMore }: PanelProps) {
+export function ChatPanel({ data, refresh, target, onTargetHandled, seeAllHref, onClose, onMore, side }: PanelProps) {
   const sel = useChatSelection(data, refresh, target, onTargetHandled);
   const rows = useRef(new Map<string, HTMLButtonElement>());
 
@@ -1007,6 +1011,7 @@ export function ChatPanel({ data, refresh, target, onTargetHandled, seeAllHref, 
       seeAllHref={seeAllHref}
       hasMore={data.hasMore}
       onMore={onMore}
+      side={side}
     />
   );
 }
@@ -1020,8 +1025,11 @@ export function ChatPage({
   initial,
   target: initialTarget = null,
   rfqDefaults = NO_DEFAULTS,
+  side = null,
 }: {
   initial: ChatList;
+  /** The workspace this page is in: refreshes and older pages load only that side's chats. */
+  side?: ChatSummary["side"] | null;
   target?: OpenChatDetail | null;
   rfqDefaults?: RfqDefaults;
 }) {
@@ -1031,18 +1039,18 @@ export function ChatPage({
 
   const refresh = useCallback(async () => {
     try {
-      const next = await fetchChatInbox();
+      const next = await fetchChatInbox(null, side);
       if (next) setData((d) => refreshInbox(d, next));
     } catch {
       // Keep the list on screen; the next poll retries.
     }
-  }, []);
+  }, [side]);
 
   async function more() {
     const last = data.chats.at(-1);
     if (!last) return;
     try {
-      const page = await fetchChatInbox(inboxCursor(last));
+      const page = await fetchChatInbox(inboxCursor(last), side);
       if (page) setData((d) => appendInbox(d, page));
     } catch {
       // Keep the list on screen; the button stays so the reader can retry.
@@ -1093,6 +1101,7 @@ export function ChatPage({
           rows={rows}
           hasMore={data.hasMore}
           onMore={more}
+          side={side}
         />
       </aside>
       <section className={cn("min-h-0 min-w-0 flex-1 flex-col md:flex", open ? "flex" : "hidden")}>

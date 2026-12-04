@@ -8,22 +8,28 @@ import { MegaMenu } from "@/components/mega-menu";
 import { MessagesMenu } from "@/components/messages-menu";
 import { BottomNavLinks, MainNavLinks, MobileMenu, type BottomTab, type NavLink } from "@/components/mobile-menu";
 import { buttonVariants } from "@/components/ui/button";
-import { publicNav } from "@/components/nav";
+import { BUYER_REQUESTS_HREF, POST_REQUEST_HREF, publicNav } from "@/components/nav";
 import { liveCategories } from "@/lib/categories";
-import { getSessionUser, homeFor, type SessionUser } from "@/lib/auth";
+import { getSessionUser, type SessionUser } from "@/lib/auth";
 import { countLiveByCategory, getCatalogOverview } from "@/lib/data/catalog";
 import { getCart } from "@/lib/data/orders";
-import { MODE_COOKIE, parseMode, type Mode } from "@/lib/mode";
+import { hubFor, MODE_COOKIE, parseMode, type Mode } from "@/lib/mode";
 import { isSet, setOr, SITE } from "@/lib/site";
 
 /** Static-shell ribbon: signed-out view, Services hidden until the catalog says one is live. */
 const STATIC_NAV = publicNav(null, false);
 
+/** Buying or selling for this request: the hub last used, else the sign-up role's. Null for visitors and admins. */
+const sessionMode = cache(async (): Promise<Mode | null> => {
+  const [user, jar] = await Promise.all([getSessionUser(), cookies()]);
+  if (!user || user.role === "admin") return null;
+  return parseMode(jar.get(MODE_COOKIE)?.value) ?? (user.role === "supplier" ? "selling" : "buying");
+});
+
 /** The ribbon for this request: Services only when one is live; one request link by the account's buying/selling mode. */
 const visitorNav = cache(async () => {
-  const [user, jar, hasServices] = await Promise.all([
-    getSessionUser(),
-    cookies(),
+  const [mode, hasServices] = await Promise.all([
+    sessionMode(),
     // On a failed read, keep Services visible (like the mega menu shows every category) and say so in the logs.
     getCatalogOverview()
       .then((o) => o.hasServices)
@@ -32,10 +38,6 @@ const visitorNav = cache(async () => {
         return true;
       }),
   ]);
-  let mode: Mode | null = null;
-  if (user && user.role !== "admin") {
-    mode = parseMode(jar.get(MODE_COOKIE)?.value) ?? (user.role === "supplier" ? "selling" : "buying");
-  }
   return publicNav(mode, hasServices);
 });
 
@@ -49,8 +51,11 @@ const UTILITY_LINKS: NavLink[] = [
   { href: "/contact", label: "Contact Us" },
 ];
 
-/** Signed out: Sign in / Create account, and /login for Messages and Account. Signed in: role hub links. */
-function accountFor(user: SessionUser | null) {
+/**
+ * Signed out: Sign in / Create account, and /login for Messages and Account. Signed in: links into the hub last
+ * used (`mode`), so the header never moves a seller to the buying hub or back; admins (no mode) keep theirs.
+ */
+function accountFor(user: SessionUser | null, mode: Mode | null = null) {
   if (!user) {
     return {
       messages: "/login",
@@ -61,8 +66,8 @@ function accountFor(user: SessionUser | null) {
       ],
     };
   }
-  const messages = `/${user.role}/messages`;
-  const account = homeFor(user.role);
+  const account = `/${mode ? hubFor(mode) : user.role}`;
+  const messages = `${account}/messages`;
   return {
     messages,
     account,
@@ -77,8 +82,8 @@ const SIGNED_OUT = accountFor(null);
 
 const ICON_ITEM = "hidden flex-col items-center gap-0.5 text-micro leading-none text-muted-foreground hover:text-foreground md:flex";
 
-/** Admins keep their support page; everyone else gets the messages dropdown. */
-function iconItems(user: SessionUser, account: ReturnType<typeof accountFor>) {
+/** Admins keep their support page; everyone else gets the messages dropdown, limited to the current side. */
+function iconItems(user: SessionUser, account: ReturnType<typeof accountFor>, mode: Mode | null) {
   return (
     <>
       {user.role === "admin" ? (
@@ -87,7 +92,13 @@ function iconItems(user: SessionUser, account: ReturnType<typeof accountFor>) {
           Messages
         </Link>
       ) : (
-        <MessagesMenu href={account.messages} variant="site" triggerClassName={ICON_ITEM} />
+        <MessagesMenu
+          href={account.messages}
+          variant="site"
+          triggerClassName={ICON_ITEM}
+          // Public pages are for buying: "Message supplier" opens a buyer chat, so selling mode keeps the full list.
+          side={mode === "buying" ? "buyer" : null}
+        />
       )}
       <Link href={account.account} className={ICON_ITEM}>
         <UserIcon className="size-5" aria-hidden="true" />
@@ -97,11 +108,14 @@ function iconItems(user: SessionUser, account: ReturnType<typeof accountFor>) {
   );
 }
 
-function bottomTabs(account: ReturnType<typeof accountFor>): BottomTab[] {
+/** Selling mode swaps Post Request for the ribbon's Buyer Requests board, so the bar keeps no buying control. */
+function bottomTabs(account: ReturnType<typeof accountFor>, mode: Mode | null = null): BottomTab[] {
   return [
     { key: "home", label: "Home", href: "/" },
     { key: "categories", label: "Categories", href: "/categories" },
-    { key: "request", label: "Post Request", href: "/buyer/rfqs/new" },
+    mode === "selling"
+      ? { key: "request", label: "Buyer Requests", href: BUYER_REQUESTS_HREF }
+      : { key: "request", label: "Post Request", href: POST_REQUEST_HREF },
     { key: "messages", label: "Messages", href: account.messages },
     { key: "account", label: "Account", href: account.account },
   ];
@@ -148,24 +162,25 @@ async function CartLink() {
 
 /** Messages and Account icons are for signed-in users only; signed-out visitors get Sign in / Create account. */
 async function SessionIcons() {
-  const user = await getSessionUser();
+  const [user, mode] = await Promise.all([getSessionUser(), sessionMode()]);
   if (!user) return null;
   return (
     <>
-      {/* One account buys and sells: every non-admin account has a cart. */}
-      {user.role !== "admin" && <CartLink />}
-      {iconItems(user, accountFor(user))}
+      {/* One account buys and sells: every non-admin account has a cart, hidden while selling. */}
+      {user.role !== "admin" && mode !== "selling" && <CartLink />}
+      {iconItems(user, accountFor(user, mode), mode)}
     </>
   );
 }
 
 async function SessionMenu() {
-  const [user, nav] = await Promise.all([getSessionUser(), visitorNav()]);
-  return <MobileMenu navItems={nav} utilityLinks={[...UTILITY_LINKS, ...accountFor(user).utility]} />;
+  const [user, mode, nav] = await Promise.all([getSessionUser(), sessionMode(), visitorNav()]);
+  return <MobileMenu navItems={nav} utilityLinks={[...UTILITY_LINKS, ...accountFor(user, mode).utility]} />;
 }
 
 async function SessionBottomTabs() {
-  return <BottomNavLinks items={bottomTabs(accountFor(await getSessionUser()))} />;
+  const [user, mode] = await Promise.all([getSessionUser(), sessionMode()]);
+  return <BottomNavLinks items={bottomTabs(accountFor(user, mode), mode)} />;
 }
 
 /** Falls back to every category when the catalog can't be read (CI builds with no database, a Supabase hiccup). */

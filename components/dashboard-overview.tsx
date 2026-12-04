@@ -60,7 +60,7 @@ export async function DashboardOverview({ role }: { role: Role }) {
   const application = role === "supplier" ? await getMyApplication() : null;
   const firstName = me?.fullName.split(" ")[0] ?? "";
   const cta = CTA[role];
-  const notifications = await listMyNotifications(5);
+  const notifications = await listMyNotifications(role === "admin" ? null : role, 5);
 
   return (
     <div className="flex flex-col gap-6">

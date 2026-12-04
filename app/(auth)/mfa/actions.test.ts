@@ -12,7 +12,7 @@ const redirect = vi.fn((to: string) => {
 });
 
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to) }));
-vi.mock("@/lib/auth", () => ({ getSessionUser: async () => user, homeFor: (role: string) => `/${role}` }));
+vi.mock("@/lib/auth", () => ({ getSessionUser: async () => user, lastHomeFor: async (role: string) => `/${role}` }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: {

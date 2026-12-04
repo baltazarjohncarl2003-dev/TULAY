@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/common";
 import { markNotificationsRead } from "@/lib/actions/deals";
 import { dateTime } from "@/lib/format";
 import type { Notification } from "@/lib/data/notifications";
+import type { Side } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 const isSitePath = (link: string) => link.startsWith("/") && !link.startsWith("//");
@@ -48,7 +49,7 @@ const EMPTY: Record<"all" | NotificationCategory, string> = {
 };
 
 /** Notifications grouped into category tabs. Viewing it marks everything read once, then refreshes the header count. */
-export function NotificationsList({ notifications }: { notifications: Notification[] }) {
+export function NotificationsList({ notifications, side }: { notifications: Notification[]; side: Side | null }) {
   const router = useRouter();
   // Remember what was unread on arrival so the "New" marks survive the refresh after marking read.
   const [unread] = useState(() => new Set(notifications.filter((n) => !n.readAt).map((n) => n.id)));
@@ -56,11 +57,11 @@ export function NotificationsList({ notifications }: { notifications: Notificati
 
   useEffect(() => {
     if (unread.size === 0) return;
-    markNotificationsRead().then((res) => {
+    markNotificationsRead(side).then((res) => {
       if (res.ok) router.refresh();
       else toast.error(res.error);
     });
-  }, [unread, router]);
+  }, [unread, router, side]);
 
   const categoryOf = (n: Notification) => notificationCategory(n.link);
   const visible = tab === "all" ? notifications : notifications.filter((n) => categoryOf(n) === tab);

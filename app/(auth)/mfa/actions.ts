@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { type ActionResult, parseInput } from "@/lib/action-result";
-import { getSessionUser, homeFor } from "@/lib/auth";
+import { getSessionUser, lastHomeFor } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { mfaVerifySchema } from "@/lib/validation/forms";
 
@@ -43,5 +43,5 @@ export async function verifyTotp(raw: Record<string, unknown>): Promise<ActionRe
   }
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: input.data.factorId, code: input.data.code });
   if (error) return { ok: false, error: "That code is wrong or has expired." };
-  redirect(user.role === "admin" ? "/admin" : homeFor(user.role));
+  redirect(await lastHomeFor(user.role));
 }

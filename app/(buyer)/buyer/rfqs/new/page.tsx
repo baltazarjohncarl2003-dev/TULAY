@@ -6,7 +6,7 @@ import { loadDeal, type DealBundle } from "@/lib/data/deals";
 import { getNumberSettings } from "@/lib/data/settings";
 import { RfqForm } from "./rfq-form";
 
-export const metadata = { title: "New RFQ" };
+export const metadata = { title: "Create request" };
 
 type Search = { draft?: string | string[]; product?: string | string[]; need?: string | string[] };
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -41,6 +41,7 @@ export default async function NewRfqPage({ searchParams }: { searchParams: Promi
         product={picked ? { product: picked.product, supplierName: picked.supplier.businessName } : null}
         need={need}
         maxPerDay={maxPerDay}
+        attachments={existing && deals ? deals.attachments : []}
         author={{
           name: profile.businessName || profile.name,
           firstName: profile.name.split(" ")[0],

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import type { ChatList, ChatMessage, ChatThread, InboxCursor, MessageCursor } from "@/lib/chats";
 import { loadChatInbox, loadChatThread, loadOlderMessages, loadUnreadChatCount } from "@/lib/data/chats";
+import type { Side } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { chatOfferSchema, directRfqSchema, messageSchema } from "@/lib/validation/forms";
 
@@ -14,17 +15,23 @@ const notFound: Fail = { ok: false, error: "Conversation not found" };
 
 const timestamp = z.string().datetime({ offset: true });
 const inboxCursor = z.object({ at: z.union([timestamp, z.literal("-infinity")]), id: threadId });
+const chatSide = z.enum(["buyer", "supplier"]).nullable();
 const messageCursor = z.object({ at: timestamp, id: z.string().regex(/^\d{1,19}$/) });
 
-/** The signed-in user's chat list, newest first; `before` = the last row shown, for the next page. Null for visitors and admins. */
-export async function fetchChatInbox(before: InboxCursor | null = null): Promise<ChatList | null> {
+/**
+ * The signed-in user's chat list, newest first; `before` = the last row shown, for the next page; `side` = only
+ * the buying or the selling workspace's chats. Null for visitors and admins.
+ */
+export async function fetchChatInbox(before: InboxCursor | null = null, side: Side | null = null): Promise<ChatList | null> {
   if (before !== null && !inboxCursor.safeParse(before).success) return null;
-  return loadChatInbox(before);
+  if (!chatSide.safeParse(side).success) return null;
+  return loadChatInbox(before, side);
 }
 
-/** Unread chats for the header badge; null when it cannot be read. */
-export async function fetchUnreadChatCount(): Promise<number | null> {
-  return loadUnreadChatCount();
+/** Unread chats for the header badge (one workspace's with `side`); null when it cannot be read. */
+export async function fetchUnreadChatCount(side: Side | null = null): Promise<number | null> {
+  if (!chatSide.safeParse(side).success) return null;
+  return loadUnreadChatCount(side);
 }
 
 /** One chat's newest messages, offers and agreements; null when it is not the viewer's. */

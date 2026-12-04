@@ -138,6 +138,30 @@ export const rfqSchema = z.object({
   sharingConsent: checkbox.refine((v) => v, "Consent is required to submit"),
   publicBoard: checkbox,
 });
+/** Files a buyer may attach to a request: MIME type -> file extension. Keep in step with the `rfq-files` bucket. */
+export const RFQ_FILE_TYPES = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+} as const;
+export const RFQ_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const RFQ_FILE_MAX_COUNT = 10;
+/**
+ * Staged uploads to link to a request: `<uuid>.<ext>` at the root of the `rfq-files` bucket, in display order.
+ * No user folder: it would show the buyer's id in a public file's URL. The database checks who uploaded each file.
+ */
+export const rfqAttachmentsSchema = z
+  .array(
+    z.object({
+      path: z.string().regex(/^[0-9a-f-]{36}\.(jpg|png|webp|pdf|docx|xlsx)$/),
+      fileName: z.string().trim().min(1).max(200),
+    }),
+  )
+  .max(RFQ_FILE_MAX_COUNT);
+
 /** Blank form field -> undefined, so drafts can leave it empty. */
 const blankable = <S extends z.ZodType>(s: S) => z.preprocess((v) => (v === "" ? undefined : v), s.optional());
 

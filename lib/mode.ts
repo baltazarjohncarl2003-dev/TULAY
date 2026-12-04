@@ -1,7 +1,15 @@
-/** Buying or selling: which hub the account last used. One account does both, so this only steers the public ribbon. */
+/**
+ * Buying or selling: which hub the account last used. One account does both; the mode decides where the account
+ * lands (sign-in, public header, /messages) and changes only when the user visits the other hub (the Switch button).
+ */
 export type Mode = "buying" | "selling";
 
 export const MODE_COOKIE = "tulay_mode";
+
+/** The workspace a mode means. */
+export function hubFor(mode: Mode): "buyer" | "supplier" {
+  return mode === "selling" ? "supplier" : "buyer";
+}
 
 /** The mode a workspace path implies, or null for any other path. */
 export function modeForPath(pathname: string): Mode | null {

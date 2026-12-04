@@ -36,7 +36,7 @@ export async function SupplierDashboard() {
     listOpenOrders("supplier"),
     listClaims("supplier"),
     listPayouts(),
-    listMyNotifications(5),
+    listMyNotifications("supplier", 5),
     getMyApplication(),
     // Admin setting; until it exists no reply-time warning is shown (nothing is hardcoded).
     getNumberSettings(["invite_reply_hours"]).then(

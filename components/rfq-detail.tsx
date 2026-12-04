@@ -11,6 +11,7 @@ import { latestQuotesOf } from "@/lib/quotes";
 import type { Offer, Quote, Rfq, RfqInvite, RfqStatus, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { QuoteComparison } from "@/components/quote-comparison";
+import { RfqAttachments } from "@/components/rfq-attachments";
 import {
   CancelRfqButton,
   DealCheckout,
@@ -203,6 +204,7 @@ export function RfqDetail({
         <Panel title="Product & specifications">
           <div className="flex flex-col gap-2 text-sm">
             <p>{rfq.description || "—"}</p>
+            <RfqAttachments attachments={deals.attachments} />
             <h3 className="pt-1 font-medium">Specifications</h3>
             <p>{rfq.specs || "—"}</p>
           </div>

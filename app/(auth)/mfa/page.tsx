@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getSessionUser, homeFor } from "@/lib/auth";
+import { getSessionUser, lastHomeFor } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { MfaClient } from "./mfa-client";
 
@@ -23,7 +23,7 @@ export default function MfaPage() {
 async function MfaGate() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (user.aal === "aal2") redirect(user.role === "admin" ? "/admin" : homeFor(user.role));
+  if (user.aal === "aal2") redirect(await lastHomeFor(user.role));
   const supabase = await createClient();
   const { data } = await supabase.auth.mfa.listFactors();
   return <MfaClient factorId={data?.totp[0]?.id ?? null} />;

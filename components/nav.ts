@@ -25,7 +25,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { href: "/supplier/profile", label: "Company Profile" },
     { href: "/supplier/auto-matching", label: "Auto Matching" },
     { href: "/supplier/invites", label: "RFQ Invitations" },
-    { href: "/requests", label: "Buyer Requests", newTab: true },
+    { href: "/supplier/requests", label: "Buyer Requests" },
     { href: "/supplier/quotes", label: "Quotations" },
     { href: "/supplier/orders", label: "Orders" },
     { href: "/supplier/claims", label: "Claims" },

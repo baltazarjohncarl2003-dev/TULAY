@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoginClient } from "./login-client";
-import { getSessionUser, homeFor } from "@/lib/auth";
+import { getSessionUser, lastHomeFor } from "@/lib/auth";
 
 export const metadata = { title: "Sign in" };
 
 async function Gate() {
   const user = await getSessionUser();
-  if (user?.status === "active") redirect(homeFor(user.role));
+  if (user?.status === "active") redirect(await lastHomeFor(user.role));
   return <LoginClient />;
 }
 
