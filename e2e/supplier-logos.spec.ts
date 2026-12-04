@@ -48,7 +48,15 @@ test("a profile picture set before logos existed becomes the logo on the next wo
   expect((await supabase.storage.from("avatars").upload(avatarPath, PNG, { contentType: "image/png" })).error).toBeNull();
   expect((await supabase.from("profiles").update({ avatar_path: avatarPath }).eq("id", userId)).error).toBeNull();
 
+  // A visitor has the storefront cached from before.
+  await page.goto(`/suppliers/${supplierId}`);
+  await expect(page.locator(`header img[src*="supplier-logos"]`)).toHaveCount(0);
+
   await signIn(page, "supplier2@tulay.test");
   await page.goto("/supplier");
   await expect.poll(logoPath, { timeout: 20_000 }).toMatch(new RegExp(`^${supplierId}/`));
+
+  // The copy refreshed the catalog, so the storefront shows the logo at once.
+  await page.goto(`/suppliers/${supplierId}`);
+  await expect(page.locator(`header img[src*="supplier-logos"]`)).toHaveCount(1);
 });

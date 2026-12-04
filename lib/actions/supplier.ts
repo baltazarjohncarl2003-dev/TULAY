@@ -5,7 +5,7 @@ import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { getSessionUser } from "@/lib/auth";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { createClient } from "@/lib/supabase/server";
-import { saveSupplierLogo } from "@/lib/supplier-logo";
+import { adoptAvatarAsLogo, saveSupplierLogo } from "@/lib/supplier-logo";
 import { pickupSettingsSchema, shippingRatesSchema, supplierDocumentSchema, supplierProfileSchema } from "@/lib/validation/forms";
 
 /** Verified supplier: pickup address and default parcel weight for Ninja Van bookings. Kg -> whole grams here. */
@@ -46,6 +46,17 @@ export async function setSupplierLogo(storagePath: unknown): Promise<ActionResul
   const error = await saveSupplierLogo(await createClient(), sid, storagePath);
   if (error) return { ok: false, error };
   updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
+/** Supplier workspace, on load: a supplier without a logo gets its owner's profile picture as one. */
+export async function syncLogoFromAvatar(): Promise<ActionResult> {
+  const result = await adoptAvatarAsLogo();
+  if (result && typeof result === "object") {
+    console.error("syncLogoFromAvatar:", result.error);
+    return { ok: false, error: `Your profile picture could not be used as your company logo: ${result.error}` };
+  }
+  if (result === "copied") updateTag(CATALOG_TAG);
   return { ok: true };
 }
 

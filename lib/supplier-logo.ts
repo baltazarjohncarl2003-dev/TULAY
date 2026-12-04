@@ -1,5 +1,4 @@
 import "server-only";
-import { unstable_rethrow } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,19 +34,15 @@ export async function copyAvatarToLogo(supabase: Client, supplierId: string, ava
 
 /**
  * Gives the caller's supplier its owner's profile picture as a logo when it has none yet (pictures set before
- * logos existed). Runs once per supplier: after it succeeds the logo is set. The catalog picks it up within a minute.
+ * logos existed). Returns "copied" when it set one, null when there was nothing to do, or an error message.
  */
-export async function adoptAvatarAsLogo(): Promise<void> {
-  try {
-    const user = await getSessionUser();
-    if (!user?.supplier || !user.avatarPath) return;
-    const supabase = await createClient();
-    const { data } = await supabase.from("suppliers").select("logo_path").eq("id", user.supplier.id).maybeSingle();
-    if (!data || data.logo_path) return;
-    const error = await copyAvatarToLogo(supabase, user.supplier.id, user.avatarPath);
-    if (error) console.error("adoptAvatarAsLogo:", error);
-  } catch (e) {
-    unstable_rethrow(e); // Next.js's own signals (dynamic rendering, redirects) must pass through
-    console.error("adoptAvatarAsLogo:", e); // a missed logo must never break the workspace
-  }
+export async function adoptAvatarAsLogo(): Promise<"copied" | null | { error: string }> {
+  const user = await getSessionUser();
+  if (!user?.supplier || !user.avatarPath) return null;
+  const supabase = await createClient();
+  const { data, error: readError } = await supabase.from("suppliers").select("logo_path").eq("id", user.supplier.id).maybeSingle();
+  if (readError) return { error: readError.message };
+  if (!data || data.logo_path) return null;
+  const error = await copyAvatarToLogo(supabase, user.supplier.id, user.avatarPath);
+  return error ? { error } : "copied";
 }
