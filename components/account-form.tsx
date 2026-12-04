@@ -33,10 +33,13 @@ export function AccountForm({
   profile,
   role,
   section = "all",
+  supplierId,
 }: {
   profile: Profile;
   role: Role;
   section?: "all" | "personal" | "business";
+  /** The caller's supplier: their picture is saved as its company logo too. */
+  supplierId?: string;
 }) {
   const { errors, onSubmit, pending } = useServerForm(accountSchema, saveProfile, "Profile saved");
   const completion = profileCompletion(profile);
@@ -55,7 +58,7 @@ export function AccountForm({
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <Card>
         <CardContent className="flex flex-col items-center gap-3 text-center">
-          <AvatarUpload ownerId={profile.id} name={heading} url={profile.avatarUrl} />
+          <AvatarUpload ownerId={profile.id} name={heading} url={profile.avatarUrl} logoSupplierId={supplierId} />
           <h2 className="text-lg font-semibold">{heading}</h2>
           <p className="text-sm break-all text-muted-foreground">{profile.email}</p>
           <div className="flex flex-wrap justify-center gap-2">

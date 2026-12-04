@@ -16,20 +16,37 @@ const KINDS = {
   logo: { bucket: "supplier-logos", save: setSupplierLogo, noun: "company logo", done: "Company logo updated", shape: "rounded-lg" },
 } as const;
 
+/** Uploads `file` to <bucket>/<folder>/ and saves it with the kind's action; returns an error message or null. */
+async function uploadAndSave(kind: keyof typeof KINDS, folder: string, file: File, ext: string): Promise<string | null> {
+  const k = KINDS[kind];
+  const storagePath = `${folder}/${crypto.randomUUID()}.${ext}`;
+  const { createClient } = await import("@/lib/supabase/client");
+  const bucket = createClient().storage.from(k.bucket);
+  const { error } = await bucket.upload(storagePath, file, { contentType: file.type });
+  if (error) return "Upload failed. Try again.";
+  const res = await k.save(storagePath);
+  if (res.ok) return null;
+  await bucket.remove([storagePath]); // don't leave an unused file behind; the save action clears any that survive
+  return res.error;
+}
+
 /**
  * Picture (or initial) with a camera button that uploads to <bucket>/<owner id>/ and saves it.
- * `ownerId` is the user id for an avatar, the supplier id for a logo.
+ * `ownerId` is the user id for an avatar, the supplier id for a logo. A supplier's account picture
+ * stands for the company, so `logoSupplierId` saves the same file as that supplier's logo too.
  */
 export function AvatarUpload({
   ownerId,
   name,
   url,
   kind = "avatar",
+  logoSupplierId,
 }: {
   ownerId: string;
   name: string;
   url: string | null;
   kind?: keyof typeof KINDS;
+  logoSupplierId?: string;
 }) {
   const k = KINDS[kind];
   const router = useRouter();
@@ -45,22 +62,15 @@ export function AvatarUpload({
       toast.error("Pictures must be JPG, PNG or WebP, 2 MB or smaller");
       return;
     }
-    const storagePath = `${ownerId}/${crypto.randomUUID()}.${ext}`;
     startTransition(async () => {
-      const { createClient } = await import("@/lib/supabase/client");
-      const bucket = createClient().storage.from(k.bucket);
-      const { error } = await bucket.upload(storagePath, file, { contentType: file.type });
+      const error = await uploadAndSave(kind, ownerId, file, ext);
       if (error) {
-        toast.error("Upload failed. Try again.");
+        toast.error(error);
         return;
       }
-      const res = await k.save(storagePath);
-      if (!res.ok) {
-        await bucket.remove([storagePath]); // don't leave an unused file behind; the save action clears any that survive
-        toast.error(res.error);
-        return;
-      }
-      toast.success(k.done);
+      const logoError = logoSupplierId ? await uploadAndSave("logo", logoSupplierId, file, ext) : null;
+      if (logoError) toast.error(`Profile picture saved, but the company logo was not: ${logoError}`);
+      else toast.success(logoSupplierId ? "Profile picture and company logo updated" : k.done);
       router.refresh();
     });
   }
