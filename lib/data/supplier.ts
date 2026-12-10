@@ -6,7 +6,7 @@ import { getCourier } from "@/lib/shipping";
 import type { Vehicle } from "@/lib/shipping/types";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import type { Order } from "@/lib/types";
+import type { BusinessType, Order } from "@/lib/types";
 
 export type SupplierStatus = Database["public"]["Enums"]["supplier_status"];
 export type SupplierDocumentKind = Database["public"]["Enums"]["supplier_document_kind"];
@@ -21,6 +21,8 @@ export type SupplierApplication = {
   moq: number;
   leadDays: number;
   description: string;
+  businessType: BusinessType;
+  yearsOperating: number | null;
   status: SupplierStatus;
   submittedAt: string;
   reviewedAt: string | null;
@@ -40,7 +42,7 @@ export async function getMyApplication(): Promise<SupplierApplication | null> {
     .from("suppliers")
     .select(
       // Named columns: owner_id is not readable (audit 2026-12-01, D2), so "*" would be refused.
-      "id, business_name, legal_name, city, province, moq, lead_days, description, status, submitted_at, reviewed_at, logo_path, categories(slug), supplier_status_history(to_status, reason, created_at), supplier_documents(id, kind, file_name, storage_path, created_at)",
+      "id, business_name, legal_name, city, province, moq, lead_days, description, business_type, years_operating, status, submitted_at, reviewed_at, logo_path, categories(slug), supplier_status_history(to_status, reason, created_at), supplier_documents(id, kind, file_name, storage_path, created_at)",
     )
     .eq("id", user.supplier.id)
     .maybeSingle();
@@ -56,6 +58,8 @@ export async function getMyApplication(): Promise<SupplierApplication | null> {
     moq: s.moq,
     leadDays: s.lead_days,
     description: s.description,
+    businessType: s.business_type,
+    yearsOperating: s.years_operating,
     status: s.status,
     submittedAt: s.submitted_at,
     reviewedAt: s.reviewed_at,

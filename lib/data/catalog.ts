@@ -355,7 +355,7 @@ export async function newestListings(supplierId: string, limit: number): Promise
 
 // ---------------------------------------------------------------- supplier workspace
 
-/** The signed-in supplier's listings in every status (with review notes), newest first. Empty if not a supplier. */
+/** The signed-in supplier's current listings (with review notes), newest first. */
 export async function listMyProducts(): Promise<{ supplierId: string | null; canList: boolean; products: Product[] }> {
   const [user, supabase] = await Promise.all([getSessionUser(), createClient()]);
   const s = user?.supplier;
@@ -364,6 +364,7 @@ export async function listMyProducts(): Promise<{ supplierId: string | null; can
     .from("products")
     .select(`${PRODUCT_COLUMNS}, price_tiers(min_qty, unit_price_centavos), ${VARIANT_COLUMNS}`)
     .eq("supplier_id", s.id)
+    .neq("status", "archived")
     .order("created_at", { ascending: false });
   if (e2) fail(e2);
   const { data: notes, error: e3 } = await supabase.rpc("product_review_notes", { p_ids: data.map((p) => p.id) });

@@ -118,6 +118,12 @@ export const accountSchema = z.object({
   about: optionalText(900),
 });
 
+export const accountSectionSchemas = {
+  all: accountSchema,
+  personal: accountSchema.pick({ name: true, phone: true }),
+  business: accountSchema.omit({ name: true, phone: true }),
+};
+
 /** Generated once per form (crypto.randomUUID on the server page) so a double submit creates one record. */
 const idempotencyKey = z.string().uuid().optional();
 
@@ -367,6 +373,11 @@ export const supplierProfileSchema = z.object({
   moq: int(1),
   leadDays: int(1, 365),
   description: text(1600),
+});
+
+export const storefrontProfileSchema = supplierProfileSchema.omit({ legalName: true }).extend({
+  businessType: z.enum(["manufacturer", "supplier", "wholesaler", "distributor", "service_provider"]),
+  yearsOperating: optionalInt(0, 200),
 });
 
 export const discoverySchema = z.object({

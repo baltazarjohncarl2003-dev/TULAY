@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { AvatarUpload } from "@/components/avatar-upload";
 import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCourierVehicles, getMyApplication, getMyNinjaVan, getMyShippingRates, signedDocumentUrls } from "@/lib/data/supplier";
 import { categoryName } from "@/lib/categories";
@@ -27,9 +29,9 @@ export default async function SupplierProfilePage() {
   return (
     <>
       <PageHeader
-        eyebrow="Supplier onboarding"
+        eyebrow={app?.status === "verified" ? "Supplier storefront" : "Supplier onboarding"}
         title="Company Profile"
-        description="Profiles are reviewed before suppliers can receive buyer RFQs."
+        description={app?.status === "verified" ? "Manage the business details buyers see on your storefront." : "Profiles are reviewed before suppliers can receive buyer RFQs."}
         actions={app ? <StatusPill status={app.status} /> : undefined}
       />
 
@@ -72,13 +74,22 @@ export default async function SupplierProfilePage() {
               </Card>
             )}
             {app.status === "under_review" && <Notice>Your application is being reviewed.</Notice>}
-            {app.status === "verified" && <Notice>Verified. For corrections, contact BUYSON support.</Notice>}
+            {app.status === "verified" && (
+              <>
+                <ProfileForm initial={app} />
+                <nav aria-label="More shop settings" className="flex flex-wrap gap-2">
+                  <Link href="/supplier/account" className={buttonVariants({ variant: "outline", size: "sm" })}>Edit account details</Link>
+                  <Link href="/supplier/auto-matching" className={buttonVariants({ variant: "outline", size: "sm" })}>Edit buyer matching preferences</Link>
+                  <Link href={`/suppliers/${app.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>View storefront</Link>
+                </nav>
+              </>
+            )}
             {(app.status === "suspended" || app.status === "restricted") && (
               <Notice tone="warn">
                 Your supplier account is {label(app.status)}: {app.history[0]?.reason}. Contact BUYSON support.
               </Notice>
             )}
-            <Card>
+            {app.status !== "verified" && <Card>
               <CardHeader>
                 <CardTitle>{app.businessName}</CardTitle>
               </CardHeader>
@@ -92,7 +103,7 @@ export default async function SupplierProfilePage() {
                   <Row k="Typical lead days" v={`${app.leadDays} days`} />
                 </div>
               </CardContent>
-            </Card>
+            </Card>}
             {app.status === "verified" && shipping && (
               <Card>
                 <CardHeader>

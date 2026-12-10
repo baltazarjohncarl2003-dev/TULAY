@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { adoptAvatarAsLogo, saveSupplierLogo } from "@/lib/supplier-logo";
-import { pickupSettingsSchema, shippingRatesSchema, supplierDocumentSchema, supplierProfileSchema } from "@/lib/validation/forms";
+import { pickupSettingsSchema, shippingRatesSchema, storefrontProfileSchema, supplierDocumentSchema, supplierProfileSchema } from "@/lib/validation/forms";
 
 /** Verified supplier: pickup address and default parcel weight for Ninja Van bookings. Kg -> whole grams here. */
 export async function savePickupSettings(raw: Record<string, unknown>): Promise<ActionResult> {
@@ -75,6 +75,27 @@ export async function submitApplication(raw: Record<string, unknown>): Promise<A
     p_moq: d.moq,
     p_lead_days: d.leadDays,
     p_description: d.description,
+  });
+  if (error) return dbError(error);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
+export async function saveStorefrontProfile(raw: Record<string, unknown>): Promise<ActionResult> {
+  const input = parseInput(storefrontProfileSchema, raw);
+  if (!input.ok) return input;
+  const d = input.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_storefront_profile", {
+    p_business_name: d.businessName,
+    p_category_slug: d.categorySlug,
+    p_city: d.city,
+    p_province: d.province,
+    p_moq: d.moq,
+    p_lead_days: d.leadDays,
+    p_description: d.description,
+    p_business_type: d.businessType,
+    p_years_operating: d.yearsOperating ?? undefined,
   });
   if (error) return dbError(error);
   updateTag(CATALOG_TAG);

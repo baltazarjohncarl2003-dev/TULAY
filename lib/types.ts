@@ -33,7 +33,7 @@ export type Supplier = {
 export type BusinessType = "manufacturer" | "supplier" | "wholesaler" | "distributor" | "service_provider";
 
 export type ReturnClass = "standard" | "custom" | "final_sale";
-export type ProductStatus = "draft" | "pending" | "approved" | "rejected";
+export type ProductStatus = "draft" | "pending" | "approved" | "rejected" | "archived";
 export type Unit = "pcs" | "boxes" | "packs" | "sets" | "kg";
 export type Product = {
   id: string;

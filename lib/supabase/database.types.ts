@@ -3417,6 +3417,7 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
       }
+      archive_product: { Args: { p_product_id: string }; Returns: undefined }
       attach_payment_session: {
         Args: {
           p_buyer_id: string
@@ -4084,6 +4085,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_storefront_profile: {
+        Args: {
+          p_business_name: string
+          p_business_type: Database["public"]["Enums"]["business_type"]
+          p_category_slug: string
+          p_city: string
+          p_description: string
+          p_lead_days: number
+          p_moq: number
+          p_province: string
+          p_years_operating?: number
+        }
+        Returns: undefined
+      }
       upload_folder_has_room: {
         Args: { p_bucket: string; p_folder: string }
         Returns: boolean
@@ -4162,7 +4177,7 @@ export type Database = {
       payment_option: "online" | "cod" | "split"
       payment_status: "pending" | "paid" | "failed" | "expired" | "needs_review"
       payout_status: "scheduled" | "released" | "cancelled"
-      product_status: "draft" | "pending" | "approved" | "rejected"
+      product_status: "draft" | "pending" | "approved" | "rejected" | "archived"
       product_unit: "pcs" | "boxes" | "packs" | "sets" | "kg"
       proof_status: "sent" | "approved" | "changes_requested"
       refund_status: "pending" | "succeeded" | "failed"
@@ -4403,7 +4418,7 @@ export const Constants = {
       payment_option: ["online", "cod", "split"],
       payment_status: ["pending", "paid", "failed", "expired", "needs_review"],
       payout_status: ["scheduled", "released", "cancelled"],
-      product_status: ["draft", "pending", "approved", "rejected"],
+      product_status: ["draft", "pending", "approved", "rejected", "archived"],
       product_unit: ["pcs", "boxes", "packs", "sets", "kg"],
       proof_status: ["sent", "approved", "changes_requested"],
       refund_status: ["pending", "succeeded", "failed"],

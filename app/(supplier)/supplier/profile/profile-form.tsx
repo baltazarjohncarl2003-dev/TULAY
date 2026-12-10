@@ -1,24 +1,26 @@
 "use client";
 
 import { Field, NativeSelect, useServerForm } from "@/components/form";
+import { BUSINESS_TYPE_LABEL } from "@/components/supplier-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { submitApplication } from "@/lib/actions/supplier";
+import { saveStorefrontProfile, submitApplication } from "@/lib/actions/supplier";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import type { Category } from "@/lib/types";
 import type { SupplierApplication } from "@/lib/data/supplier";
-import { supplierProfileSchema } from "@/lib/validation/forms";
+import { storefrontProfileSchema, supplierProfileSchema } from "@/lib/validation/forms";
 
 function categoryLabel(c: Category) {
   return c.parentSlug ? `${categoryName(c.parentSlug)} › ${c.name}` : c.name;
 }
 
 export function ProfileForm({ initial }: { initial: SupplierApplication | null }) {
+  const verified = initial?.status === "verified";
   const { errors, onSubmit, pending } = useServerForm(
-    supplierProfileSchema,
-    submitApplication,
-    initial ? "Application updated" : "Application submitted",
+    verified ? storefrontProfileSchema : supplierProfileSchema,
+    verified ? saveStorefrontProfile : submitApplication,
+    verified ? "Storefront profile saved" : initial ? "Application updated" : "Application submitted",
   );
 
   return (
@@ -27,8 +29,8 @@ export function ProfileForm({ initial }: { initial: SupplierApplication | null }
         <Input id="businessName" name="businessName" maxLength={150} defaultValue={initial?.businessName ?? ""} />
       </Field>
 
-      <Field label="Legal name" name="legalName" errors={errors}>
-        <Input id="legalName" name="legalName" maxLength={150} defaultValue={initial?.legalName ?? ""} />
+      <Field label="Legal name" name="legalName" errors={errors} hint={verified ? "Contact BUYSON support to update your verified legal name." : undefined}>
+        <Input id="legalName" name={verified ? undefined : "legalName"} maxLength={150} defaultValue={initial?.legalName ?? ""} readOnly={verified} />
       </Field>
 
       <Field label="Main category" name="categorySlug" errors={errors}>
@@ -58,13 +60,26 @@ export function ProfileForm({ initial }: { initial: SupplierApplication | null }
         <Input id="leadDays" name="leadDays" type="number" min={1} defaultValue={initial?.leadDays ?? ""} />
       </Field>
 
+      {verified && (
+        <>
+          <Field label="Business type" name="businessType" errors={errors}>
+            <NativeSelect id="businessType" name="businessType" defaultValue={initial.businessType}>
+              {Object.entries(BUSINESS_TYPE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </NativeSelect>
+          </Field>
+          <Field label="Years operating (optional)" name="yearsOperating" errors={errors}>
+            <Input id="yearsOperating" name="yearsOperating" type="number" min={0} max={200} defaultValue={initial.yearsOperating ?? ""} />
+          </Field>
+        </>
+      )}
+
       <Field label="Capabilities and product details" name="description" errors={errors} className="sm:col-span-2">
         <Textarea id="description" name="description" maxLength={1600} defaultValue={initial?.description ?? ""} />
       </Field>
 
       <div className="flex items-end sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {initial ? "Save and resubmit" : "Submit for review"}
+          {verified ? "Save storefront profile" : initial ? "Save and resubmit" : "Submit for review"}
         </Button>
       </div>
     </form>

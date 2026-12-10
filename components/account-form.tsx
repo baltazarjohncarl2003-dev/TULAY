@@ -11,7 +11,7 @@ import { Field, useServerForm } from "@/components/form";
 import { saveProfile } from "@/lib/actions/account";
 import type { Profile, Role } from "@/lib/types";
 import { date } from "@/lib/format";
-import { accountSchema } from "@/lib/validation/forms";
+import { accountSectionSchemas } from "@/lib/validation/forms";
 
 const COMPLETION_FIELDS: [keyof Profile, string][] = [
   ["phone", "contact mobile"],
@@ -38,9 +38,8 @@ export function AccountForm({
   role: Role;
   section?: "all" | "personal" | "business";
 }) {
-  const { errors, onSubmit, pending } = useServerForm(accountSchema, saveProfile, "Profile saved");
+  const { errors, onSubmit, pending } = useServerForm(accountSectionSchemas[section], (raw) => saveProfile(raw, section), "Profile saved");
   const completion = profileCompletion(profile);
-  // The saver updates every column, so fields hidden in this section are re-sent as hidden inputs.
   const personal = section !== "business";
   const business = section !== "personal";
   const copy = {
@@ -84,7 +83,7 @@ export function AccountForm({
           </div>
           {role === "supplier" && (
             <Link href="/supplier/profile" className={buttonVariants({ variant: "outline" })}>
-              Manage company verification
+              Edit storefront profile
             </Link>
           )}
           {role === "buyer" && section === "personal" && (
@@ -120,66 +119,50 @@ export function AccountForm({
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-            {personal ? (
+            {personal && (
               <Field label="Full name" name="name" errors={errors}>
                 <Input id="name" name="name" autoComplete="name" defaultValue={profile.name} required />
               </Field>
-            ) : (
-              <input type="hidden" name="name" value={profile.name} />
             )}
             {personal && (
               <Field label="Verified email (read-only)" name="email">
                 <Input id="email" type="email" value={profile.email} readOnly />
               </Field>
             )}
-            {personal ? (
+            {personal && (
               <Field label="Contact mobile" name="phone" errors={errors}>
                 <Input id="phone" name="phone" type="tel" placeholder="09XXXXXXXXX" defaultValue={profile.phone} />
               </Field>
-            ) : (
-              <input type="hidden" name="phone" value={profile.phone} />
             )}
-            {business ? (
+            {business && (
               <Field label="Business / store name" name="businessName" errors={errors}>
                 <Input id="businessName" name="businessName" placeholder="Optional for individual buyers" defaultValue={profile.businessName} />
               </Field>
-            ) : (
-              <input type="hidden" name="businessName" value={profile.businessName} />
             )}
-            {business ? (
+            {business && (
               <Field label="Industry" name="industry" errors={errors}>
                 <Input id="industry" name="industry" placeholder="e.g. Food and beverage" defaultValue={profile.industry} />
               </Field>
-            ) : (
-              <input type="hidden" name="industry" value={profile.industry} />
             )}
-            {business ? (
+            {business && (
               <Field label="City / municipality" name="city" errors={errors}>
                 <Input id="city" name="city" placeholder="e.g. Quezon City" defaultValue={profile.city} />
               </Field>
-            ) : (
-              <input type="hidden" name="city" value={profile.city} />
             )}
-            {business ? (
+            {business && (
               <Field label="Province / region" name="province" errors={errors}>
                 <Input id="province" name="province" placeholder="e.g. Metro Manila" defaultValue={profile.province} />
               </Field>
-            ) : (
-              <input type="hidden" name="province" value={profile.province} />
             )}
-            {business ? (
+            {business && (
               <Field label="Business website (HTTPS)" name="website" errors={errors}>
                 <Input id="website" name="website" type="url" placeholder="https://" defaultValue={profile.website} />
               </Field>
-            ) : (
-              <input type="hidden" name="website" value={profile.website} />
             )}
-            {business ? (
+            {business && (
               <Field label="About your business (optional)" name="about" errors={errors} className="sm:col-span-2">
                 <Textarea id="about" name="about" placeholder="Describe your business and sourcing interests" defaultValue={profile.about} />
               </Field>
-            ) : (
-              <input type="hidden" name="about" value={profile.about} />
             )}
             <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
               <Button type="submit" disabled={pending}>{copy.submit}</Button>

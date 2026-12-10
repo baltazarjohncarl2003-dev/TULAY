@@ -6,9 +6,10 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import { EmptyState, Notice, StatusPill } from "@/components/common";
 import { Field, NativeSelect, useServerAction, useServerForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { createProduct, submitProduct, updateProduct } from "@/lib/actions/catalog";
+import { createProduct, deleteProduct, submitProduct, updateProduct } from "@/lib/actions/catalog";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import type { Category, Product } from "@/lib/types";
 import { php, qty } from "@/lib/format";
@@ -45,6 +46,7 @@ export function ProductForm({
   newProductKey: string;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const editing = products.find((p) => p.id === editingId) ?? null;
 
   return (
@@ -58,26 +60,31 @@ export function ProductForm({
             </Link>
           </Notice>
         </div>
-      ) : canList ? (
+      ) : !canList ? (
+        <div className="mb-6">
+          <Notice tone="warn">Your supplier profile must be approved before you can submit public product listings.</Notice>
+        </div>
+      ) : editing || adding || products.length === 0 ? (
         <section className="mb-10 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">{editing ? "Edit product" : "Add a product"}</h2>
-            {editing && (
-              <Button variant="outline" size="sm" onClick={() => setEditingId(null)}>
-                Add a new product instead
+            {products.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => { setEditingId(null); setAdding(false); }}>
+                Close form
               </Button>
             )}
           </div>
           {/* key resets the uncontrolled inputs and the form state when switching products */}
           <ProductFormBody key={editing?.id ?? newProductKey} product={editing} idempotencyKey={newProductKey} />
         </section>
-      ) : (
-        <div className="mb-10">
-          <Notice tone="warn">Your supplier profile must be approved before you can submit public product listings.</Notice>
-        </div>
-      )}
+      ) : null}
 
-      <h2 className="mb-3 text-lg font-semibold">Your submissions</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Your listings</h2>
+        {canList && products.length > 0 && !adding && !editing && (
+          <Button size="sm" onClick={() => setAdding(true)}><PlusIcon /> Add a product</Button>
+        )}
+      </div>
       {supplierId && products.length ? (
         <div className="flex flex-col gap-4">
           {products.map((p) => (
@@ -87,6 +94,7 @@ export function ProductForm({
               supplierId={supplierId}
               canList={canList}
               onEdit={() => {
+                setAdding(false);
                 setEditingId(p.id);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
@@ -128,10 +136,39 @@ function ProductRow({
           Edit
         </Button>
         {(p.status === "draft" || p.status === "rejected") && <SubmitButton productId={p.id} disabled={!canList} />}
+        <DeleteListingButton product={p} />
       </div>
       <ProductImages supplierId={supplierId} productId={p.id} status={p.status} imageUrls={p.imageUrls ?? []} canList={canList} />
       <ProductOptions productId={p.id} status={p.status} variants={p.variants ?? []} stock={p.stock ?? null} canList={canList} />
     </div>
+  );
+}
+
+function DeleteListingButton({ product }: { product: Product }) {
+  const [open, setOpen] = useState(false);
+  const { run, pending } = useServerAction();
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }}>
+      <DialogTrigger render={<Button variant="destructive" size="sm" />}>
+        <Trash2Icon /> Delete listing
+      </DialogTrigger>
+      <DialogContent showCloseButton={false}>
+        <DialogTitle>Delete this listing?</DialogTitle>
+        <DialogDescription>
+          “{product.title}” will be removed from your storefront and listings. Existing orders and messages will keep their listing details.
+        </DialogDescription>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" disabled={pending} />}>Cancel</DialogClose>
+          <Button variant="destructive" disabled={pending} onClick={() => run(
+            () => deleteProduct(product.id),
+            "Listing deleted",
+            () => setOpen(false),
+          )}>
+            {pending ? "Deleting…" : "Delete listing"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

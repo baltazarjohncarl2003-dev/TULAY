@@ -6,10 +6,14 @@ import { updateTag } from "next/cache";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { copyAvatarToLogo } from "@/lib/supplier-logo";
-import { accountSchema } from "@/lib/validation/forms";
+import { accountSectionSchemas } from "@/lib/validation/forms";
 
-export async function saveProfile(raw: Record<string, unknown>): Promise<ActionResult> {
-  const input = parseInput(accountSchema, raw);
+export async function saveProfile(
+  raw: Record<string, unknown>,
+  section: keyof typeof accountSectionSchemas = "all",
+): Promise<ActionResult> {
+  if (!Object.hasOwn(accountSectionSchemas, section)) return { ok: false, error: "Invalid profile section." };
+  const input = parseInput(accountSectionSchemas[section], raw);
   if (!input.ok) return input;
   const user = await getSessionUser();
   if (!user) return { ok: false, error: "Sign in first." };
@@ -19,14 +23,15 @@ export async function saveProfile(raw: Record<string, unknown>): Promise<ActionR
   const { data, error } = await supabase
     .from("profiles")
     .update({
-      full_name: d.name,
-      phone: d.phone,
-      business_name: d.businessName,
-      industry: d.industry,
-      city: d.city,
-      province: d.province,
-      website: d.website,
-      about: d.about,
+      ...("name" in d ? { full_name: d.name, phone: d.phone } : {}),
+      ...("businessName" in d ? {
+        business_name: d.businessName,
+        industry: d.industry,
+        city: d.city,
+        province: d.province,
+        website: d.website,
+        about: d.about,
+      } : {}),
     })
     .eq("id", user.id)
     .select("id");

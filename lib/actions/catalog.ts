@@ -60,6 +60,15 @@ export async function submitProduct(productId: string): Promise<ActionResult> {
   return error ? dbError(error) : { ok: true };
 }
 
+export async function deleteProduct(productId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("archive_product", { p_product_id: productId });
+  if (error) return dbError(error);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
 /** Admin: approve or reject a pending listing (or take a live one down by rejecting it). */
 export async function reviewProduct(raw: Record<string, unknown>): Promise<ActionResult> {
   const input = parseInput(productReviewSchema, raw);
