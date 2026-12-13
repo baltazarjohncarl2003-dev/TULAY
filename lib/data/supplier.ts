@@ -1,5 +1,4 @@
 import "server-only";
-import { splitBalanceDue } from "@/lib/order-display";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { logoUrl } from "@/lib/data/catalog";
@@ -101,11 +100,6 @@ export function nextStep(o: Order): { label: string; action: boolean } | null {
     return { label: last ? "Send a revised proof" : "Send proof", action: true };
   }
   if (paid && o.custom) return { label: "Start production", action: true };
-  if ((paid || o.status === "in_production") && !o.shipment) {
-    if (o.courierBookingClaimedAt) return { label: "Booking under review. Do not book again.", action: false };
-    if (splitBalanceDue(o)) return { label: "Waiting for the buyer to pay the balance", action: false };
-    if (o.shippingDueCentavos > 0) return { label: "Waiting for the buyer to pay the delivery difference", action: false };
-  }
   if (paid || o.status === "in_production") return o.shipment ? null : { label: ship, action: true };
   if (o.status === "shipped" && o.fulfilmentMode !== "courier") {
     return o.deliveryClaimedAt

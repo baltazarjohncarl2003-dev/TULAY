@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -62,8 +61,6 @@ const CARD = "flex flex-col gap-3 rounded-lg border bg-card p-6";
 const ICON = "flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary";
 
 export default async function BuyersPage() {
-  // When building without a local catalog, defer the real lookup to request time.
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) await connection();
   const [suppliers, { tilesBySupplier }] = await Promise.all([listSuppliers(), getCatalogOverview()]);
   const featured = suppliers.filter((s) => tilesBySupplier[s.id]?.length).slice(0, 4);
 

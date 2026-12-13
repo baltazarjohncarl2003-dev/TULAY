@@ -60,8 +60,7 @@ export function HeaderSearch({ className }: { className?: string }) {
 
   const productTitles = fetched.q === trimmed ? fetched.titles : [];
   const suggestions: Suggestion[] = [
-    ...(q.length < 2 ? [] : categories.filter((s) => s.label.toLowerCase().includes(q)).slice(0, 3)),
-    ...(q ? [{ key: "suppliers", label: trimmed, group: "Search suppliers", href: `/suppliers?q=${encodeURIComponent(trimmed)}` }] : []),
+    ...(q.length < 2 ? [] : categories.filter((s) => s.label.toLowerCase().includes(q))),
     ...productTitles.map((title, i) => ({
       key: `p-${i}-${title}`,
       label: title,
@@ -99,7 +98,7 @@ export function HeaderSearch({ className }: { className?: string }) {
     }
   }
 
-  const label = "Search products or suppliers";
+  const label = "Search products";
 
   return (
     <form role="search" onSubmit={onSubmit} className={cn("flex flex-col gap-1", className)}>
@@ -125,11 +124,11 @@ export function HeaderSearch({ className }: { className?: string }) {
             onBlur={() => setOpen(false)}
             aria-label={label}
             placeholder={label}
-            className="h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0"
+            className="h-11 flex-1 rounded-none border-0 bg-transparent px-5 text-base shadow-none focus-visible:ring-0"
           />
-          <Button type="submit" className="h-11 rounded-none rounded-r-full px-3">
+          <Button type="submit" className="h-11 rounded-none rounded-r-full px-6">
             <SearchIcon aria-hidden="true" />
-            <span className="hidden sm:inline">Search</span><span className="sr-only sm:hidden">Search</span>
+            Search
           </Button>
         </div>
         {expanded && (
@@ -137,7 +136,7 @@ export function HeaderSearch({ className }: { className?: string }) {
             id={listId}
             role="listbox"
             aria-label="Suggestions"
-            className="absolute inset-x-0 top-full z-50 mt-1 max-h-[45dvh] overflow-y-auto rounded-lg border bg-card py-1 text-sm shadow-lg"
+            className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-lg border bg-card py-1 text-sm shadow-lg"
           >
             {suggestions.map((s, i) => (
               <li
@@ -149,7 +148,7 @@ export function HeaderSearch({ className }: { className?: string }) {
                 onClick={() => go(s.href)}
                 onMouseEnter={() => setActive(i)}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2",
+                  "flex cursor-pointer items-center justify-between gap-3 px-4 py-2",
                   i === active && "bg-accent",
                 )}
               >

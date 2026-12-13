@@ -1,4 +1,3 @@
-import { requireVerifiedSeller } from "@/lib/auth";
 import Link from "next/link";
 import { Notice, PageHeader } from "@/components/common";
 import { getSessionUser } from "@/lib/auth";
@@ -8,7 +7,6 @@ import { DiscoveryForm } from "./discovery-form";
 export const metadata = { title: "Automatic Matching" };
 
 export default async function SupplierAutoMatchingPage() {
-  await requireVerifiedSeller();
   const user = await getSessionUser();
   const supabase = await createClient();
   const sid = user?.supplier?.id;
@@ -24,7 +22,7 @@ export default async function SupplierAutoMatchingPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Seller workspace"
+        eyebrow="Supplier automation"
         title="Receive Matching Requests Automatically"
         description="Control whether BUYSON may send you RFQs without an administrator manually assigning each one."
       />

@@ -16,12 +16,3 @@ export function getPaymentProvider(): PaymentProvider {
   }
   throw new Error(`Unknown PAYMENT_PROVIDER "${name}"`);
 }
-
-/** The PayMongo adapter is a stub. Keep real checkout unavailable until it is configured. */
-export function testCheckoutAvailable() {
-  try {
-    return getPaymentProvider().name === "fake";
-  } catch {
-    return false;
-  }
-}

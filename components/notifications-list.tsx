@@ -57,10 +57,10 @@ export function NotificationsList({ notifications, side }: { notifications: Noti
 
   useEffect(() => {
     if (unread.size === 0) return;
-    markNotificationsRead(side, [...unread]).then((res) => {
+    markNotificationsRead(side).then((res) => {
       if (res.ok) router.refresh();
       else toast.error(res.error);
-    }).catch(() => toast.error("Could not mark notifications read. Reload to retry."));
+    });
   }, [unread, router, side]);
 
   const categoryOf = (n: Notification) => notificationCategory(n.link);
@@ -103,7 +103,7 @@ export function NotificationsList({ notifications, side }: { notifications: Noti
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex flex-wrap items-start justify-between gap-2">
+                  <span className="flex items-start justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2 font-semibold break-words">
                       {isUnread && (
                         <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />

@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,6 +12,7 @@ import { getCatalogOverview, listSuppliers, searchProducts } from "@/lib/data/ca
 import { titleCase } from "@/lib/format";
 import { isSet, SITE } from "@/lib/site";
 import type { Product } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 // shortcut: curated popular searches with stock photos (Unsplash License) in public/home/popular; move to an
 // admin-managed table with search analytics once BUYSON records what buyers search for. Each term has a category;
@@ -43,20 +43,46 @@ function SectionHead({ title, href, note }: { title: string; href: string; note?
   );
 }
 
-async function GuestEntry() {
-  if (await getSessionUser()) return null;
+// shortcut: static ad slots, no ads table yet; serve real campaigns once admin promotions save (see admin/promotions).
+function AdSlot({ className }: { className?: string }) {
+  return (
+    <Link
+      href="/contact"
+      className={cn(
+        "flex min-h-28 flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-card p-5 text-center hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        className,
+      )}
+    >
+      <span className="text-meta font-medium tracking-wide text-muted-foreground uppercase">Ad</span>
+      <span className="text-card-title">Your Ad Here</span>
+      <span className="text-sm text-muted-foreground">Advertise to businesses actively sourcing. Contact us.</span>
+    </Link>
+  );
+}
+
+function TwoAds() {
+  return (
+    <section aria-label="Ads" className="grid gap-3 sm:grid-cols-2">
+      <AdSlot />
+      <AdSlot />
+    </section>
+  );
+}
+
+async function JoinOrAds() {
+  if (await getSessionUser()) return <TwoAds />;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <section className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
         <h2 className="text-heading">For Buyers</h2>
-        <p className="text-sm text-muted-foreground">Find suppliers, request quotations and discuss order details.</p>
+        <p className="text-sm text-muted-foreground">Source from approved suppliers, compare quotes and pay securely.</p>
         <Link href="/buyers" className={buttonVariants({ size: "sm" })}>
           Start Sourcing
         </Link>
       </section>
       <section className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
         <h2 className="text-heading">Sell on BUYSON</h2>
-        <p className="text-sm text-muted-foreground">List your products and respond to requests from Philippine businesses.</p>
+        <p className="text-sm text-muted-foreground">Reach business buyers across the Philippines. Free during testing.</p>
         <Link href="/sell" className={buttonVariants({ size: "sm" })}>
           Start Selling
         </Link>
@@ -96,8 +122,6 @@ function structuredData(): string {
 }
 
 export default async function HomePage() {
-  // When building without a local catalog, defer the real lookup to request time.
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) await connection();
   const [productResult, serviceResult, allSuppliers, overview] = await Promise.all([
     searchProducts({ listingType: "product", sort: "newest", pageSize: 60 }),
     searchProducts({ listingType: "service", sort: "newest", pageSize: 10 }),
@@ -135,10 +159,12 @@ export default async function HomePage() {
           <CategorySidebar />
         </div>
         <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="text-title">Source for your business</h1>
-          <p className="text-muted-foreground">Explore products and suppliers across the Philippines.</p>
-          {popular.length > 0 && (
-            <SwipeRow label="Explore products">
+          <h1 className="sr-only">BUYSON: Philippine B2B marketplace</h1>
+          {popular.length === 0 ? (
+            <AdSlot />
+          ) : (
+          <div className="grid items-start gap-3 md:grid-cols-[1fr_15rem] lg:grid-cols-[1fr_17rem]">
+            <SwipeRow label="Popular searches">
               {popular.map(({ term, image }, i) => (
                 <li key={term} className="flex w-[38%] shrink-0 snap-start p-0.5 sm:w-[24%]">
                   <Link
@@ -146,7 +172,7 @@ export default async function HomePage() {
                     className="group flex w-full flex-col gap-2 rounded-xl border bg-card p-2.5 shadow-xs transition motion-safe:hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <span className="flex min-h-11 flex-col justify-center gap-0.5 px-0.5">
-                      <span className="text-meta font-medium tracking-wide text-muted-foreground uppercase">Explore</span>
+                      <span className="text-meta font-medium tracking-wide text-muted-foreground uppercase">Popular search</span>
                       <span className="line-clamp-2 text-sm leading-tight font-bold">{titleCase(term)}</span>
                     </span>
                     <span className="relative aspect-square overflow-hidden rounded-lg bg-muted">
@@ -163,12 +189,18 @@ export default async function HomePage() {
                 </li>
               ))}
             </SwipeRow>
+            <AdSlot className="self-stretch" />
+          </div>
           )}
-          <Suspense fallback={null}><GuestEntry /></Suspense>
+          {/* Fills the space down to the bottom of the category sidebar. */}
+          <AdSlot className="flex-1" />
         </div>
       </div>
 
-      <Link href="/marketplace" className={buttonVariants({ variant: "outline" })}>Browse all products</Link>
+      {/* Signed-in visitors already joined: show ads instead (the session read streams in behind Suspense). */}
+      <Suspense fallback={<TwoAds />}>
+        <JoinOrAds />
+      </Suspense>
 
       {suppliers.length > 0 && (
       <section className="flex flex-col gap-3">
@@ -195,7 +227,7 @@ export default async function HomePage() {
         </section>
       )}
 
-
+      <TwoAds />
 
       {products.length > 0 && (
       <section className="flex flex-col gap-3">

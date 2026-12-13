@@ -1,10 +1,3 @@
-import type { Product } from "@/lib/types";
-
-/** Catalog supplies only active options. Null means stock isn't tracked. */
-export function listingOutOfStock({ variants, stock }: Pick<Product, "stock" | "variants">) {
-  return variants?.length ? variants.every(v => v.stock === 0) : stock === 0;
-}
-
 export const REQUIRED_DOCUMENTS = ["dti_sec", "mayors_permit", "bir", "valid_id"] as const;
 
 export function missingDocuments(kinds: string[]): (typeof REQUIRED_DOCUMENTS)[number][] {

@@ -6,7 +6,6 @@ import { toast } from "sonner";
 // Type only: pages that just use Field or NativeSelect must not load zod.
 import type { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
-import { rememberSubmission } from "@/lib/form-snapshot";
 import { fieldErrorsOf } from "@/lib/field-errors";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
@@ -35,16 +34,10 @@ export function useServerForm<S extends z.ZodType>(
   const [pending, startTransition] = useTransition();
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const raw = formToObject(new FormData(form));
-    const saved = rememberSubmission(form);
-    const showErrors = (fields: Errors) => {
-      setErrors(fields);
-      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
-    };
+    const raw = formToObject(new FormData(e.currentTarget));
     const result = schema.safeParse(raw);
     if (!result.success) {
-      showErrors(fieldErrorsOf(result.error.issues));
+      setErrors(fieldErrorsOf(result.error.issues));
       toast.error("Please fix the highlighted fields.");
       return;
     }
@@ -59,11 +52,10 @@ export function useServerForm<S extends z.ZodType>(
       }
       if (!res) return; // the action redirected
       if (!res.ok) {
-        showErrors(res.fieldErrors ?? {});
+        setErrors(res.fieldErrors ?? {});
         toast.error(res.error);
         return;
       }
-      saved();
       setErrors({});
       toast.success(successMessage);
       onDone?.();

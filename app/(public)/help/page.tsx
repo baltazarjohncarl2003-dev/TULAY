@@ -6,6 +6,7 @@ import {
   RouteIcon,
   ScrollTextIcon,
   ShieldCheckIcon,
+  StoreIcon,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -23,8 +24,9 @@ const TOPICS: { href: string; title: string; Icon: LucideIcon; body?: string }[]
     href: "/how-it-works",
     title: "Payment methods",
     Icon: CreditCardIcon,
-    body: "Check the available payment methods and total before confirming your order.",
+    body: "QR Ph is the default; cards, GCash/Maya e-wallets and online banking are also accepted, processed by PayMongo.",
   },
+  { href: "/sell", title: "Selling on BUYSON", Icon: StoreIcon },
   { href: "/privacy", title: "Privacy and your data", Icon: ShieldCheckIcon },
   { href: "/terms", title: "Terms and conditions", Icon: ScrollTextIcon },
 ];
@@ -35,7 +37,7 @@ export default function HelpPage() {
       <PageHeader
         eyebrow="Help Centre"
         title="How can we help?"
-        description="Find answers about sourcing, orders, payments, returns and sourcing on BUYSON."
+        description="Find answers about sourcing, orders, payments, returns and selling on BUYSON."
       />
 
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

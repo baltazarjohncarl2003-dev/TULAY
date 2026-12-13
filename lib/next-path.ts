@@ -11,6 +11,6 @@ export function safeNextPath(raw: unknown): string | null {
   const url = new URL(raw, "http://same.site");
   // Removing dot segments can turn "/.//evil.example" into "//evil.example", which a browser reads as another host.
   if (url.origin !== "http://same.site" || url.pathname.startsWith("//")) return null;
-  if (/^\/(?:login|mfa|auth|register|reset-password)(?:\/|$)/i.test(url.pathname)) return null;
+  if (url.pathname === "/login" || url.pathname === "/mfa") return null;
   return url.pathname + url.search;
 }

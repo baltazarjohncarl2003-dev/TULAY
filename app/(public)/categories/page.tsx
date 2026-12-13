@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import Link from "next/link";
 import { CategoryIcon } from "@/components/category-icon";
 import { EmptyState, PageHeader } from "@/components/common";
@@ -10,8 +9,6 @@ import { qty } from "@/lib/format";
 export const metadata = { title: "All Categories" };
 
 export default async function CategoriesPage() {
-  // When building without a local catalog, defer the real lookup to request time.
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) await connection();
   const counts = await countLiveByCategory();
   const live = liveCategories(counts);
   const tops = live.filter((c) => c.parentSlug === null);

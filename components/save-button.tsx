@@ -17,7 +17,7 @@ export function SaveButton({
 }) {
   const { isSaved, toggle } = useSavedItems();
   const saved = isSaved(kind, id);
-  const text = saved ? `Remove ${label} from saved items` : `Save ${label}`;
+  const text = `Save ${label}`;
   return (
     <button
       type="button"

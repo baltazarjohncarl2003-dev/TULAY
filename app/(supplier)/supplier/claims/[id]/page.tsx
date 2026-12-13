@@ -1,4 +1,3 @@
-import { requireVerifiedSeller } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader, Row, StatusPill } from "@/components/common";
 import { ClaimThread } from "@/components/claim-thread";
@@ -14,7 +13,6 @@ import { SupplierClaimActions } from "./supplier-claim-actions";
 export const metadata = { title: "Claim Details" };
 
 export default async function SupplierClaimPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireVerifiedSeller();
   const { id } = await params;
   const user = await getSessionUser();
   if (!user) redirect("/login");

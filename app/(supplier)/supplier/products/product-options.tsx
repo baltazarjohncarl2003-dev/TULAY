@@ -1,8 +1,7 @@
 "use client";
 
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useRef, useState } from "react";
-import { rememberSubmission } from "@/lib/form-snapshot";
+import { useState } from "react";
 import { z } from "zod";
 import { useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -48,8 +47,8 @@ export function ProductOptions({
   canList: boolean;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-5 rounded-lg border bg-surface p-3 sm:p-4">
-      <h3 className="text-card-title">Options and Stock</h3>
+    <section className="flex flex-col gap-4 rounded-lg border p-4">
+      <h3 className="font-medium">Options and stock</h3>
       <OptionsEditor productId={productId} variants={variants} canList={canList} />
       <StockEditor productId={productId} variants={variants} stock={stock} canList={canList} />
     </section>
@@ -70,12 +69,9 @@ function OptionsEditor({
   const [rows, setRows] = useState<OptionRow[]>(() =>
     variants.map((v, i) => ({ key: i, name: v.name, priceDelta: pesosText(v.priceDeltaCentavos) })),
   );
-  const snapshot = JSON.stringify(rows);
-  const [savedRows, setSavedRows] = useState(snapshot);
   const [nextKey, setNextKey] = useState(variants.length);
   const [error, setError] = useState<string | null>(null);
   const { run, pending } = useServerAction();
-  const editor = useRef<HTMLDivElement>(null);
 
   function save() {
     const parsed = optionRowsSchema.safeParse(rows);
@@ -87,27 +83,23 @@ function OptionsEditor({
         : null;
     setError(message);
     if (message) return;
-    const saved = rememberSubmission(editor.current);
     run(
       () => setVariants(productId, rows.map((r) => ({ name: r.name, priceDelta: r.priceDelta }))),
       "Options saved",
-      () => { saved(); setSavedRows(snapshot); },
     );
   }
 
   return (
-    <div ref={editor} data-unsaved={savedRows !== snapshot} className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <p className="text-xs text-muted-foreground">
         Options such as size or colour. The price change is added to the listing price, e.g. 5.00 or -5.00.
       </p>
       {rows.map((r, i) => (
-        <div key={r.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_2.75rem] gap-2 rounded-lg border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem]">
+        <div key={r.key} className="flex items-center gap-2">
           <Input
             aria-label={`Option ${i + 1} name`}
             maxLength={80}
             placeholder="Size or colour"
-            className="min-h-11"
-            disabled={pending || !canList}
             value={r.name}
             onChange={(e) => setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, name: e.target.value } : x)))}
           />
@@ -115,8 +107,6 @@ function OptionsEditor({
             aria-label={`Option ${i + 1} price change (PHP)`}
             inputMode="decimal"
             placeholder="0.00"
-            className="col-start-1 row-start-2 min-h-11 sm:col-start-auto sm:row-start-auto"
-            disabled={pending || !canList}
             value={r.priceDelta}
             onChange={(e) =>
               setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, priceDelta: e.target.value } : x)))
@@ -126,8 +116,6 @@ function OptionsEditor({
             type="button"
             variant="outline"
             size="icon"
-            className="col-start-2 row-span-2 row-start-1 size-11 sm:col-start-auto sm:row-span-1 sm:row-start-auto"
-            disabled={pending || !canList}
             aria-label={`Remove option ${i + 1}`}
             onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
           >
@@ -145,7 +133,6 @@ function OptionsEditor({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11"
           disabled={rows.length >= MAX_OPTIONS || pending || !canList}
           onClick={() => {
             setRows((rs) => [...rs, { key: nextKey, name: "", priceDelta: "" }]);
@@ -154,7 +141,7 @@ function OptionsEditor({
         >
           <PlusIcon /> Add option
         </Button>
-        <Button type="button" className="min-h-11" disabled={pending || !canList || savedRows === snapshot} onClick={save}>
+        <Button type="button" size="sm" disabled={pending || !canList} onClick={save}>
           Save options
         </Button>
       </div>
@@ -174,8 +161,8 @@ function StockEditor({
   canList: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 border-t pt-4">
-      <h4 className="text-sm font-semibold">Stock</h4>
+    <div className="flex flex-col gap-3">
+      <h4 className="text-sm font-medium">Stock</h4>
       <p className="text-xs text-muted-foreground">
         Units on hand. Leave blank for made-to-order items, which are not stock-tracked.
       </p>
@@ -213,7 +200,6 @@ function StockInput({
   const [value, setValue] = useState(initial === null ? "" : String(initial));
   const [error, setError] = useState<string | null>(null);
   const { run, pending } = useServerAction();
-  const editor = useRef<HTMLDivElement>(null);
 
   function save() {
     const parsed = stockSchema.safeParse(value);
@@ -223,23 +209,22 @@ function StockInput({
     }
     setError(null);
     // `initial` is the stock the server last showed; the database refuses the save if a sale changed it since.
-    run(() => setStock(productId, variantId, parsed.data, initial), "Stock updated", rememberSubmission(editor.current));
+    run(() => setStock(productId, variantId, parsed.data, initial), "Stock updated");
   }
 
   return (
-    <div ref={editor} className="flex flex-col gap-1">
-      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-center">
-        <span className="min-w-0 text-sm break-words">{label}</span>
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-28 text-sm">{label}</span>
         <Input
           aria-label={`Stock for ${label}`}
           inputMode="numeric"
           placeholder="Not tracked"
-          className="min-h-11"
-          disabled={pending || !canList}
+          className="max-w-36"
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
-        <Button type="button" className="min-h-11" variant="outline" disabled={pending || !canList} onClick={save}>
+        <Button type="button" size="sm" variant="outline" disabled={pending || !canList} onClick={save}>
           Save stock
         </Button>
       </div>

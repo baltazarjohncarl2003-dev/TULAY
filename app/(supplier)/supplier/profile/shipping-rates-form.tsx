@@ -23,9 +23,7 @@ export function ShippingRatesForm({
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        These regional fees apply when a live courier price is unavailable at checkout.
-        A live booking price can change, and buyers pay or receive the difference.
-        Leave a field blank to use the platform fee of{" "}
+        Courier fee charged to the buyer per order, by delivery province. Leave blank to use the platform fee of{" "}
         {php(flatFeeCentavos)}.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -66,9 +64,8 @@ export function ShippingRatesForm({
 
       <div>
         <Button type="submit" disabled={pending}>
-          Save changes
+          Save Shipping Fees
         </Button>
-        <Button type="reset" variant="outline" className="ml-2" disabled={pending}>Cancel</Button>
       </div>
     </form>
   );

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { Field, NativeSelect } from "@/components/form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { rememberSubmission } from "@/lib/form-snapshot";
 import { addToCart } from "@/lib/actions/orders";
 import { php, qty } from "@/lib/format";
 import { unitPriceFor } from "@/lib/pricing";
@@ -42,7 +41,6 @@ export function AddToCart({ product }: { product: Product }) {
       toast.error(`Minimum order is ${qty(product.moq)} ${product.unit}.`);
       return;
     }
-    const saved = rememberSubmission(e.currentTarget);
     startTransition(async () => {
       let res;
       try {
@@ -52,7 +50,6 @@ export function AddToCart({ product }: { product: Product }) {
         return;
       }
       if (res.ok) {
-        saved();
         toast.success(res.existed ? `Already in your cart. Cart quantity set to ${qty(q)}.` : "Added to cart");
         router.refresh();
       } else if (res.unauthenticated) {
@@ -90,7 +87,7 @@ export function AddToCart({ product }: { product: Product }) {
           onChange={(e) => setQuantity(e.target.value)}
         />
       </Field>
-      <p className="text-sm" role="status">
+      <p className="text-sm">
         {!qtyOk
           ? `Enter at least ${qty(product.moq)} ${product.unit}.`
           : unit === null
@@ -98,10 +95,10 @@ export function AddToCart({ product }: { product: Product }) {
             : `${php(unit)} per unit · ${php(unit * q)} total`}
       </p>
       {stock !== null && (
-        <p className={qtyOk && q > stock ? "text-sm text-amber-700" : "text-sm text-muted-foreground"}>{qty(stock)} {product.unit} available{q > stock ? ". Reduce the quantity or request a quote." : ""}</p>
+        <p className={qtyOk && q > stock ? "text-sm text-amber-700" : "text-sm text-muted-foreground"}>Only {qty(stock)} left</p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending || !qtyOk || unit === null || (stock !== null && q > stock)} className="min-h-11 flex-1">
+        <Button type="submit" disabled={pending} className="flex-1">
           Add to Cart
         </Button>
         <Link href="/buyer/cart" className={buttonVariants({ variant: "outline" })}>

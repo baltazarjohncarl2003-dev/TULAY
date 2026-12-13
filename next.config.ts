@@ -43,11 +43,6 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
-  // Keep AGENTS.md byte-identical to CLAUDE.md. The Codex workflow covers versioned Next.js docs.
-  agentRules: false,
-  // The floating Next.js badge covers the mobile workspace navigation in dev.
-  // Compile and runtime errors still surface in the development overlay.
-  devIndicators: false,
   poweredByHeader: false,
   // NEXT_PUBLIC_SITE_URL and email links use 127.0.0.1; without this the dev server blocks JS there and forms never hydrate.
   allowedDevOrigins: ["127.0.0.1"],

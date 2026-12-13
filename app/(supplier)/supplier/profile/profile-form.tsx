@@ -79,9 +79,8 @@ export function ProfileForm({ initial }: { initial: SupplierApplication | null }
 
       <div className="flex items-end sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {verified ? "Save changes" : initial ? "Save and resubmit" : "Submit for review"}
+          {verified ? "Save storefront profile" : initial ? "Save and resubmit" : "Submit for review"}
         </Button>
-        <Button type="reset" variant="outline" className="ml-2" disabled={pending}>Cancel</Button>
       </div>
     </form>
   );

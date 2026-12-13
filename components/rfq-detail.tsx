@@ -255,7 +255,7 @@ export function RfqDetail({
           Only you and this supplier can see this conversation.
         </p>
         {threads.length ? (
-          <MessageThread role={role} rfqId={rfq.id} threads={threads} composer={composer} />
+          <MessageThread rfqId={rfq.id} threads={threads} composer={composer} />
         ) : (
           <p className="text-sm text-muted-foreground">
             Messages become available after an eligible supplier is invited to this RFQ.

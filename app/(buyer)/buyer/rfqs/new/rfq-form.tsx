@@ -734,10 +734,10 @@ function RfqFormFields({
             // Opens BUYSON AI matches in a new tab so this post is kept.
             onClick={() => {
               const post = formRef.current?.elements.namedItem("post") as HTMLTextAreaElement | null;
-              window.open(`/suppliers?q=${encodeURIComponent(splitPost(post?.value ?? "").product)}`, "_blank", "noopener");
+              window.open(`/search?q=${encodeURIComponent(splitPost(post?.value ?? "").product)}`, "_blank", "noopener");
             }}
           >
-            See matching suppliers<span className="sr-only"> (opens in a new tab)</span>
+            See matching suppliers
           </Button>
         </div>
         <p className="text-center text-xs text-muted-foreground">

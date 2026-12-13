@@ -4,9 +4,7 @@ import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
 import { PayBalanceButton } from "@/components/balance-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { testCheckoutAvailable } from "@/lib/payments";
-import { paymentSummary, splitBalanceDue } from "@/lib/order-display";
-import { requireRole } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { claimsForOrder, claimSettings, reviewForOrder } from "@/lib/data/claims";
 import { getOrder, payUrlFor, rfqForSelection, signedOrderFileUrls } from "@/lib/data/orders";
 import { getNumberSettings } from "@/lib/data/settings";
@@ -21,7 +19,7 @@ import { ReportProblem } from "./report-problem";
 import { ReviewForm } from "./review-form";
 import { CopyTrackingNumber, TrackingTimeline } from "./tracking-timeline";
 
-export const metadata = { title: "Purchase details" };
+export const metadata = { title: "Order Details" };
 
 const CLAIM_TYPE_LABEL: Record<ClaimType, string> = {
   damage: "Damaged, wrong or missing",
@@ -57,7 +55,7 @@ function FileLink({ url, name }: { url: string | undefined; name: string }) {
 
 export default async function BuyerOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [order, viewer] = await Promise.all([getOrder(id), requireRole("buyer")]);
+  const [order, viewer] = await Promise.all([getOrder(id), getSessionUser()]);
   if (!order || order.buyerId !== viewer?.id) notFound();
 
   // Mirrors cancel_order: paid or COD-confirmed, no approved proof, custom orders only within the admin window after payment.
@@ -75,10 +73,9 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
   const canCancel = cancellable && (!cancelDeadline || notPast(cancelDeadline));
   const refundCentavos =
     order.paidOnlineCentavos - order.refunds.filter((r) => r.status !== "failed").reduce((sum, r) => sum + r.amountCentavos, 0);
-  const enabled = testCheckoutAvailable();
   const payUrl = payUrlFor(order);
   const balance = order.totalCentavos - order.paidOnlineCentavos;
-  const canPayBalance = splitBalanceDue(order);
+  const canPayBalance = balance > 0 && order.status !== "pending_payment" && order.status !== "cancelled";
   const canUpload = (order.status === "paid" || order.status === "confirmed") && !order.proofApprovedAt;
   const latestProof = order.proofs.at(-1);
   const awaitingDelivery = order.status === "shipped" && (order.fulfilmentMode !== "courier" || order.shipment?.manual === true);
@@ -103,7 +100,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
         description={
           rfq ? (
             <>
-              From request{" "}
+              From RFQ{" "}
               <Link href={`/buyer/rfqs/${rfq.id}`} className="text-primary underline underline-offset-2">
                 {rfq.ref}
               </Link>
@@ -113,43 +110,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
         actions={<OrderStatusPill status={order.status} />}
       />
 
-      <nav aria-label="Purchase actions" className="mb-4 flex flex-wrap items-center gap-x-5 text-sm font-medium text-primary [&_a]:py-3 [&_a]:underline">
-        <Link href="/buyer/orders">My purchases</Link>
-        <Link href={rfq ? `/buyer/messages?c=${rfq.id}:${order.supplierId}` : `/buyer/messages?supplier=${order.supplierId}`}>Message supplier</Link>
-        {order.shipment && <a href="#tracking">Track delivery</a>}
-        {latestProof?.status === "sent" && canUpload && <a href="#proof">Review proof</a>}
-      </nav>
-      <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
-        <div className="min-w-0">
-          <h2 className="font-semibold">{paymentSummary(order)}</h2>
-          <p className="mt-1 text-sm">Paid online {php(order.paidOnlineCentavos)} · Order total {php(order.totalCentavos)}</p>
-          {order.paymentOption === "cod" && order.status !== "cancelled" && <p>Due on delivery {php(balance)}</p>}
-          {order.paymentOption === "split" && order.status === "pending_payment" && (
-            <p className="text-sm">Downpayment {php(order.downpaymentCentavos)} · Balance before shipping {php(order.totalCentavos - order.downpaymentCentavos)}</p>
-          )}
-          {order.status === "pending_payment" && !payUrl && <p className="mt-2 text-sm">Payment link unavailable. Refresh to check the status or <Link className="underline" href="/contact">contact support</Link> before trying again.</p>}
-        </div>
-        {(canPayBalance || payUrl || order.shippingDueCentavos > 0) && order.status !== "cancelled" && <p className="text-sm">{enabled ? "Test payment only. No real payment will be taken." : <>Online payments are unavailable. <Link href="/contact" className="underline">Contact support</Link> for help.</>}</p>}
-        {enabled && canPayBalance && <PayBalanceButton orderId={order.id} balanceCentavos={balance} />}
-        {payUrl && <Link href={payUrl} className={buttonVariants()}>Pay now</Link>}
-      </section>
-      {order.shippingDueCentavos > 0 && order.status !== "cancelled" && (
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Delivery price changed</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 text-sm">
-            <Notice tone="warn">
-              The delivery price changed. Please pay{" "}
-              {php(order.shippingDueCentavos)} more so the supplier can book the pickup.
-            </Notice>
-            {enabled && <PayBalanceButton kind="shipping" orderId={order.id} balanceCentavos={order.shippingDueCentavos} />}
-          </CardContent>
-        </Card>
-      )}
-
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
@@ -182,7 +143,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
           {order.custom && (
             <Card>
               <CardHeader>
-                <CardTitle id="proof" className="scroll-mt-44">Artwork and proof</CardTitle>
+                <CardTitle>Artwork and proof</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-6 text-sm">
                 {order.proofApprovedAt && (
@@ -220,7 +181,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                       </li>
                     ))}
                   </ul>
-                  {latestProof?.status === "sent" && canUpload && <ProofReview proofId={latestProof.id} />}
+                  {latestProof?.status === "sent" && <ProofReview proofId={latestProof.id} />}
                 </section>
               </CardContent>
             </Card>
@@ -229,7 +190,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
           {(order.shipment || order.fulfilmentMode === "courier") && (
             <Card>
               <CardHeader>
-                <CardTitle id="tracking" className="scroll-mt-44">Tracking</CardTitle>
+                <CardTitle>Tracking</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 text-sm">
                 {order.shipment ? (
@@ -371,6 +332,57 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
         </div>
 
         <div className="flex flex-col gap-6">
+          {order.shippingDueCentavos > 0 && order.status !== "cancelled" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Delivery price changed</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 text-sm">
+                <Notice tone="warn">
+                  The delivery price changed. Please pay{" "}
+                  {php(order.shippingDueCentavos)} more so the supplier can book the pickup.
+                </Notice>
+                <PayBalanceButton kind="shipping" orderId={order.id} balanceCentavos={order.shippingDueCentavos} />
+              </CardContent>
+            </Card>
+          )}
+
+          {(order.paymentOption === "cod" || order.paymentOption === "split" || payUrl) && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Payment</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 text-sm">
+                {order.paymentOption === "cod" && (
+                  <div className="flex flex-col divide-y">
+                    <Row k="Paid online" v={php(order.paidOnlineCentavos)} />
+                    <Row k="Due on delivery" v={php(order.totalCentavos - order.paidOnlineCentavos)} />
+                  </div>
+                )}
+                {order.paymentOption === "split" && (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-col divide-y">
+                      {balance > 0 ? (
+                        <>
+                          <Row k="Downpayment paid" v={php(order.paidOnlineCentavos)} />
+                          <Row k="Balance due" v={php(balance)} />
+                        </>
+                      ) : (
+                        <Row k="Paid online" v={`${php(order.paidOnlineCentavos)} (fully paid)`} />
+                      )}
+                    </div>
+                    {canPayBalance && <PayBalanceButton orderId={order.id} balanceCentavos={balance} />}
+                  </div>
+                )}
+                {payUrl && (
+                  <Link href={payUrl} className={buttonVariants()}>
+                    Pay now
+                  </Link>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>Delivery</CardTitle>
@@ -409,7 +421,6 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
               <CardTitle>Status</CardTitle>
             </CardHeader>
             <CardContent>
-              {!order.history.length && <p className="text-sm text-muted-foreground">No status changes yet.</p>}
               <ol className="flex flex-col gap-3 text-sm">
                 {order.history.map((h, i) => (
                   <li key={`${h.createdAt}-${i}`} className="flex flex-col gap-0.5">

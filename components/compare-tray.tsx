@@ -12,15 +12,15 @@ export function CompareTray() {
     <div
       role="region"
       aria-label="Compare products"
-      className="compare-tray fixed bottom-16 left-1/2 z-40 flex w-max max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-full border bg-card px-4 py-2 text-sm shadow-lg md:bottom-4"
+      className="fixed bottom-16 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border bg-card px-4 py-2 text-sm shadow-lg md:bottom-4"
     >
       <span>
         {ids.length} of {COMPARE_MAX} selected
       </span>
-      <Link href={`/compare?ids=${ids.map(encodeURIComponent).join(",")}`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+      <Link href={`/compare?ids=${ids.map(encodeURIComponent).join(",")}`} className="font-medium text-primary hover:underline">
         Compare
       </Link>
-      <button type="button" onClick={clear} className="min-h-11 text-muted-foreground hover:underline">
+      <button type="button" onClick={clear} className="text-muted-foreground hover:underline">
         Clear
       </button>
     </div>

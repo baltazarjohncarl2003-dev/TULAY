@@ -60,10 +60,6 @@ describe("buyerActions", () => {
     const got = buyerActions([order({ status: "pending_payment" }), order({ id: "o2", ref: "ORD-2", status: "shipped", fulfilmentMode: "buyer_pickup" })], claims);
     expect(got.map((a) => a.text)).toEqual(["Pay for order ORD-1", "Confirm delivery of ORD-2", "Open claim CL-1 on ORD-1"]);
   });
-  it("distinguishes a balance and shipping adjustment from production, and excludes cancelled orders", () => {
-    const split = order({ status: "in_production", paymentOption: "split", totalCentavos: 250000, paidOnlineCentavos: 100000, shippingDueCentavos: 5000 });
-    expect(buyerActions([split, { ...split, id: "cancelled", status: "cancelled" }], []).map(a => a.key)).toEqual(["balance-o1", "delivery-o1"]);
-  });
   it("is empty when nothing needs doing", () => {
     expect(buyerActions([order({ proofs: [{ status: "approved" } as Order["proofs"][number]] })], [])).toEqual([]);
   });

@@ -1,24 +1,23 @@
-import { sessionKey } from "@/lib/workspaces";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BellIcon, LogOutIcon, MessageSquareIcon, Search, ShoppingCartIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowLeftRightIcon, BellIcon, LogOutIcon, MessageSquareIcon, ShoppingCartIcon, StoreIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { LogoMark } from "@/components/logo";
 import { MessagesMenu } from "@/components/messages-menu";
 import { ROLE_NAV } from "@/components/nav";
-import { HeaderSearch } from "@/components/header-search";
-import { AccountMenu, MarketNav, SectionNav } from "@/components/market-nav";
 import { WorkspaceNav } from "@/components/workspace-nav";
-import { WorkspaceSwitch } from "@/components/workspace-switch";
-import { SessionBoundary } from "@/components/session-boundary";
 import { signOut } from "@/app/(auth)/login/actions";
-import { canAdmin, type SessionUser } from "@/lib/auth";
-import { hasUnreadNotifications } from "@/lib/data/notifications";
+import { canAdmin, getSessionUser } from "@/lib/auth";
+import { avatarUrl } from "@/lib/data/account";
+import { countUnreadNotifications } from "@/lib/data/notifications";
 import { getCart } from "@/lib/data/orders";
 import type { Role } from "@/lib/types";
 
-const ICON_LINK = "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted [&_svg]:size-5";
+const ICON_LINK = cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative [&_svg:not([class*='size-'])]:size-6");
+
+// Each piece that reads the session streams in on its own; a failed count or name never takes down the page.
 
 async function CartLink() {
   const lines = await getCart().then((c) => c.length, () => 0);
@@ -36,121 +35,171 @@ async function CartLink() {
 
 async function NotificationsLink({ role }: { role: Role }) {
   // Each hub counts its own side; admins count everything.
-  const unread = await hasUnreadNotifications(role === "admin" ? null : role).catch(() => null);
+  const unread = await countUnreadNotifications(role === "admin" ? null : role).catch(() => 0);
   return (
-    <Link href={`/${role}/notifications`} aria-label={unread ? "Notifications, unread updates" : "Notifications"} className={ICON_LINK}>
+    <Link href={`/${role}/notifications`} aria-label={`Notifications, ${unread} unread`} className={ICON_LINK}>
       <BellIcon aria-hidden />
-      {unread && <span aria-hidden className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive ring-2 ring-background" />}
+      {unread > 0 && <span aria-hidden className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive ring-2 ring-background" />}
     </Link>
   );
 }
 
+const BAR_LINK =
+  "inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground";
 
-function Brand({ href }: { href: string }) {
+/** The selling hub's way to see its own public page. Only a verified business has one. */
+async function StorefrontLink() {
+  const supplier = (await getSessionUser())?.supplier;
+  if (supplier?.status !== "verified") return null;
   return (
-    <Link href={href} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-xl font-extrabold tracking-tight text-brand sm:text-2xl">
-      <LogoMark className="h-7 sm:h-9" />BUYSON
+    <Link href={`/suppliers/${supplier.id}`} className={BAR_LINK}>
+      <StoreIcon aria-hidden="true" className="size-4" />
+      <span className="sr-only md:not-sr-only">View my storefront</span>
     </Link>
   );
 }
 
-function Logout() {
+function AccountLinkView({ role, name, avatar }: { role: Role; name: string; avatar: string | null }) {
   return (
-    <form action={signOut}>
-      <button type="submit" className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
-        <LogOutIcon aria-hidden />Log Out
-      </button>
-    </form>
+    <Link href={`/${role}/account`} aria-label={`My account: ${name}`} className="flex items-center gap-2 text-sm">
+      {avatar ? (
+        <Image src={avatar} alt="" width={32} height={32} className="size-8 rounded-full object-cover" />
+      ) : (
+        <span className="grid size-8 place-items-center rounded-full bg-primary font-semibold text-primary-foreground">
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      <span className="hidden max-w-48 truncate lg:inline">{name}</span>
+    </Link>
   );
 }
 
-type Props = { user: SessionUser; children: React.ReactNode };
+async function AccountLink({ role }: { role: Role }) {
+  const user = await getSessionUser();
+  // Selling mode speaks as the business, not the person.
+  const name = (role === "supplier" && (user?.supplier?.businessName || user?.businessName)) || user?.fullName || user?.email || "My account";
+  return <AccountLinkView role={role} name={name} avatar={avatarUrl(user?.avatarPath ?? null)} />;
+}
 
-function AdminShell({ user, children }: Props) {
-  const nav = ROLE_NAV.admin.filter(n => !n.roles || canAdmin(user, ...n.roles));
+/** Admin pages the admin's sub-roles cannot use are hidden; the database still enforces them. */
+async function AdminNav({ variant }: { variant: "mobile" | "sidebar" }) {
+  const user = await getSessionUser();
+  return <WorkspaceNav nav={ROLE_NAV.admin.filter((n) => !n.roles || (user !== null && canAdmin(user, ...n.roles)))} variant={variant} />;
+}
+
+async function AdminMessagesLink() {
+  const user = await getSessionUser();
+  if (!user || !canAdmin(user, "support")) return null;
+  return (
+    <Link href="/admin/messages" aria-label="Messages" className={ICON_LINK}>
+      <MessageSquareIcon aria-hidden />
+    </Link>
+  );
+}
+
+function Nav({ role, variant }: { role: Role; variant: "mobile" | "sidebar" }) {
+  if (role !== "admin") return <WorkspaceNav nav={ROLE_NAV[role]} variant={variant} />;
+  return (
+    <Suspense fallback={<WorkspaceNav nav={ROLE_NAV.admin.filter((n) => !n.roles)} variant={variant} />}>
+      <AdminNav variant={variant} />
+    </Suspense>
+  );
+}
+
+/**
+ * Signed-in layout: top bar + role sidebar (horizontal scroller on mobile). The frame reads no request data, so it
+ * paints at once; counts, avatar and name stream in. Refreshes with router.refresh().
+ */
+export function WorkspaceShell({ role, children }: { role: Role; children: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <SessionBoundary identity={sessionKey(user)} />
-      <header className="sticky top-0 z-40 border-b bg-background">
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2">
-          <Brand href="/admin" /><strong className="mr-auto">Admin</strong>
-          {canAdmin(user, "support") && <Link href="/admin/messages" aria-label="Messages" className={ICON_LINK}><MessageSquareIcon /></Link>}
-          <NotificationsLink role="admin" /><Link href="/admin/account">Account</Link><Logout />
-        </div>
-        <WorkspaceNav nav={nav} variant="mobile" />
-      </header>
-      <div className="flex flex-1">
-        <aside className="hidden w-60 shrink-0 border-r bg-muted/30 p-3 lg:block"><WorkspaceNav nav={nav} variant="sidebar" /></aside>
-        <main id="main" tabIndex={-1} className="mx-auto min-w-0 flex-1 px-4 py-6">{children}</main>
-      </div>
-    </div>
-  );
-}
-
-function SellerSearch() {
-  return (
-    <form role="search" action="/supplier/search" className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-input bg-background pl-3 focus-within:ring-2 focus-within:ring-ring">
-      <input required type="search" name="q" maxLength={100} aria-label="Search products, sales orders or quotes" placeholder="Products, orders or quotes" className="min-w-0 flex-1 text-sm outline-none" />
-      <button aria-label="Search store" type="submit" className={ICON_LINK}><Search aria-hidden /></button>
-    </form>
-  );
-}
-
-export function WorkspaceShell({ role, user, children, discovery = false }: Props & { role: Role; discovery?: boolean }) {
-  if (role === "admin") return <AdminShell user={user}>{children}</AdminShell>;
-  const seller = role === "supplier";
-  const verified = user.supplier?.status === "verified";
-  const name = (seller && user.supplier?.businessName) || user.fullName || user.email;
-  const help = seller ? "/supplier/help" : "/help";
-  const side = { side: role, verified };
-  const content = discovery ? (
-    <div id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col">{children}</div>
-  ) : (
-    <main id="main" tabIndex={-1} className="flex-1 px-4 py-5 sm:py-7 lg:px-6">
-      <SectionNav {...side} />
-      {children}
-    </main>
-  );
-  return (
-    <div data-workspace={role} className="workspace flex min-w-0 flex-1 flex-col bg-surface pb-16 lg:pb-0">
-      <SessionBoundary identity={sessionKey(user)} />
-      <header className="workspace-header sticky top-0 z-40 border-b bg-background">
-        <div className={cn("mx-auto grid w-full grid-cols-[1fr_auto] items-center gap-x-2 px-2 py-1 sm:px-4 lg:flex lg:min-h-20 lg:gap-4", !seller && "max-w-7xl")}>
-          <Brand href={seller ? "/supplier" : "/buyer"} />
-          <div className="col-span-2 row-start-2 flex min-w-0 items-center justify-between gap-1 border-t lg:contents">
-            <div className="min-w-0 pl-1 text-meta font-semibold text-ink lg:max-w-52 lg:border-l lg:pl-4 lg:text-sm">
-              <span className="whitespace-nowrap">{seller ? "Seller" : "Buyer"} workspace</span>
-              {seller && <span className="line-clamp-2 text-meta font-medium wrap-anywhere text-muted-foreground" title={name}> · {user.supplier?.businessName || "Store setup"}</span>}
-            </div>
-            <div className="lg:order-3"><WorkspaceSwitch side={role} hasStore={!!user.supplier} /></div>
-          </div>
-          {(!seller || verified) && (
-            <div className="col-span-2 row-start-3 mb-1 min-w-0 flex-1 lg:mb-0">
-              {seller ? <SellerSearch /> : <HeaderSearch className="w-full" />}
-            </div>
+      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+        <div className="flex h-14 items-center gap-2 px-4 sm:gap-3">
+          {/* Each hub's logo stays in that hub: only the Switch button changes sides. */}
+          <Link href={role === "admin" ? "/" : `/${role}`} className="flex items-center gap-1.5 text-xl font-extrabold tracking-tight text-brand">
+            <LogoMark className="h-8" />
+            <span className="sr-only lg:not-sr-only">BUYSON</span>
+          </Link>
+          {role === "supplier" ? (
+            // The marketplace is for buying; the selling hub links to its own public page instead.
+            <Suspense fallback={null}>
+              <StorefrontLink />
+            </Suspense>
+          ) : (
+            <Link href="/marketplace" className={BAR_LINK}>
+              <ArrowLeftIcon aria-hidden="true" className="size-4" />
+              <span className="sr-only md:not-sr-only">Back to Marketplace</span>
+            </Link>
           )}
-          <div className="ml-auto flex min-w-0 items-center lg:order-4">
-            {!seller && <Suspense fallback={<Link className={ICON_LINK} href="/buyer/cart" aria-label="Cart"><ShoppingCartIcon /></Link>}><CartLink /></Suspense>}
-            {(!seller || verified) && <MessagesMenu name={name} viewerId={user.id} key={role + user.id} href={`/${role}/messages`} variant={seller ? "site" : "workspace"} triggerClassName={cn(ICON_LINK, seller && "w-16 text-micro")} side={role} />}
-            <Suspense fallback={<Link className={ICON_LINK} href={`/${role}/notifications`} aria-label="Notifications"><BellIcon /></Link>}>
+          <span className="hidden rounded-full bg-accent px-2 py-0.5 text-xs font-medium capitalize text-accent-foreground sm:inline">
+            {role} hub
+          </span>
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {/* Below sm, Switch and Log Out go icon-only (labels stay for screen readers) so the bar fits a 375 px phone. */}
+            {role !== "admin" && (
+              // Red pill to start selling, green pill to go back to buying (owner's spec).
+              <Link
+                href={role === "buyer" ? "/supplier" : "/buyer"}
+                data-workspace-switch
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-full border-2 bg-white px-2 text-sm font-semibold whitespace-nowrap transition-colors sm:px-3",
+                  role === "buyer"
+                    ? "border-primary text-primary hover:bg-primary/10"
+                    : "border-success text-success hover:bg-success/10",
+                )}
+              >
+                <ArrowLeftRightIcon aria-hidden="true" className="size-4 sm:hidden" />
+                <span className="sr-only sm:not-sr-only">{role === "buyer" ? "Switch to Selling" : "Switch to Buying"}</span>
+              </Link>
+            )}
+            {/* The cart is for buying only. */}
+            {role === "buyer" && (
+              <Suspense
+                fallback={
+                  <Link href="/buyer/cart" aria-label="Cart" className={ICON_LINK}>
+                    <ShoppingCartIcon aria-hidden />
+                  </Link>
+                }
+              >
+                <CartLink />
+              </Suspense>
+            )}
+            {role !== "admin" ? (
+              <MessagesMenu href={`/${role}/messages`} variant="workspace" triggerClassName={ICON_LINK} side={role} />
+            ) : (
+              <Suspense fallback={null}>
+                <AdminMessagesLink />
+              </Suspense>
+            )}
+            <Suspense
+              fallback={
+                <Link href={`/${role}/notifications`} aria-label="Notifications" className={ICON_LINK}>
+                  <BellIcon aria-hidden />
+                </Link>
+              }
+            >
               <NotificationsLink role={role} />
             </Suspense>
-            <AccountMenu {...side} name={name}><Logout /></AccountMenu>
+            <Suspense fallback={<AccountLinkView role={role} name="My account" avatar={null} />}>
+              <AccountLink role={role} />
+            </Suspense>
+            <form action={signOut}>
+              <button type="submit" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <LogOutIcon aria-hidden="true" className="sm:hidden" />
+                <span className="sr-only sm:not-sr-only">Log Out</span>
+              </button>
+            </form>
           </div>
         </div>
-        {!seller && <MarketNav {...side} />}
+        <Nav role={role} variant="mobile" />
       </header>
-      <div className="flex min-w-0 flex-1">
-        {seller && <MarketNav {...side} />}
-        <div className={cn("mx-auto flex min-w-0 flex-1 flex-col", seller ? "max-w-6xl" : "max-w-7xl")}>
-          {content}
-          <footer className="mx-4 mt-auto flex flex-wrap items-center gap-x-5 border-t py-3 text-meta font-medium text-muted-foreground">
-            <Link className="py-3 hover:underline" href={help}>{seller ? "Seller" : "Buyer"} help</Link>
-            {["Contact", "Privacy", "Terms", "Returns"].map(label => (
-              <Link key={label} className="py-3 hover:underline" href={`${seller ? "/supplier/help" : ""}/${label.toLowerCase()}`}>{label}</Link>
-            ))}
-          </footer>
-        </div>
+      <div className="flex flex-1">
+        <aside className="hidden w-60 shrink-0 border-r bg-muted/30 p-3 lg:block">
+          <Nav role={role} variant="sidebar" />
+        </aside>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
+          {children}
+        </main>
       </div>
     </div>
   );

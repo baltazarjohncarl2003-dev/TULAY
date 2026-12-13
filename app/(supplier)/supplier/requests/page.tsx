@@ -1,4 +1,3 @@
-import { requireVerifiedSeller } from "@/lib/auth";
 import { BoardPager, BoardRequestCard } from "@/components/board-request-card";
 import { EmptyState, PageHeader } from "@/components/common";
 import { hasSupplierAccount, listBoardRequests } from "@/lib/data/board";
@@ -11,7 +10,6 @@ export default async function SupplierRequestsPage({
 }: {
   searchParams: Promise<{ page?: string | string[] }>;
 }) {
-  await requireVerifiedSeller();
   const raw = (await searchParams).page;
   const n = Number(Array.isArray(raw) ? raw[0] : raw);
   const page = Number.isSafeInteger(n) && n > 1 ? n : 1;
@@ -21,9 +19,9 @@ export default async function SupplierRequestsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Seller workspace"
+        eyebrow="Supplier opportunities"
         title="Buyer Requests"
-        description="Open requests from businesses across the Philippines. Add a request to your invitations to review it before quoting. Buyer names and budgets stay private."
+        description="Open requests from businesses across the Philippines. Send a quote on the ones you can supply; buyer names and budgets stay private."
       />
 
       {requests.length === 0 ? (

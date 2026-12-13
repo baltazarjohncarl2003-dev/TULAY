@@ -217,7 +217,15 @@ export function LoginClient() {
           </CardFooter>
         </Card>
 
-
+        {process.env.NODE_ENV !== "production" && (
+          <div className="rounded-lg border border-dashed p-4 text-sm">
+            <p className="font-medium">Local test accounts</p>
+            <p className="mt-1 text-muted-foreground">
+              buyer@tulay.test, supplier@tulay.test, admin@tulay.test, password Tulay1234. Confirm and reset emails
+              arrive in Mailpit at http://127.0.0.1:54424.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

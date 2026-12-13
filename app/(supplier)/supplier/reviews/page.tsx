@@ -1,4 +1,3 @@
-import { requireVerifiedSeller } from "@/lib/auth";
 import { EmptyState, Notice, PageHeader } from "@/components/common";
 import { listReviews } from "@/lib/data/claims";
 import { date } from "@/lib/format";
@@ -12,7 +11,6 @@ function stars(rating: number) {
 }
 
 export default async function SupplierReviewsPage() {
-  await requireVerifiedSeller();
   const reviews = await listReviews("supplier");
   const visible = reviews.filter((r) => !r.hidden);
   const sum = visible.reduce((total, r) => total + r.rating, 0);
@@ -22,7 +20,7 @@ export default async function SupplierReviewsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Seller workspace"
+        eyebrow="Supplier"
         title="Reviews"
         description="Buyer reviews of your business. You can reply once to each review."
       />

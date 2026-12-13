@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Notice } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
-import { canAdmin, getSessionUser } from "@/lib/auth";
-import { ROLE_NAV } from "@/components/nav";
+import { getSessionUser } from "@/lib/auth";
 import { adminWorkQueue } from "@/lib/data/admin";
 import { getDealCounts, type DealCounts } from "@/lib/data/deals";
 import { listMyNotifications } from "@/lib/data/notifications";
@@ -60,14 +59,7 @@ export async function DashboardOverview({ role }: { role: Role }) {
   // The database calls the approved state "verified".
   const application = role === "supplier" ? await getMyApplication() : null;
   const firstName = me?.fullName.split(" ")[0] ?? "";
-  const allowed = (action: { href: string }) => {
-    if (!isAdmin) return true;
-    const item = ROLE_NAV.admin.find(entry => entry.href === action.href);
-    return !!me && !!item && (!item.roles || canAdmin(me, ...item.roles));
-  };
-  const actions = ACTIONS[role].filter(allowed);
-  if (!actions.length) actions.push({ href: "/admin/account", label: "View my account" });
-  const cta = allowed(CTA[role]) ? CTA[role] : actions[0];
+  const cta = CTA[role];
   const notifications = await listMyNotifications(role === "admin" ? null : role, 5);
 
   return (
@@ -117,7 +109,7 @@ export async function DashboardOverview({ role }: { role: Role }) {
             <h3 className="font-semibold">Quick actions</h3>
           </div>
           <div className="flex flex-col gap-2">
-            {actions.map((a) => (
+            {ACTIONS[role].map((a) => (
               <Link
                 key={a.href}
                 href={a.href}

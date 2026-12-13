@@ -37,7 +37,7 @@ export function RespondButton({
   if (responded) {
     return (
       <Link href={`/supplier/rfqs/${rfqId}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-        View request
+        Open in your invitations
       </Link>
     );
   }
@@ -62,7 +62,7 @@ export function RespondButton({
 
   return (
     <Button size="sm" disabled={pending} onClick={onClick}>
-      Add to invitations
+      Send a quote
     </Button>
   );
 }

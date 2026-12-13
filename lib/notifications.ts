@@ -20,15 +20,3 @@ export function notificationSide(link: string, chatSides: Record<string, Side>):
   }
   return "both";
 }
-
-/** Only links whose participant is known can appear in a commerce feed.
- * Legacy neutral system notices may be read but can't navigate to another context. */
-export function workspaceNotice(link: string, side: Side, chatSides: Record<string, Side>): string | null {
-  if (!link) return "";
-  const chat = chatIdOfLink(link);
-  if (chat) return chatSides[chat] === side ? `/${side}/messages?c=${encodeURIComponent(chat)}` : null;
-  if (link.includes("\\") || !link.startsWith("/") || link.startsWith("//")) return null;
-  const url = new URL(link, "https://buyson.invalid");
-  if (url.pathname !== "/" + side && !url.pathname.startsWith("/" + side + "/")) return null;
-  return url.pathname + url.search + url.hash;
-}

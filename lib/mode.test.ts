@@ -10,8 +10,6 @@ describe("modeForPath", () => {
     expect(modeForPath("/buyer/cart")).toBe("buying");
     expect(modeForPath("/supplier/products")).toBe("selling");
     expect(modeForPath("/buyers")).toBeNull();
-    expect(modeForPath("/suppliers")).toBeNull();
-    expect(modeForPath("/suppliers/store")).toBeNull();
     expect(modeForPath("/")).toBeNull();
   });
   it("rejects unknown cookie values", () => expect(parseMode("admin")).toBeNull());

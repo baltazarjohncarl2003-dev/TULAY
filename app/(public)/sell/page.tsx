@@ -1,5 +1,3 @@
-import { getSessionUser } from "@/lib/auth";
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -47,9 +45,7 @@ const CARD = "flex flex-col gap-2 rounded-lg border bg-card p-5";
 const ICON = "flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary";
 
 // Settings are read at request time, so everything that depends on them sits in an async component under Suspense.
-export default async function SellPage() {
-  const user = await getSessionUser();
-  if (user) redirect(user.supplier ? "/supplier" : "/supplier/profile");
+export default function SellPage() {
   return (
     <main className="flex flex-1 flex-col">
       <section aria-labelledby="sell-hero" className="bg-accent">

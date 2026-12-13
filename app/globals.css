@@ -86,7 +86,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #c51720; /* BUYSON action red */
+  --primary: oklch(0.577 0.245 27.325); /* BUYSON red (red-600) */
   --primary-foreground: oklch(1 0 0);
   --brand: #d00809; /* logo red, from the artwork; buttons and links stay on --primary */
   --ink: oklch(0.24 0.03 260);
@@ -104,7 +104,7 @@
   --accent-foreground: oklch(0.505 0.213 27.518);
   --destructive: oklch(0.53 0.2 27); /* red, 5.85:1 on white, distinct from primary */
   --border: oklch(0.915 0.008 260);
-  --input: #818b9a;
+  --input: oklch(0.915 0.008 260);
   --ring: oklch(0.637 0.237 25.331);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -191,34 +191,4 @@
   h3 {
     letter-spacing: -0.01em;
   }
-}
-
-@layer base {
-  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
-    outline: 3px solid #1964c3;
-    outline-offset: 3px;
-  }
-  :where(a, button, input, textarea, select, [tabindex]) { scroll-margin-block: 10rem 9rem; }
-  :where(h1,h2,h3,p,li,dd,.price) { overflow-wrap: anywhere; }
-}
-.workspace { --header-h: 9.5rem; }
-.workspace [data-slot="button"], .workspace [data-slot="input"], .workspace select {
-  min-height: 2.75rem;
-}
-.workspace [data-slot="button"] { white-space: normal; height: auto; }
-.workspace [data-slot="card"], .workspace form, .workspace main { min-width: 0; }
-.workspace [data-slot="table-container"] { max-width: 100%; overflow-x: auto; }
-@media (width >= 64rem) {
-  .workspace { --header-h: 8.125rem; }
-  .workspace[data-workspace="supplier"] { --header-h: 5rem; }
-}
-@media (width < 64rem) {
-  .workspace .cart-checkout, .workspace .ai-composer, body:has(.workspace) .compare-tray {
-    bottom: calc(3.75rem + env(safe-area-inset-bottom));
-  }
-  .workspace:has(input:focus, textarea:focus, select:focus) .workspace-bottom { position: static; display: none; }
-  .workspace:has(input:focus, textarea:focus) :is(.cart-checkout, .ai-composer) { bottom: 0; }
-}
-@media (max-height: 34rem) {
-  .workspace-header { position: static; }
 }
