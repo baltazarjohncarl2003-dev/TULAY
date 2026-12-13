@@ -20,7 +20,7 @@ One name per concept, different names for different concepts. Case follows `docs
 
 | Concept | Use | Retire |
 | --- | --- | --- |
-| A buyer's posted request to many suppliers | **quote request**. Create button **Request Quotations**. First mention on a page may add "(RFQ)". | RFQ alone, My RFQs, New RFQ, + New RFQ, New Request, Post a Request, Post Request, sourcing request, requirement |
+| A buyer's posted request to many suppliers | **quote request**. Create button **Request Quotations** (phone tab short form: **Get Quotes**). First mention on a page may add "(RFQ)". | RFQ alone, My RFQs, New RFQ, + New RFQ, New Request, Post a Request, Post Request, sourcing request, requirement |
 | Asking one supplier in chat | **Ask for a Quote** | Request quote, Request a Quote, send an RFQ, Send RFQ |
 | A supplier's price answer | **quote** (noun). Buyer list **Quotes Received**; seller list **Quotes Sent**. | quotation, supplier offer, indicative offer, commercial proposal |
 | Seller's version of a quote | **Revision {n}** | rev N, quotation version |

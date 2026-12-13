@@ -4,6 +4,8 @@ import { ShoppingBagIcon, StoreIcon } from "lucide-react";
 import { Notice } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { redirect } from "next/navigation";
+import { getSessionUser, lastHomeFor } from "@/lib/auth";
 import { safeNextPath } from "@/lib/next-path";
 import { cn } from "@/lib/utils";
 import { SUPPLIER_DOCUMENT_KINDS } from "@/lib/validation/forms";
@@ -24,7 +26,11 @@ export default function RegisterPage({ searchParams }: Search) {
 }
 
 async function RegisterOptions({ searchParams }: Search) {
-  const { role, next } = await searchParams;
+  const [{ role, next }, user] = await Promise.all([searchParams, getSessionUser()]);
+  // One account buys and sells: a signed-in visitor who wants to sell starts the application in the seller workspace.
+  if (user?.status === "active") {
+    redirect(role === "supplier" && user.role !== "admin" ? "/supplier" : (safeNextPath(next) ?? (await lastHomeFor(user.role))));
+  }
   const keepNext = safeNextPath(next) ? `&next=${encodeURIComponent(next as string)}` : "";
   const supplierFirst = role === "supplier";
 

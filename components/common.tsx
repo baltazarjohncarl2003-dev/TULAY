@@ -68,7 +68,7 @@ export function EmptyState({
 }: {
   title: string;
   children?: React.ReactNode;
-  as?: "h2" | "h3";
+  as?: "h1" | "h2" | "h3";
 }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-10 text-center">

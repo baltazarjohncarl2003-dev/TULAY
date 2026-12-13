@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Field, NativeSelect, useServerAction, useServerForm } from "@/components/form";
@@ -351,9 +352,9 @@ export function DealCheckout({
       ) : (
         <p className="text-sm">
           Add a delivery address first:{" "}
-          <a href="/buyer/addresses" className="text-primary underline">
+          <Link href="/buyer/addresses" className="text-primary underline">
             manage addresses
-          </a>
+          </Link>
         </p>
       )}
       <Field label="Pay with" name="method">

@@ -61,7 +61,7 @@ export function AddToCart({ product }: { product: Product }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 border-t pt-3">
+    <form onSubmit={onSubmit} data-no-dirty className="flex flex-col gap-3 border-t pt-3">
       {variants.length > 0 && (
         <Field label="Option" name="variant">
           <NativeSelect id="variant" value={variantId} onChange={(e) => setVariantId(e.target.value)}>

@@ -2,20 +2,24 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoginClient } from "./login-client";
 import { getSessionUser, lastHomeFor } from "@/lib/auth";
+import { safeNextPath } from "@/lib/next-path";
 
 export const metadata = { title: "Sign in" };
 
-async function Gate() {
-  const user = await getSessionUser();
-  if (user?.status === "active") redirect(await lastHomeFor(user.role));
+type Search = { searchParams: Promise<{ next?: string }> };
+
+/** Already signed in: go where the link was going (a safe local path), else to the workspace last used. */
+async function Gate({ searchParams }: Search) {
+  const [user, { next }] = await Promise.all([getSessionUser(), searchParams]);
+  if (user?.status === "active") redirect(safeNextPath(next) ?? (await lastHomeFor(user.role)));
   return <LoginClient />;
 }
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: Search) {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 md:py-12">
       <Suspense fallback={null}>
-        <Gate />
+        <Gate searchParams={searchParams} />
       </Suspense>
     </main>
   );

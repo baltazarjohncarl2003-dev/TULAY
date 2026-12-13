@@ -51,6 +51,8 @@ test("each hub links only to its own pages until the user switches", async ({ pa
   await page.getByRole("textbox", { name: "Message" }).fill(text);
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(text, { exact: true })).toBeVisible();
+  // The bubble shows at once; let the send (which also creates the conversation) finish before leaving the page.
+  await page.waitForLoadState("networkidle");
 
   const chatRow = (p: Page) => p.getByRole("button", { name: /Kahon Packaging Co\./ });
   await page.goto("/buyer/messages");

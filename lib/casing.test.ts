@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PUBLIC_NAV, ROLE_NAV } from "@/components/nav";
+import { BUYER_NAV, BUYER_RIBBON, MOBILE_TABS, PUBLIC_NAV, ROLE_NAV, SELLER_NAV, SWITCH_LABEL } from "@/components/nav";
 import { CATEGORIES } from "./categories";
 import { sentence, titleCase } from "./format";
 
@@ -15,6 +15,8 @@ describe("titleCase", () => {
 
 // docs/style-guide.md: every menu and category label is Title Case.
 describe("labels", () => {
-  const labels = [...PUBLIC_NAV, ...Object.values(ROLE_NAV).flat()].map((n) => n.label).concat(CATEGORIES.map((c) => c.name));
+  const labels = [...PUBLIC_NAV, ...BUYER_RIBBON, ...Object.values(ROLE_NAV).flat(), ...BUYER_NAV, ...SELLER_NAV, ...Object.values(MOBILE_TABS).flat()]
+    .map((n) => n.label)
+    .concat(Object.values(SWITCH_LABEL), CATEGORIES.map((c) => c.name));
   it.each(labels)("%s is Title Case", (l) => expect(l).toBe(titleCase(l)));
 });

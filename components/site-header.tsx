@@ -1,5 +1,4 @@
 import { MessageSquareIcon, ShoppingCartIcon, UserIcon } from "lucide-react";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 import { HeaderSearch } from "@/components/header-search";
@@ -8,28 +7,32 @@ import { MegaMenu } from "@/components/mega-menu";
 import { MessagesMenu } from "@/components/messages-menu";
 import { BottomNavLinks, MainNavLinks, MobileMenu, type BottomTab, type NavLink } from "@/components/mobile-menu";
 import { buttonVariants } from "@/components/ui/button";
-import { BUYER_REQUESTS_HREF, POST_REQUEST_HREF, publicNav } from "@/components/nav";
+import { BUYER_NAV, BUYER_RIBBON, MOBILE_TABS, POST_REQUEST_HREF, publicNav, WORKSPACE_NAME, type Audience } from "@/components/nav";
+import { WorkspaceBottomBar } from "@/components/workspace-nav";
+import { Notifications, SessionAccountMenu, WorkspaceLabel } from "@/components/workspace-shell";
+import { SwitchGuard } from "@/components/workspace-switch";
 import { liveCategories } from "@/lib/categories";
-import { getSessionUser, type SessionUser } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { countLiveByCategory, getCatalogOverview } from "@/lib/data/catalog";
 import { getCart } from "@/lib/data/orders";
-import { hubFor, MODE_COOKIE, parseMode, type Mode } from "@/lib/mode";
 import { isSet, setOr, SITE } from "@/lib/site";
 
-/** Static-shell ribbon: signed-out view, Services hidden until the catalog says one is live. */
-const STATIC_NAV = publicNav(null, false);
+/** Static-shell ribbon: only the links guests and buyers share, so neither sees the other's links flash. */
+const STATIC_NAV = publicNav("guest", false).filter((n) => BUYER_RIBBON.some((b) => b.href === n.href));
 
-/** Buying or selling for this request: the hub last used, else the sign-up role's. Null for visitors and admins. */
-const sessionMode = cache(async (): Promise<Mode | null> => {
-  const [user, jar] = await Promise.all([getSessionUser(), cookies()]);
-  if (!user || user.role === "admin") return null;
-  return parseMode(jar.get(MODE_COOKIE)?.value) ?? (user.role === "supplier" ? "selling" : "buying");
+/**
+ * Who the public pages are framed for. Signed-in accounts other than admins browse the catalog inside the buyer
+ * workspace (owner's decision, 2026-12-13): buyer label, buyer menu, cart. Selling happens in /supplier only.
+ */
+const sessionAudience = cache(async (): Promise<Audience> => {
+  const user = await getSessionUser();
+  return !user ? "guest" : user.role === "admin" ? "admin" : "buyer";
 });
 
-/** The ribbon for this request: Services only when one is live; one request link by the account's buying/selling mode. */
+/** The ribbon for this request: Services only when one is live. */
 const visitorNav = cache(async () => {
-  const [mode, hasServices] = await Promise.all([
-    sessionMode(),
+  const [audience, hasServices] = await Promise.all([
+    sessionAudience(),
     // On a failed read, keep Services visible (like the mega menu shows every category) and say so in the logs.
     getCatalogOverview()
       .then((o) => o.hasServices)
@@ -38,92 +41,40 @@ const visitorNav = cache(async () => {
         return true;
       }),
   ]);
-  return publicNav(mode, hasServices);
+  return publicNav(audience, hasServices);
 });
 
 async function LiveMainNav() {
   return <MainNavLinks items={await visitorNav()} />;
 }
 
-const UTILITY_LINKS: NavLink[] = [
-  { href: "/buyers", label: "For Buyers" },
-  { href: "/sell", label: "Sell on BUYSON" },
-  { href: "/contact", label: "Contact Us" },
-];
-
-/**
- * Signed out: Sign in / Create account, and /login for Messages and Account. Signed in: links into the hub last
- * used (`mode`), so the header never moves a seller to the buying hub or back; admins (no mode) keep theirs.
- */
-function accountFor(user: SessionUser | null, mode: Mode | null = null) {
-  if (!user) {
-    return {
-      messages: "/login",
-      account: "/login",
-      utility: [
-        { href: "/login", label: "Sign in" },
-        { href: "/register", label: "Create Account" },
-      ],
-    };
-  }
-  const account = `/${mode ? hubFor(mode) : user.role}`;
-  const messages = `${account}/messages`;
-  return {
-    messages,
-    account,
-    utility: [
-      { href: messages, label: "Messages" },
-      { href: account, label: "Account" },
-    ],
-  };
-}
-
-const SIGNED_OUT = accountFor(null);
+const UTILITY_LINKS: Record<Exclude<Audience, "buyer">, NavLink[]> = {
+  guest: [
+    { href: "/buyers", label: "For Buyers" },
+    { href: "/sell", label: "Sell on BUYSON" },
+    { href: "/contact", label: "Contact Us" },
+    { href: "/login", label: "Sign in" },
+    { href: "/register", label: "Create Account" },
+  ],
+  admin: [
+    { href: "/admin", label: "Admin" },
+    { href: "/contact", label: "Contact Us" },
+  ],
+};
 
 const ICON_ITEM = "hidden flex-col items-center gap-0.5 text-micro leading-none text-muted-foreground hover:text-foreground md:flex";
 
-/** Admins keep their support page; everyone else gets the messages dropdown, limited to the current side. */
-function iconItems(user: SessionUser, account: ReturnType<typeof accountFor>, mode: Mode | null) {
-  return (
-    <>
-      {user.role === "admin" ? (
-        <Link href={account.messages} className={ICON_ITEM}>
-          <MessageSquareIcon className="size-5" aria-hidden="true" />
-          Messages
-        </Link>
-      ) : (
-        <MessagesMenu
-          href={account.messages}
-          variant="site"
-          triggerClassName={ICON_ITEM}
-          // Public pages are for buying: "Message supplier" opens a buyer chat, so selling mode keeps the full list.
-          side={mode === "buying" ? "buyer" : null}
-        />
-      )}
-      <Link href={account.account} className={ICON_ITEM}>
-        <UserIcon className="size-5" aria-hidden="true" />
-        Account
-      </Link>
-    </>
-  );
-}
+/** Guests' phone tabs. Messages and Account lead to sign-in. */
+const GUEST_TABS: BottomTab[] = [
+  { key: "home", label: "Home", href: "/" },
+  { key: "categories", label: "Categories", href: "/categories" },
+  { key: "request", label: "Get Quotes", href: POST_REQUEST_HREF },
+  { key: "messages", label: "Messages", href: "/login" },
+  { key: "account", label: "Account", href: "/login" },
+];
 
-/** Selling mode swaps Post Request for the ribbon's Buyer Requests board, so the bar keeps no buying control. */
-function bottomTabs(account: ReturnType<typeof accountFor>, mode: Mode | null = null): BottomTab[] {
-  return [
-    { key: "home", label: "Home", href: "/" },
-    { key: "categories", label: "Categories", href: "/categories" },
-    mode === "selling"
-      ? { key: "request", label: "Buyer Requests", href: BUYER_REQUESTS_HREF }
-      : { key: "request", label: "Post Request", href: POST_REQUEST_HREF },
-    { key: "messages", label: "Messages", href: account.messages },
-    { key: "account", label: "Account", href: account.account },
-  ];
-}
-
-/** Signed out: Sign in and Create account beside the Account icon. Signed in: nothing, the icons cover it. */
-function authButtons(user: SessionUser | null) {
-  if (user) return null;
+/** Signed out: Sign in and Create account. */
+function AuthButtons() {
   return (
     <div className="hidden items-center gap-2 md:flex">
       <Link href="/login" className={buttonVariants({ variant: "outline", size: "sm" }) + " whitespace-nowrap"}>
@@ -136,18 +87,14 @@ function authButtons(user: SessionUser | null) {
   );
 }
 
-async function SessionAuthButtons() {
-  return authButtons(await getSessionUser());
-}
-
-/** Cart link with a line count, for signed-in buyers (shown on mobile too: the bottom bar has no spare tab). */
+/** Cart link with a line count (shown on phones too: the bottom bar has no cart tab). */
 async function CartLink() {
-  const lines = (await getCart()).length;
+  const lines = await getCart().then((c) => c.length, () => 0);
   return (
     <Link
       href="/buyer/cart"
       aria-label={lines > 0 ? `Cart, ${lines} ${lines === 1 ? "line" : "lines"}` : "Cart"}
-      className="inline-flex items-center gap-2 rounded-full border-2 border-primary px-4 h-11 text-sm font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-colors relative"
+      className="relative inline-flex size-11 items-center justify-center gap-2 rounded-full text-primary transition-colors hover:bg-primary/10 md:w-auto md:border-2 md:border-primary md:px-4 md:text-sm md:font-semibold md:hover:bg-primary md:hover:text-primary-foreground"
     >
       <ShoppingCartIcon className="size-6" aria-hidden="true" />
       <span className="hidden md:inline">Cart</span>
@@ -160,27 +107,76 @@ async function CartLink() {
   );
 }
 
-/** Messages and Account icons are for signed-in users only; signed-out visitors get Sign in / Create account. */
-async function SessionIcons() {
-  const [user, mode] = await Promise.all([getSessionUser(), sessionMode()]);
-  if (!user) return null;
+/** Right side of the bar for this visitor. */
+async function SessionActions() {
+  const audience = await sessionAudience();
+  if (audience === "guest") return <AuthButtons />;
+  if (audience === "admin") {
+    return (
+      <>
+        <Link href="/admin/messages" className={ICON_ITEM}>
+          <MessageSquareIcon className="size-5" aria-hidden="true" />
+          Messages
+        </Link>
+        <Link href="/admin" className={ICON_ITEM}>
+          <UserIcon className="size-5" aria-hidden="true" />
+          Admin
+        </Link>
+      </>
+    );
+  }
   return (
     <>
-      {/* One account buys and sells: every non-admin account has a cart, hidden while selling. */}
-      {user.role !== "admin" && mode !== "selling" && <CartLink />}
-      {iconItems(user, accountFor(user, mode), mode)}
+      <CartLink />
+      <div className="hidden md:block">
+        <MessagesMenu href="/buyer/messages" variant="site" triggerClassName={ICON_ITEM} side="buyer" />
+      </div>
+      <Notifications role="buyer" />
+      <SessionAccountMenu role="buyer" />
     </>
   );
 }
 
-async function SessionMenu() {
-  const [user, mode, nav] = await Promise.all([getSessionUser(), sessionMode(), visitorNav()]);
-  return <MobileMenu navItems={nav} utilityLinks={[...UTILITY_LINKS, ...accountFor(user, mode).utility]} />;
+/** Buyer workspace label beside the logo, for signed-in buyers only. */
+async function SessionLabel() {
+  return (await sessionAudience()) === "buyer" ? <WorkspaceLabel role="buyer" /> : null;
 }
 
-async function SessionBottomTabs() {
-  const [user, mode] = await Promise.all([getSessionUser(), sessionMode()]);
-  return <BottomNavLinks items={bottomTabs(accountFor(user, mode), mode)} />;
+function LogoLink({ href }: { href: string }) {
+  return (
+    <Link href={href} className="flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tight text-brand md:h-12 md:text-2xl lg:text-5xl">
+      <LogoMark className="h-9 lg:h-12" />
+      <span className="hidden sm:inline">BUYSON</span>
+    </Link>
+  );
+}
+
+/** The buyer workspace's logo goes to the buyer home; guests and admins go to the public home. */
+async function SessionLogo() {
+  return <LogoLink href={(await sessionAudience()) === "buyer" ? "/buyer" : "/"} />;
+}
+
+/** Phone menu for guests and admins. Signed-in buyers use the bottom bar and the account menu instead. */
+async function SessionMenu() {
+  const [audience, nav] = await Promise.all([sessionAudience(), visitorNav()]);
+  return audience === "buyer" ? null : <MobileMenu navItems={nav} utilityLinks={UTILITY_LINKS[audience]} />;
+}
+
+function GuestBottomBar() {
+  return (
+    <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-40 h-16 border-t bg-background md:hidden">
+      <BottomNavLinks items={GUEST_TABS} />
+    </nav>
+  );
+}
+
+/** Guests get the public tabs; signed-in buyers the buyer workspace's own tab bar; admins none. */
+async function SessionBottomBar() {
+  const audience = await sessionAudience();
+  if (audience === "buyer") {
+    return <WorkspaceBottomBar tabs={MOBILE_TABS.buyer} groups={BUYER_NAV} label={WORKSPACE_NAME.buyer} more={false} hideFrom="md" />;
+  }
+  return audience === "guest" ? <GuestBottomBar /> : null;
 }
 
 /** Falls back to every category when the catalog can't be read (CI builds with no database, a Supabase hiccup). */
@@ -193,26 +189,23 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       {/* md+: the search fills the space between logo and icons, all vertically centered. */}
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 md:grid md:h-20 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-8">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-brand md:h-12 md:text-2xl lg:text-5xl"
-        >
-          <LogoMark className="h-9 lg:h-12" />
-          BUYSON
-        </Link>
-        <HeaderSearch className="hidden w-full md:flex" />
-        <div className="ml-auto flex items-center gap-3 md:ml-0 md:h-12">
-          <Suspense
-            fallback={<MobileMenu navItems={STATIC_NAV} utilityLinks={[...UTILITY_LINKS, ...SIGNED_OUT.utility]} />}
-          >
-            <SessionMenu />
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-4 md:grid md:h-20 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-8">
+        <div className="flex min-w-0 items-center gap-2">
+          <Suspense fallback={<LogoLink href="/" />}>
+            <SessionLogo />
           </Suspense>
           <Suspense fallback={null}>
-            <SessionIcons />
+            <SessionLabel />
           </Suspense>
-          <Suspense fallback={authButtons(null)}>
-            <SessionAuthButtons />
+        </div>
+        <HeaderSearch className="hidden w-full md:flex" />
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3 md:ml-0 md:h-12">
+          <Suspense fallback={null}>
+            <SessionMenu />
+          </Suspense>
+          {/* No fallback: a signed-in visitor must not see Sign in flash before the session is read. */}
+          <Suspense fallback={null}>
+            <SessionActions />
           </Suspense>
         </div>
       </div>
@@ -235,17 +228,16 @@ export function SiteHeader() {
           </nav>
         </div>
       </div>
+      <SwitchGuard />
     </header>
   );
 }
 
 export function MobileBottomNav() {
   return (
-    <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-40 h-16 border-t bg-background md:hidden">
-      <Suspense fallback={<BottomNavLinks items={bottomTabs(SIGNED_OUT)} />}>
-        <SessionBottomTabs />
-      </Suspense>
-    </nav>
+    <Suspense fallback={null}>
+      <SessionBottomBar />
+    </Suspense>
   );
 }
 
@@ -257,7 +249,7 @@ const FOOTER_LINKS: { heading: string; links: { href: string; label: string }[] 
       { href: "/how-it-works", label: "How It Works" },
       { href: "/returns", label: "Returns and Refunds" },
       { href: "/how-we-verify", label: "How We Verify Suppliers" },
-      { href: "/buyer/orders", label: "Order Tracking" },
+      { href: "/buyer/orders", label: "Track a Purchase" },
       { href: "/contact", label: "Contact Us" },
     ],
   },
@@ -272,11 +264,11 @@ const FOOTER_LINKS: { heading: string; links: { href: string; label: string }[] 
     ],
   },
   {
-    heading: "For Suppliers",
+    heading: "For Sellers",
     links: [
       { href: "/sell", label: "Sell on BUYSON" },
       { href: "/requests", label: "Buyer Requests" },
-      { href: "/supplier", label: "Supplier Hub" },
+      { href: "/supplier", label: "Seller Workspace" },
     ],
   },
   {
