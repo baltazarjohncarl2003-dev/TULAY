@@ -55,6 +55,11 @@ export function buyerActions(orders: Order[], claims: Claim[]): BuyerAction[] {
   for (const o of orders) {
     const href = `/buyer/orders/${o.id}`;
     if (o.status === "pending_payment") out.push({ key: `pay-${o.id}`, text: `Pay for order ${o.ref}`, href });
+    if (o.status === "cancelled") continue;
+    if (o.paymentOption === "split" && o.status !== "pending_payment" && o.totalCentavos > o.paidOnlineCentavos) {
+      out.push({ key: `balance-${o.id}`, text: `Pay remaining balance for ${o.ref}`, href });
+    }
+    if (o.shippingDueCentavos > 0) out.push({ key: `delivery-${o.id}`, text: `Review delivery price for ${o.ref}`, href });
     if (!o.proofApprovedAt && o.proofs.at(-1)?.status === "sent") out.push({ key: `proof-${o.id}`, text: `Approve proof for ${o.ref}`, href });
     // Same condition as the order page: courier parcels confirm themselves from tracking.
     if (o.status === "shipped" && o.fulfilmentMode !== "courier") out.push({ key: `recv-${o.id}`, text: `Confirm delivery of ${o.ref}`, href });

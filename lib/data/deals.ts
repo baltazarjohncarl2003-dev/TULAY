@@ -175,17 +175,22 @@ export const loadDeal = cache(async (rfqId: string): Promise<DealBundle> => {
   return bundle.rfqs.length ? { ...bundle, attachments: files.data.map(toAttachment) } : bundle;
 });
 
-/** Dashboards: every open RFQ the viewer can see, newest first, then the most recent closed ones. No messages. */
-export const loadDashboardDeals = cache(async (): Promise<DealBundle> => {
+/** Restrict both queries before limiting, so purchases don't displace store requests. */
+export const loadDashboardDeals = cache(async (side: "buyer" | "supplier"): Promise<DealBundle> => {
+  const viewer = await viewerOf();
+  if (!viewer) return empty(SIGNED_OUT);
   const supabase = await createClient();
   const open = `(${OPEN_RFQ_STATUSES.join(",")})`;
-  // RLS scopes the RFQs to the caller, so they need not wait for the identity read.
-  const [viewer, openRows, closedRows] = await Promise.all([
-    viewerOf(),
-    deepRfqs(supabase).filter("status", "in", open).order("created_at", { ascending: false }),
-    deepRfqs(supabase).not("status", "in", open).order("created_at", { ascending: false }).limit(RECENT_CLOSED),
+  const store = viewer.supplierId;
+  if (side === "supplier" && !store) return empty(viewer);
+  const scoped = () => side === "buyer"
+    ? deepRfqs(supabase).eq("buyer_id", viewer.userId)
+    : supabase.from("rfqs").select(`${RFQ_DEEP}, membership:rfq_invites!inner(supplier_id)`)
+        .eq("membership.supplier_id", store!).neq("buyer_id", viewer.userId);
+  const [openRows, closedRows] = await Promise.all([
+    scoped().filter("status", "in", open).order("created_at", { ascending: false }),
+    scoped().not("status", "in", open).order("created_at", { ascending: false }).limit(RECENT_CLOSED),
   ]);
-  if (!viewer) return empty(SIGNED_OUT);
   if (openRows.error) fail(openRows.error);
   if (closedRows.error) fail(closedRows.error);
   return bundleFor(supabase, viewer, [...openRows.data, ...closedRows.data]);

@@ -60,9 +60,7 @@ export default function AboutPage() {
         <Link href="/marketplace" className={buttonVariants()}>
           Browse products
         </Link>
-        <Link href="/sell" className={buttonVariants({ variant: "outline" })}>
-          Sell on BUYSON
-        </Link>
+
         <Link href="/contact" className={buttonVariants({ variant: "outline" })}>
           Contact us
         </Link>

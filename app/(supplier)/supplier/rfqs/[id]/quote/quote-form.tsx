@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import { Notice } from "@/components/common";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, Send, Trash2Icon } from "lucide-react";
 import { Field, NativeSelect, useServerForm } from "@/components/form";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { submitQuote } from "@/lib/actions/deals";
@@ -58,9 +59,13 @@ export function QuoteForm({
   const tierErrors = [...(errors.tierMinQty ?? []), ...(errors.tierUnitPrice ?? [])];
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5 rounded-lg border bg-card p-4 sm:p-6">
+    <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-6 rounded-xl border bg-card p-4 sm:p-6 [&_input]:min-h-11 [&_select]:min-h-11 [&_textarea]:min-h-28">
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} readOnly />
       <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <h2 className="text-heading">Quantity and Pricing</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Quote the quantity you can supply and your unit price in Philippine pesos.</p>
+        </div>
         <Field label="Quoted quantity" name="quantity" errors={errors}>
           <Input id="quantity" name="quantity" type="number" min={1} defaultValue={latest?.quantity ?? rfq.quantity} />
         </Field>
@@ -75,6 +80,7 @@ export function QuoteForm({
           />
         </Field>
 
+        <p className="mt-1 text-sm text-muted-foreground sm:col-span-2">Add any applicable fees below. Leave an unknown fee blank; enter 0 only when no fee applies.</p>
         <Field label="Setup fee (PHP)" name="setupFee" errors={errors}>
           <Input
             id="setupFee"
@@ -105,6 +111,10 @@ export function QuoteForm({
           />
         </Field>
 
+        <div className="mt-2 border-t pt-6 sm:col-span-2">
+          <h2 className="text-heading">Delivery and Commercial Terms</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Tell the buyer how long your offer is valid and how you will fulfil it.</p>
+        </div>
         <Field label="Production lead time (days)" name="leadDays" errors={errors}>
           <Input id="leadDays" name="leadDays" type="number" min={1} defaultValue={latest?.leadDays ?? ""} />
         </Field>
@@ -155,38 +165,47 @@ export function QuoteForm({
           </NativeSelect>
         </Field>
 
-        <fieldset className="flex flex-col gap-2 sm:col-span-2">
-          <legend className="text-sm font-medium">Volume price tiers (optional)</legend>
-          <p className="text-xs text-muted-foreground">
+        <fieldset className="mt-2 flex min-w-0 flex-col gap-3 border-t pt-4 sm:col-span-2">
+          <legend className="pr-2 text-card-title">Volume Price Tiers <span className="text-sm font-normal text-muted-foreground">(optional)</span></legend>
+          <p className="text-sm text-muted-foreground">
             Lower unit prices for larger orders. Each row applies from that quantity up.
           </p>
           {tiers.map((t, i) => (
-            <div key={t.key} className="flex items-center gap-2">
-              <Input
-                name="tierMinQty"
-                type="number"
-                min={1}
-                step={1}
-                aria-label={`Tier ${i + 1} minimum quantity`}
-                value={t.minQty}
-                onChange={(e) => setTiers((rows) => rows.map((r) => (r.key === t.key ? { ...r, minQty: e.target.value } : r)))}
-              />
-              <Input
-                name="tierUnitPrice"
-                inputMode="decimal"
-                placeholder="0.00"
-                aria-label={`Tier ${i + 1} unit price (PHP)`}
-                value={t.unitPrice}
-                onChange={(e) => setTiers((rows) => rows.map((r) => (r.key === t.key ? { ...r, unitPrice: e.target.value } : r)))}
-              />
+            <div key={t.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+              <div className="min-w-0">
+                <label htmlFor={`tier-quantity-${t.key}`} className="mb-1.5 block text-sm font-medium">Minimum quantity</label>
+                <Input
+                  id={`tier-quantity-${t.key}`}
+                  name="tierMinQty"
+                  type="number"
+                  min={1}
+                  step={1}
+                  aria-label={`Tier ${i + 1} minimum quantity`}
+                  value={t.minQty}
+                  onChange={(e) => setTiers((rows) => rows.map((r) => (r.key === t.key ? { ...r, minQty: e.target.value } : r)))}
+                />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor={`tier-price-${t.key}`} className="mb-1.5 block text-sm font-medium">Unit price (PHP)</label>
+                <Input
+                  id={`tier-price-${t.key}`}
+                  name="tierUnitPrice"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  aria-label={`Tier ${i + 1} unit price (PHP)`}
+                  value={t.unitPrice}
+                  onChange={(e) => setTiers((rows) => rows.map((r) => (r.key === t.key ? { ...r, unitPrice: e.target.value } : r)))}
+                />
+              </div>
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
+                className="size-11"
                 aria-label={`Remove tier ${i + 1}`}
                 onClick={() => setTiers((rows) => rows.filter((r) => r.key !== t.key))}
               >
-                <Trash2Icon />
+                <Trash2Icon aria-hidden />
               </Button>
             </div>
           ))}
@@ -195,13 +214,14 @@ export function QuoteForm({
               type="button"
               variant="outline"
               size="sm"
+              className="min-h-11 gap-2 px-4"
               disabled={tiers.length >= MAX_PRICE_TIERS}
               onClick={() => {
                 setTiers((rows) => [...rows, { key: nextKey, minQty: "", unitPrice: "" }]);
                 setNextKey(nextKey + 1);
               }}
             >
-              <PlusIcon /> Add tier
+              <PlusIcon aria-hidden /> Add tier
             </Button>
           </div>
           {tierErrors.map((m) => (
@@ -220,9 +240,10 @@ export function QuoteForm({
         {"Known total = quantity × unit price + the fees you fill in. Blank fees show as 'not provided', not zero."}
       </Notice>
 
-      <div>
-        <Button type="submit" disabled={pending}>
-          Submit quotation version
+      <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-end">
+        <Link href={`/supplier/rfqs/${rfq.id}`} className={buttonVariants({ variant: "outline", className: "min-h-11 px-5" })}>Cancel</Link>
+        <Button type="submit" disabled={pending} className="min-h-11 gap-2 px-5">
+          <Send aria-hidden className="size-4" />{pending ? "Sending quotation..." : "Send quotation"}
         </Button>
       </div>
     </form>

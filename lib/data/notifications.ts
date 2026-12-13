@@ -1,50 +1,55 @@
 import "server-only";
+import { getSessionUser } from "@/lib/auth";
 import { loadChatSides } from "@/lib/data/chats";
-import { chatIdOfLink, notificationSide, type Side } from "@/lib/notifications";
+import { chatIdOfLink, workspaceNotice, type Side } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
-
-// RLS limits notifications to the caller's own rows.
 
 export type Notification = { id: number; title: string; body: string; link: string; readAt: string | null; createdAt: string };
 
-const OTHER: Record<Side, Side> = { buyer: "supplier", supplier: "buyer" };
+const BATCH = 100;
 
-/** Keeps the rows of one workspace (and those that belong to both). Chat sides are read only when a chat link is present. */
-async function forSide<T extends { link: string }>(rows: T[], side: Side | null): Promise<T[]> {
-  if (!side) return rows;
-  const chatIds = rows.flatMap((r) => chatIdOfLink(r.link) ?? []);
-  const sides = chatIds.length ? await loadChatSides(chatIds) : {};
-  return rows.filter((r) => notificationSide(r.link, sides) !== OTHER[side]);
-}
-
-/** The newest notifications of one workspace; `side` null (admins) keeps everything. */
-export async function listMyNotifications(side: Side | null, limit = 50): Promise<Notification[]> {
-  const supabase = await createClient();
-  let q = supabase.from("notifications").select("id, title, body, link, read_at, created_at");
-  // The other workspace's pages are left out in the query, so they do not use up the limit.
-  // shortcut: chat links of the other side are dropped after the limit, so a list can come up short; store the side on the row when that shows.
-  if (side) q = q.not("link", "like", `/${OTHER[side]}/%`);
-  const { data, error } = await q.order("created_at", { ascending: false }).limit(limit);
-  if (error) throw new Error(error.message);
-  const rows = await forSide(data, side);
-  return rows.map((n) => ({ id: n.id, title: n.title, body: n.body, link: n.link, readAt: n.read_at, createdAt: n.created_at }));
-}
-
-export async function countUnreadNotifications(side: Side | null): Promise<number> {
-  const supabase = await createClient();
-  if (!side) {
-    const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
-    if (error) throw new Error(error.message);
-    return count ?? 0;
+/** Apply the workspace limit after participant resolution, using keyset pagination
+ * so a busy second workspace cannot push updates out of this one. */
+async function notices(side: Side | null, limit: number, unreadOnly: boolean, displayed?: number[]) {
+  const user = await getSessionUser();
+  if (!user || user.status !== "active" || (side === null) !== (user.role === "admin")) return [];
+  if (user.role === "admin" && user.aal !== "aal2") return [];
+  const client = await createClient();
+  const rows: Notification[] = [];
+  let before: number | undefined;
+  while (rows.length < limit) {
+    let query = client.from("notifications").select("id,title,body,link,read_at,created_at")
+      .eq("user_id", user.id).order("id", { ascending: false }).limit(BATCH);
+    if (displayed) query = query.in("id", displayed);
+    if (before !== undefined) query = query.lt("id", before);
+    if (unreadOnly) query = query.is("read_at", null);
+    const result = await query;
+    if (result.error) throw new Error(result.error.message);
+    const page = result.data;
+    const ids = page.flatMap(row => chatIdOfLink(row.link) ?? []);
+    const sides = side && ids.length ? await loadChatSides(ids) : {};
+    for (const row of page) {
+      const link = side ? workspaceNotice(row.link, side, sides) : row.link;
+      if (link === null) continue;
+      rows.push({ id: row.id, title: row.title, body: row.body, link, readAt: row.read_at, createdAt: row.created_at });
+      if (rows.length === limit) break;
+    }
+    if (rows.length >= limit || page.length < BATCH || displayed) break;
+    // An unresolved header badge is preferable to a false zero or scanning the entire other inbox.
+    if (unreadOnly && before !== undefined) throw new Error("Unread badge unavailable");
+    before = page[page.length - 1].id;
   }
-  return (await unreadNotificationIds(side)).length;
+  return rows;
 }
 
-/** Ids of one workspace's unread notifications (to count them, or to mark only them read). */
-export async function unreadNotificationIds(side: Side): Promise<number[]> {
-  const supabase = await createClient();
-  // shortcut: filters in JS because the side comes from the link (up to the API's 1,000-row cap); do it in SQL once the side is a column.
-  const { data, error } = await supabase.from("notifications").select("id, link").is("read_at", null);
-  if (error) throw new Error(error.message);
-  return (await forSide(data, side)).map((n) => n.id);
+export function listMyNotifications(side: Side | null, limit = 50): Promise<Notification[]> {
+  return notices(side, limit, false);
+}
+
+export async function hasUnreadNotifications(side: Side | null): Promise<boolean> {
+  return (await notices(side, 1, true)).length > 0;
+}
+
+export async function unreadNotificationIds(side: Side | null, displayed: number[]): Promise<number[]> {
+  return (await notices(side, displayed.length, true, displayed)).map(row => row.id);
 }

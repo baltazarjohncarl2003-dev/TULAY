@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { MessageSquareIcon } from "lucide-react";
 import { fetchChatInbox, fetchUnreadChatCount } from "@/lib/actions/chats";
 import {
@@ -22,7 +23,6 @@ const ChatPanel = dynamic(() => import("@/components/chat-panel").then((m) => m.
   loading: () => <p className="p-4 text-sm text-muted-foreground">Loading chats…</p>,
 });
 
-const noop = () => () => {};
 
 /**
  * Messages button with a dropdown panel. Dispatch OPEN_CHAT_EVENT on window to open it (optionally on one supplier).
@@ -32,10 +32,14 @@ export function MessagesMenu({
   href,
   variant,
   triggerClassName,
-  side = null,
+  side,
+  viewerId,
+  name,
 }: {
   href: string;
-  side?: Side | null;
+  side: Side;
+  viewerId: string;
+  name: string;
   variant: "site" | "workspace";
   triggerClassName: string;
 }) {
@@ -44,23 +48,20 @@ export function MessagesMenu({
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<OpenChatDetail | null>(null);
-  // False on the server and during hydration, so the portal only renders in the browser.
-  const mounted = useSyncExternalStore(noop, () => true, () => false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   // Keeps the last good list when a refresh fails or returns nothing.
   const refresh = useCallback(
     () =>
       fetchChatInbox(null, side)
         .then((next) => {
-          if (next) setData((d) => (d ? refreshInbox(d, next) : next));
+          if (next?.viewerId === viewerId) setData((d) => (d ? refreshInbox(d, next) : next));
         })
         .catch(() => {
           // Keep the last good list.
         })
         .finally(() => setLoaded(true)),
-    [side],
+    [side, viewerId],
   );
 
   async function more() {
@@ -68,7 +69,7 @@ export function MessagesMenu({
     if (!last) return;
     try {
       const page = await fetchChatInbox(inboxCursor(last), side);
-      if (page) setData((d) => (d ? appendInbox(d, page) : d));
+      if (page?.viewerId === viewerId) setData((d) => (d ? appendInbox(d, page) : d));
     } catch {
       // Keep the list on screen; the button stays so the reader can retry.
     }
@@ -115,6 +116,7 @@ export function MessagesMenu({
   }, [open, refresh]);
 
   useEffect(() => {
+    if (side !== "buyer") return;
     function onOpenChat(e: Event) {
       e.preventDefault(); // tells the sender that a signed-in menu is listening
       setOpen(true);
@@ -122,38 +124,7 @@ export function MessagesMenu({
     }
     window.addEventListener(OPEN_CHAT_EVENT, onOpenChat);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpenChat);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") close();
-    }
-    function onPointerDown(e: PointerEvent) {
-      const t = e.target;
-      // Ignore targets that were removed from the page before this event ran.
-      if (!(t instanceof Node) || !t.isConnected) return;
-      if (panelRef.current?.contains(t) || triggerRef.current?.contains(t)) return;
-      close();
-    }
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [open, close]);
-
-  useEffect(() => {
-    if (!open || !mounted) return;
-    // Line the panel up under the icon; the header content is centered on wide screens.
-    const icon = triggerRef.current?.getBoundingClientRect();
-    if (icon?.width) {
-      panelRef.current?.style.setProperty("--menu-top", `${icon.bottom + 12}px`);
-      panelRef.current?.style.setProperty("--menu-right", `${Math.max(16, window.innerWidth - icon.right)}px`);
-    }
-    panelRef.current?.focus();
-  }, [open, mounted]);
+  }, [side]);
 
   const unread = open && data ? data.chats.filter((c) => c.unread).length : count;
 
@@ -177,17 +148,12 @@ export function MessagesMenu({
         )}
       </button>
 
-      {open &&
-        mounted &&
-        createPortal(
-          <div
-            ref={panelRef}
-            role="dialog"
-            aria-label="Messages"
-            tabIndex={-1}
-            className="fixed z-50 inset-0 bg-background flex flex-col md:inset-auto md:top-[var(--menu-top,5rem)] md:right-[var(--menu-right,1rem)] md:h-[min(42rem,calc(100dvh-var(--menu-top,5rem)-1rem))] md:w-[24rem] md:rounded-xl md:border md:shadow-xl overflow-hidden outline-none"
-          >
-            {data ? (
+      <Dialog open={open} onOpenChange={(value) => value ? setOpen(true) : close()}>
+        <DialogContent className="flex h-[min(42rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+          <DialogTitle className="border-b py-4 pr-12 pl-4">
+            {side === "buyer" ? "Buying" : "Selling"} as {name}
+          </DialogTitle>
+          {data ? (
               <ChatPanel
                 data={data}
                 refresh={refresh}
@@ -199,11 +165,13 @@ export function MessagesMenu({
                 side={side}
               />
             ) : (
-              <p className="p-4 text-sm text-muted-foreground">{loaded ? "Could not load chats." : "Loading chats…"}</p>
+              <div className="flex flex-col gap-3 p-4">
+                <p role="status">{loaded ? "Could not load chats." : "Loading chats…"}</p>
+                {loaded && <Button onClick={() => void refresh()}>Retry</Button>}
+              </div>
             )}
-          </div>,
-          document.body,
-        )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

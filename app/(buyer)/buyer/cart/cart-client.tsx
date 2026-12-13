@@ -62,50 +62,55 @@ function groupBySupplier(lines: Line[]) {
   return [...groups.values()];
 }
 
-function CartLineRow({ line }: { line: CartLine }) {
+function CartLineRow({ line, draft, setDraft }: { line: CartLine; draft?: string; setDraft: (text?: string) => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [text, setText] = useState(String(line.quantity));
+  const text = draft ?? String(line.quantity);
+  const edited = text !== String(line.quantity);
+  const valid = Number.isSafeInteger(Number(text)) && Number(text) > 0;
 
-  // Saves a new quantity. Restores the server value when the save is refused.
+  // Leaving the input, including to switch workspaces, must never mutate the cart.
   function commit(n: number) {
-    if (!Number.isInteger(n) || n < 1 || n === line.quantity) {
-      setText(String(line.quantity));
+    if (pending || !Number.isSafeInteger(n) || n < 1) return;
+    if (n === line.quantity) {
+      setDraft();
       return;
     }
+    setDraft(String(n));
     startTransition(async () => {
-      const res = await updateCartItem(line.id, n);
-      if (res.ok) {
+      try {
+        const res = await updateCartItem(line.id, n);
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        setDraft();
         router.refresh();
-      } else {
-        setText(String(line.quantity));
-        toast.error(res.error);
+      } catch {
+        toast.error("Quantity could not be saved. Check your connection and try again.");
       }
     });
   }
 
-  // The input saves on blur or Enter.
-  function save() {
-    commit(Number(text));
-  }
-
-  // The stepper buttons show the new value at once, then save like the input.
   function step(delta: number) {
-    const n = line.quantity + delta;
-    setText(String(n));
-    commit(n);
+    commit(line.quantity + delta);
   }
 
   function remove() {
     startTransition(async () => {
-      const res = await removeCartItem(line.id);
-      if (res.ok) router.refresh();
-      else toast.error(res.error);
+      try {
+        const res = await removeCartItem(line.id);
+        if (!res.ok) return void toast.error(res.error);
+        setDraft();
+        router.refresh();
+      } catch {
+        toast.error("Item could not be removed. Check your connection and try again.");
+      }
     });
   }
 
   return (
-    <li className="flex gap-3 py-4">
+    <li data-unsaved={edited} className="flex gap-3 py-4 max-[420px]:flex-col">
       <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-accent">
         {line.imageUrl && <Image src={line.imageUrl} alt="" fill unoptimized sizes="5rem" className="object-cover" />}
       </div>
@@ -117,7 +122,7 @@ function CartLineRow({ line }: { line: CartLine }) {
         <span className="text-sm">
           {line.unitPriceCentavos === null ? (
             <>
-              Price on request — <Link href={`/messages?supplier=${line.supplierId}&product=${line.productId}`} className="underline">send an RFQ</Link>
+              Price on request — <Link href={`/messages?supplier=${line.supplierId}&product=${line.productId}`} className="underline">request a quotation</Link>
             </>
           ) : (
             <span className="font-medium text-primary">
@@ -141,7 +146,7 @@ function CartLineRow({ line }: { line: CartLine }) {
               variant="outline"
               size="icon"
               aria-label={`Decrease quantity for ${line.title}`}
-              disabled={pending || line.quantity <= 1}
+              disabled={pending || edited || line.quantity <= 1}
               onClick={() => step(-1)}
             >
               <MinusIcon />
@@ -154,20 +159,27 @@ function CartLineRow({ line }: { line: CartLine }) {
               aria-label={`Quantity for ${line.title}`}
               value={text}
               disabled={pending}
-              onChange={(e) => setText(e.target.value)}
-              onBlur={save}
+              onChange={(e) => setDraft(e.target.value)}
+              aria-invalid={!valid}
               onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Enter" && valid) commit(Number(text));
               }}
-              className="h-8 w-12 text-center"
+              className="h-11 w-24 text-center"
             />
-            <Button variant="outline" size="icon" aria-label={`Increase quantity for ${line.title}`} onClick={() => step(1)} disabled={pending}>
+            <Button variant="outline" size="icon" aria-label={`Increase quantity for ${line.title}`} onClick={() => step(1)} disabled={pending || edited}>
               <PlusIcon />
             </Button>
             <Button variant="ghost" size="icon" aria-label={`Remove ${line.title}`} onClick={remove} disabled={pending}>
               <Trash2Icon />
             </Button>
           </div>
+          {edited && (
+            <div className="flex w-full flex-wrap items-center gap-2">
+              {!valid && <p role="alert" className="text-sm text-destructive">Enter a positive whole number.</p>}
+              <Button disabled={pending || !valid} onClick={() => commit(Number(text))}>Update quantity</Button>
+              <Button variant="outline" disabled={pending} onClick={() => setDraft()}>Cancel</Button>
+            </div>
+          )}
         </div>
       </div>
     </li>
@@ -215,6 +227,7 @@ function DeliveryNote({
 }
 
 export function CartClient({
+  enabled,
   lines,
   idempotencyKey,
   options,
@@ -227,9 +240,12 @@ export function CartClient({
   /** Admin setting checkout_ttl_minutes. */
   holdMinutes: number;
   /** An unpaid checkout whose payment page is open; it blocks a new checkout. */
+  enabled: boolean;
   openCheckout: OpenCheckout | null;
 }) {
   const router = useRouter();
+  const [drafts, setDrafts] = useState<Record<string, string | undefined>>({});
+  const editingQuantity = lines.some(line => drafts[line.id] !== undefined && drafts[line.id] !== String(line.quantity));
   const [method, setMethod] = useState<PaymentMethod>("qrph");
   const [addressId, setAddressId] = useState(options.addresses[0]?.id ?? "");
   const [paymentOption, setPaymentOption] = useState<"online" | "cod">("online");
@@ -324,11 +340,11 @@ export function CartClient({
   const nothingDueNow = paymentChoice === "cod" && dueNow === 0;
   const blockReasons = [
     lines.some((l) => !l.available) && "remove the unavailable items",
-    anyUnpriced && "send an RFQ for items priced on request and remove them from the cart",
+    anyUnpriced && "request quotations for unpriced items and remove them from the cart",
     lines.some((l) => l.quantity < l.moq) && "raise items below the minimum order quantity",
   ].filter(Boolean);
   const checkoutLabel = nothingDueNow ? "Place COD order" : "Proceed to payment";
-  const checkoutDisabled = pending || blocked || noAddress || !!openCheckout || anyExpired || quoting;
+  const checkoutDisabled = !enabled || editingQuantity || pending || blocked || noAddress || !!openCheckout || anyExpired || quoting;
 
   function cancelOpen(id: string) {
     startTransition(async () => {
@@ -340,6 +356,7 @@ export function CartClient({
   }
 
   function checkout() {
+    if (checkoutDisabled) return;
     startTransition(async () => {
       const quoteIds = groups.flatMap((g) => {
         const q = liveQuote(g.supplierId);
@@ -398,7 +415,8 @@ export function CartClient({
               </div>
               <ul className="divide-y px-4">
                 {g.lines.map((line) => (
-                  <CartLineRow key={line.id} line={line} />
+                  <CartLineRow key={line.id} line={line} draft={drafts[line.id]}
+                    setDraft={text => setDrafts(prev => ({ ...prev, [line.id]: text }))} />
                 ))}
               </ul>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 py-3 text-xs text-muted-foreground">
@@ -529,6 +547,7 @@ export function CartClient({
             )}
           </fieldset>
         )}
+        {editingQuantity && <Notice>Update or cancel your quantity changes to recalculate the total before checkout.</Notice>}
         {blocked && <Notice tone="warn">Before you can check out, {blockReasons.join("; ")}.</Notice>}
         <div className="hidden lg:block">
           <Button className="w-full" onClick={checkout} disabled={checkoutDisabled}>
@@ -538,11 +557,11 @@ export function CartClient({
         <p className="text-xs text-muted-foreground">
           {nothingDueNow
             ? "The courier collects payment on delivery."
-            : `You will pay on the secure payment page. Stock is held for ${holdMinutes} minutes.`}
+            : `Review the payment page before paying. Stock is held for ${holdMinutes} minutes.`}
         </p>
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-background px-4 py-3 lg:hidden">
+      <div className="cart-checkout fixed inset-x-0 bottom-16 z-30 flex items-center gap-3 border-t bg-background px-4 py-3 lg:hidden">
         <div className="min-w-0 flex-1">
           {/* COD: show what is charged online now, not the order total the courier mostly collects. */}
           <p className="text-xs text-muted-foreground">{paymentChoice === "cod" ? "Due now (estimate)" : "Total"}</p>

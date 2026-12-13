@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import type { ChatList, ChatMessage, ChatThread, InboxCursor, MessageCursor } from "@/lib/chats";
-import { loadChatInbox, loadChatThread, loadOlderMessages, loadUnreadChatCount } from "@/lib/data/chats";
+import { getSessionUser } from "@/lib/auth";
+import { loadChatSides, loadChatInbox, loadChatThread, loadOlderMessages, loadUnreadChatCount } from "@/lib/data/chats";
 import type { Side } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { chatOfferSchema, directRfqSchema, messageSchema } from "@/lib/validation/forms";
@@ -15,7 +16,7 @@ const notFound: Fail = { ok: false, error: "Conversation not found" };
 
 const timestamp = z.string().datetime({ offset: true });
 const inboxCursor = z.object({ at: z.union([timestamp, z.literal("-infinity")]), id: threadId });
-const chatSide = z.enum(["buyer", "supplier"]).nullable();
+const chatSide = z.enum(["buyer", "supplier"]);
 const messageCursor = z.object({ at: timestamp, id: z.string().regex(/^\d{1,19}$/) });
 
 /**
@@ -35,33 +36,40 @@ export async function fetchUnreadChatCount(side: Side | null = null): Promise<nu
 }
 
 /** One chat's newest messages, offers and agreements; null when it is not the viewer's. */
-export async function fetchChatThread(chatId: string): Promise<ChatThread | null> {
+export async function fetchChatThread(chatId: string, side: Side): Promise<ChatThread | null> {
   if (!threadId.safeParse(chatId).success) return null;
-  return loadChatThread(chatId);
+  return chatSide.safeParse(side).success ? loadChatThread(chatId, side) : null;
 }
 
 /** The page of messages before the oldest one on screen. */
 export async function fetchOlderMessages(
   chatId: string,
   before: MessageCursor,
+  side: Side,
 ): Promise<{ messages: ChatMessage[]; hasOlder: boolean } | null> {
   if (!threadId.safeParse(chatId).success || !messageCursor.safeParse(before).success) return null;
-  return loadOlderMessages(chatId, before);
+  return chatSide.safeParse(side).success ? loadOlderMessages(chatId, before, side) : null;
 }
 
 /** Starts (supplierId) or continues (conversationId) a direct chat. A retry with the same key sends nothing new. */
 export async function sendDirectMessage(
-  target: { conversationId: string | null; supplierId: string | null },
+  target: { conversationId: string | null; supplierId: string | null; side: Side },
   raw: Record<string, unknown>,
   idempotencyKey: string,
 ): Promise<{ ok: true; conversationId: string } | Fail> {
-  const { conversationId, supplierId } = target;
-  if (conversationId === null && supplierId === null) return notFound;
+  const { conversationId, supplierId, side } = target;
+  if (!chatSide.safeParse(side).success || (conversationId === null) === (supplierId === null)) return notFound;
   if (conversationId !== null && !uuid.safeParse(conversationId).success) return notFound;
   if (supplierId !== null && !uuid.safeParse(supplierId).success) return notFound;
   if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
   const input = parseInput(messageSchema, raw);
   if (!input.ok) return input;
+  if (conversationId) {
+    if ((await loadChatSides([conversationId]))[conversationId] !== side) return notFound;
+  } else {
+    const user = await getSessionUser();
+    if (side !== "buyer" || !user || user.role === "admin" || user.status !== "active" || user.supplier?.id === supplierId) return notFound;
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("send_direct_message", {
     p_conversation_id: conversationId as string,
@@ -121,6 +129,7 @@ export async function makeChatOffer(
     return notFound;
   }
   if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!(await loadChatSides([conversationId]))[conversationId]) return notFound;
   const input = parseInput(chatOfferSchema, raw);
   if (!input.ok) return input;
   const d = input.data;

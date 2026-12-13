@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { HelpLink as Link } from "@/components/help-link";
 import { LegalPage } from "@/components/legal-page";
 import { isSet, setOr, SITE } from "@/lib/site";
 

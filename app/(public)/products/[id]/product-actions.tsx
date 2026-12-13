@@ -12,7 +12,7 @@ export function ProductActions({ id, title }: { id: string; title: string }) {
   const comparing = compare.has(id);
   return (
     <div className="flex items-center gap-2">
-      <SaveButton kind="product" id={id} label={title} />
+      <SaveButton className="size-11" kind="product" id={id} label={title} />
       <Button
         type="button"
         variant="outline"

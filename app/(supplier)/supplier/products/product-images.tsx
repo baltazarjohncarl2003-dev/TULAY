@@ -66,7 +66,7 @@ export function ProductImages({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       {imageUrls.length > 0 && (
         <ul className="flex flex-wrap gap-3">
           {imageUrls.map((url) => (
@@ -77,7 +77,7 @@ export function ProductImages({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                className="min-h-11"
                 disabled={removing || !canList}
                 onClick={() => run(() => removeProductMedia(url.split(BUCKET_MARKER)[1] ?? ""), "Image removed")}
               >
@@ -88,18 +88,21 @@ export function ProductImages({
         </ul>
       )}
 
-      <form ref={formRef} onSubmit={onUpload} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex flex-col gap-1.5">
+      <form ref={formRef} onSubmit={onUpload} noValidate className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <Label htmlFor={fileId}>Add image</Label>
           <input
             id={fileId}
             name="file"
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            className="text-sm file:mr-3 file:rounded-md file:border file:px-2.5 file:py-1"
+            disabled={pending || !canList}
+            aria-describedby={`${fileId}-hint`}
+            className="min-h-11 w-full min-w-0 max-w-full rounded-lg border border-input text-sm file:mr-3 file:min-h-11 file:rounded-md file:border-0 file:border-r file:bg-muted file:px-3 file:text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
           />
+          <p id={`${fileId}-hint`} className="text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB each.</p>
         </div>
-        <Button type="submit" disabled={pending || !canList}>
+        <Button type="submit" className="min-h-11" disabled={pending || !canList}>
           Upload image
         </Button>
       </form>

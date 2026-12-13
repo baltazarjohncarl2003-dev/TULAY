@@ -1,11 +1,14 @@
 "use server";
 
+import { getSessionUser } from "@/lib/auth";
+import { ownsListing, verifiedStoreId } from "@/lib/seller-access";
+
 import { randomUUID } from "node:crypto";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { toCentavos } from "@/lib/format";
-import { getPaymentProvider, type PaymentMethod } from "@/lib/payments";
+import { getPaymentProvider, testCheckoutAvailable, type PaymentMethod } from "@/lib/payments";
 import { signFakeEvent } from "@/lib/payments/fake";
 import { retryPendingRefund, settleRefund, settleRefundGroup } from "@/lib/refunds";
 import { CATALOG_TAG } from "@/lib/data/catalog";
@@ -40,6 +43,15 @@ export async function addToCart(raw: Record<string, unknown>): Promise<AddToCart
   const supabase = await createClient();
   const { data: user } = await supabase.auth.getUser();
   if (!user.user) return { ok: false, error: "Sign in to add items to your cart.", unauthenticated: true };
+  const viewer = await getSessionUser();
+  if (!viewer || viewer.id !== user.user.id || viewer.status !== "active" || viewer.role === "admin") {
+    return { ok: false, error: "Sign in with an active buying account." };
+  }
+  if (viewer.supplier) {
+    const { data: listing, error } = await supabase.from("products").select("supplier_id").eq("id", productId).eq("status", "approved").maybeSingle();
+    if (error || !listing) return { ok: false, error: "This listing is unavailable." };
+    if (listing.supplier_id === viewer.supplier.id) return { ok: false, error: "You cannot buy your own listing." };
+  }
   const line = () => {
     const found = supabase.from("cart_items").select("id").eq("product_id", productId);
     return (variantId ? found.eq("variant_id", variantId) : found.is("variant_id", null)).maybeSingle();
@@ -217,6 +229,7 @@ async function sendToGateway(checkoutId: string, amountCentavos: number, pm: Pay
 export async function startCheckout(raw: Record<string, unknown>): Promise<{ ok: true; redirectUrl: string } | Fail> {
   const input = parseInput(checkoutSchema, raw);
   if (!input.ok) return input;
+  if (!testCheckoutAvailable()) return { ok: false, error: "Online checkout is unavailable. No payment was started." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .rpc("start_checkout", {
@@ -261,6 +274,7 @@ export async function startDealCheckout(selectionId: string, raw: Record<string,
   if (!uuid.safeParse(selectionId).success) return { ok: false, error: "Not found" };
   const input = parseInput(checkoutSchema, raw);
   if (!input.ok) return input;
+  if (!testCheckoutAvailable()) return { ok: false, error: "Online checkout is unavailable. No payment was started." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .rpc("start_selection_checkout", {
@@ -287,6 +301,7 @@ export async function startAgreementCheckout(
   if (!uuid.safeParse(agreementId).success) return { ok: false, error: "Not found" };
   const input = parseInput(payNowSchema, raw);
   if (!input.ok) return input;
+  if (!testCheckoutAvailable()) return { ok: false, error: "Online checkout is unavailable. No payment was started." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .rpc("start_agreement_checkout", {
@@ -307,6 +322,7 @@ export async function startBalanceCheckout(
   if (!uuid.safeParse(orderId).success) return { ok: false, error: "Not found" };
   const input = parseInput(payNowSchema, raw);
   if (!input.ok) return input;
+  if (!testCheckoutAvailable()) return { ok: false, error: "Online checkout is unavailable. No payment was started." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .rpc("start_balance_checkout", {
@@ -327,6 +343,7 @@ export async function payShippingDifference(
   if (!uuid.safeParse(orderId).success) return { ok: false, error: "Not found" };
   const input = parseInput(payNowSchema, raw);
   if (!input.ok) return input;
+  if (!testCheckoutAvailable()) return { ok: false, error: "Online checkout is unavailable. No payment was started." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .rpc("start_shipping_topup_checkout", {
@@ -342,6 +359,7 @@ export async function payShippingDifference(
 /** Supplier: reminds the buyer to pay the balance of a split order. */
 export async function requestBalance(orderId: string): Promise<ActionResult> {
   if (!uuid.safeParse(orderId).success) return { ok: false, error: "Not found" };
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_balance", { p_order_id: orderId });
   return error ? dbError(error) : { ok: true };
@@ -474,6 +492,7 @@ export async function setVariants(productId: string, rows: unknown): Promise<Act
     }
   }
   if (new Set(variants.map((v) => v.name.toLowerCase())).size !== variants.length) return { ok: false, error: "Option names must be different" };
+  if (!(await ownsListing(productId))) return { ok: false, error: "Listing unavailable. Check your store and access." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_product_variants", { p_product_id: productId, p_variants: variants });
   if (error) return dbError(error);
@@ -487,9 +506,11 @@ export async function setVariants(productId: string, rows: unknown): Promise<Act
  */
 export async function setStock(productId: string, variantId: string | null, stock: string, expected: number | null): Promise<ActionResult> {
   if (!uuid.safeParse(productId).success || (variantId !== null && !uuid.safeParse(variantId).success)) return { ok: false, error: "Not found" };
+  if (typeof stock !== "string") return { ok: false, error: "Enter a whole number or leave stock blank." };
   const s = stock.trim() === "" ? null : z.coerce.number().int().min(0).max(MAX_QUANTITY).safeParse(stock);
   if (s !== null && !s.success) return { ok: false, error: "Stock is a whole number of 0 or more" };
   if (expected !== null && !Number.isInteger(expected)) return { ok: false, error: "Reload the page and try again" };
+  if (!(await ownsListing(productId))) return { ok: false, error: "Listing unavailable. Check your store and access." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_stock", {
     p_product_id: productId,

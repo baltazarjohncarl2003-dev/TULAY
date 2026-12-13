@@ -11,7 +11,8 @@ export const metadata = { title: "RFQ Details" };
 
 // Admins see every submitted RFQ; drafts stay with the buyer.
 export default async function AdminRfqPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, suppliers, user] = await Promise.all([params, listSuppliers(), requireRole("admin")]);
+  const user = await requireRole("admin");
+  const [{ id }, suppliers] = await Promise.all([params, listSuppliers()]);
   const deals = await loadDeal(id);
   const can = canAdmin(user, "support");
   const rfq = deals.rfqs.find((r) => r.id === id && r.status !== "draft");

@@ -1,5 +1,7 @@
 "use server";
 
+import { ownsListing, verifiedStoreId } from "@/lib/seller-access";
+
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
@@ -35,6 +37,7 @@ export async function createProduct(raw: Record<string, unknown>): Promise<{ ok:
   const input = parseInput(productSchema, raw);
   if (!input.ok) return input;
   if (!input.data.idempotencyKey) return { ok: false, error: "Please reload the form and try again." };
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_product", { p_idempotency_key: input.data.idempotencyKey, ...productArgs(input.data) });
   return error ? (dbError(error) as Exclude<ActionResult, { ok: true }>) : { ok: true, id: data };
@@ -45,6 +48,7 @@ export async function updateProduct(productId: string, raw: Record<string, unkno
   if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
   const input = parseInput(productSchema, raw);
   if (!input.ok) return input;
+  if (!(await ownsListing(productId))) return { ok: false, error: "Listing unavailable. Check your store and access." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("update_product", { p_product_id: productId, ...productArgs(input.data) });
   if (error) return dbError(error);
@@ -55,6 +59,7 @@ export async function updateProduct(productId: string, raw: Record<string, unkno
 /** Sends a draft or rejected listing for review. */
 export async function submitProduct(productId: string): Promise<ActionResult> {
   if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
+  if (!(await ownsListing(productId))) return { ok: false, error: "Listing unavailable. Check your store and access." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_product", { p_product_id: productId });
   return error ? dbError(error) : { ok: true };
@@ -62,6 +67,7 @@ export async function submitProduct(productId: string): Promise<ActionResult> {
 
 export async function deleteProduct(productId: string): Promise<ActionResult> {
   if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
+  if (!(await ownsListing(productId))) return { ok: false, error: "Listing unavailable. Check your store and access." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("archive_product", { p_product_id: productId });
   if (error) return dbError(error);
@@ -86,13 +92,14 @@ export async function reviewProduct(raw: Record<string, unknown>): Promise<Actio
 
 /**
  * Records an image the browser already uploaded to product-media/<supplierId>/<productId>/<file>.
- * RLS only allows the verified owner; on a live listing the change shows at once.
+ * RLS only allows the verified owner. Changes to live listings appear immediately.
  */
 export async function addProductMedia(raw: Record<string, unknown>): Promise<ActionResult> {
   const input = parseInput(productMediaSchema, raw);
   if (!input.ok) return input;
   const { productId, storagePath } = input.data;
   if (storagePath.split("/")[1] !== productId) return { ok: false, error: "Invalid file path" };
+  if (!(await ownsListing(productId, storagePath))) return { ok: false, error: "Listing unavailable. Check your store and access." };
   const supabase = await createClient();
   const { count } = await supabase.from("product_media").select("id", { count: "exact", head: true }).eq("product_id", productId);
   const { error } = await supabase.from("product_media").insert({ product_id: productId, storage_path: storagePath, sort_order: count ?? 0 });
@@ -104,6 +111,7 @@ export async function addProductMedia(raw: Record<string, unknown>): Promise<Act
 /** Removes an image row and its file. RLS limits both to the owner. */
 export async function removeProductMedia(storagePath: string): Promise<ActionResult> {
   if (!productMediaSchema.shape.storagePath.safeParse(storagePath).success) return { ok: false, error: "Invalid file path" };
+  if (!(await ownsListing(storagePath.split("/")[1], storagePath))) return { ok: false, error: "Listing unavailable. Check your store and access." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("product_media").delete().eq("storage_path", storagePath).select("id");
   if (error) return dbError(error);

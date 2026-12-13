@@ -2,25 +2,18 @@ import { Suspense } from "react";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { requireRole, type UserRole } from "@/lib/auth";
 
-/**
- * The workspace frame at once (logo, menu: no request data, so it is in the instant shell), and the page once
- * the session and role check pass. A layout does not stop its page from rendering or being sent (Next.js renders
- * them together), so signed-out visitors are redirected earlier, in proxy.ts; this check decides the role, and
- * RLS guards every read.
- */
+/** Never present operational links before the session and workspace have been checked. */
 export function RoleGuard({ role, children }: { role: UserRole; children: React.ReactNode }) {
   return (
-    <WorkspaceShell role={role}>
-      <Suspense fallback={<WorkspaceFallback />}>
-        <Guarded role={role}>{children}</Guarded>
-      </Suspense>
-    </WorkspaceShell>
+    <Suspense fallback={<div className="p-4"><strong>{role === "buyer" ? "Buyer" : role === "supplier" ? "Seller" : "Admin"} workspace</strong><WorkspaceFallback /></div>}>
+      <Guarded role={role}>{children}</Guarded>
+    </Suspense>
   );
 }
 
 async function Guarded({ role, children }: { role: UserRole; children: React.ReactNode }) {
-  await requireRole(role);
-  return children;
+  const user = await requireRole(role);
+  return <WorkspaceShell key={role + user.id + (user.supplier?.id ?? "")} role={role} user={user}>{children}</WorkspaceShell>;
 }
 
 export function WorkspaceFallback() {

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getSessionUser } from "@/lib/auth";
 import { mediaUrl } from "@/lib/data/catalog";
-import { getPaymentProvider } from "@/lib/payments";
+import { getPaymentProvider, testCheckoutAvailable } from "@/lib/payments";
 import { unitPriceFor } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import type { Address, CartLine, Order, OrderStatus, PaymentMethod, ShipmentStatus, ShipTo } from "@/lib/types";
@@ -19,13 +19,14 @@ function fail(error: { message: string }): never {
 /** Cart lines plus `custom` (custom-made item), which the COD estimate needs. */
 export const getCart = cache(async (): Promise<(CartLine & { custom: boolean })[]> => {
   const user = await getSessionUser();
-  if (!user) return [];
+  if (!user || user.status !== "active" || user.role === "admin") return [];
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("cart_items")
     .select(
       "id, product_id, variant_id, quantity, products(title, moq, unit, indicative_price_centavos, stock, status, return_class, supplier_id, suppliers(business_name, status), price_tiers(min_qty, unit_price_centavos), product_media(storage_path, sort_order)), product_variants(name, price_delta_centavos, stock, active)",
     )
+    .eq("user_id", user.id)
     .order("created_at");
   if (error) fail(error);
   return data.flatMap((c) => {
@@ -49,7 +50,7 @@ export const getCart = cache(async (): Promise<(CartLine & { custom: boolean })[
         unitPriceCentavos: unitPriceFor(p.indicative_price_centavos, tiers, c.quantity, v?.price_delta_centavos ?? 0),
         stock: v ? v.stock : p.stock,
         imageUrl: image ? mediaUrl(image.storage_path) : null,
-        available: p.status === "approved" && p.suppliers?.status === "verified" && (v ? v.active : true),
+        available: p.status === "approved" && p.supplier_id !== user.supplier?.id && p.suppliers?.status === "verified" && (!c.variant_id || v?.active === true),
         custom: p.return_class === "custom",
       },
     ];
@@ -171,7 +172,7 @@ export async function getOpenCheckout(): Promise<OpenCheckout | null> {
 
 /** Where the buyer resumes paying a pending order, from the payment adapter; null when nothing is payable. */
 export function payUrlFor(o: Order): string | null {
-  return o.status === "pending_payment" && o.payment?.status === "pending" && o.payment.providerRef
+  return testCheckoutAvailable() && o.status === "pending_payment" && o.payment?.status === "pending" && o.payment.providerRef
     ? getPaymentProvider().resumeUrl(o.payment.providerRef)
     : null;
 }
@@ -192,12 +193,12 @@ export const ORDER_PAGE_SIZE = 50;
 /** The view's orders query (callers add status filters, order and range): "buyer" = my purchases, "supplier" = orders to my business. Null = none. */
 async function ordersQuery(view: "buyer" | "supplier", count: boolean) {
   const user = await getSessionUser();
-  if (!user) return null;
+  if (!user || user.status !== "active" || user.role === "admin") return null;
   const supabase = await createClient();
   let q = supabase.from("orders").select(ORDER_COLUMNS, count ? { count: "exact" } : undefined);
   if (view === "buyer") q = q.eq("buyer_id", user.id);
   else {
-    if (!user.supplier) return null;
+    if (user.supplier?.status !== "verified") return null;
     q = q.eq("supplier_id", user.supplier.id);
   }
   return { q }; // wrapped: the builder is thenable, so returning it from an async function would run it
@@ -218,12 +219,12 @@ export async function listOpenOrders(view: "buyer" | "supplier"): Promise<Order[
 /** One page of ORDER_PAGE_SIZE orders, newest first: all of them, or only closed ones. */
 export async function listOrderPage(
   view: "buyer" | "supplier",
-  { page, closed = false }: { page: number; closed?: boolean },
+  { page, closed = false, status }: { page: number; closed?: boolean; status?: OrderStatus },
 ): Promise<{ rows: Order[]; total: number; page: number; pages: number }> {
   const { q } = (await ordersQuery(view, true)) ?? {};
   if (!q) return { rows: [], total: 0, page: 1, pages: 1 };
   const from = (page - 1) * ORDER_PAGE_SIZE;
-  const { data, count, error } = await (closed ? q.filter("status", "in", CLOSED_LIST) : q)
+  const { data, count, error } = await (status ? q.eq("status", status) : closed ? q.filter("status", "in", CLOSED_LIST) : q)
     .order("created_at", { ascending: false })
     .range(from, from + ORDER_PAGE_SIZE - 1);
   if (error) fail(error);

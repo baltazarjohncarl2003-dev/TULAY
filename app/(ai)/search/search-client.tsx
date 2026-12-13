@@ -72,7 +72,7 @@ export function SearchClient() {
         onSelect={(id) => router.push(`/search?chat=${id}`)}
         onDelete={onDelete}
       />
-      <main id="main" className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col px-4 pt-6 pb-60">
+      <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col px-4 pt-6 pb-60">
         <Chat key={q ? `q:${q}` : `chat:${savedId ?? "new"}`} q={q} savedId={savedId} onSaved={onSaved} />
       </main>
     </>
@@ -229,7 +229,7 @@ function Chat({ q, savedId, onSaved }: { q: string; savedId: string | null; onSa
       )}
 
       {/* Fixed composer; the fade lets the conversation scroll under it without clashing. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 md:left-72 bg-linear-to-t from-background via-background/80 to-transparent pt-10">
+      <div className="pointer-events-none ai-composer fixed inset-x-0 bottom-0 z-20 md:left-72 bg-linear-to-t from-background via-background/80 to-transparent pt-10">
         <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-2 px-4 pb-4">
           <form
             onSubmit={onSubmit}

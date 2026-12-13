@@ -1,9 +1,10 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { BoardPager, BoardRequestCard } from "@/components/board-request-card";
 import { EmptyState, PageHeader } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
 import { getSessionUser } from "@/lib/auth";
-import { hasSupplierAccount, listBoardRequests } from "@/lib/data/board";
+import { listBoardRequests } from "@/lib/data/board";
 
 export const metadata = { title: "Buyer Requests" };
 
@@ -17,7 +18,7 @@ export default async function RequestsPage({
   const page = Number.isSafeInteger(n) && n > 1 ? n : 1;
 
   const [user, { requests, total }] = await Promise.all([getSessionUser(), listBoardRequests(page)]);
-  const isSupplier = user ? await hasSupplierAccount() : false;
+  if (user) redirect(`/supplier/requests?page=${page}`);
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6">
@@ -47,7 +48,7 @@ export default async function RequestsPage({
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {requests.map((r) => (
             <li key={r.id}>
-              <BoardRequestCard request={r} isSupplier={isSupplier} />
+              <BoardRequestCard request={r} isSupplier={false} />
             </li>
           ))}
         </ul>

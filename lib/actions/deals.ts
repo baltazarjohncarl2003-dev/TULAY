@@ -1,9 +1,13 @@
 "use server";
 
+import { verifiedStoreId } from "@/lib/seller-access";
+
+import { getSessionUser } from "@/lib/auth";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { CATALOG_TAG } from "@/lib/data/catalog";
+import { loadChatSides } from "@/lib/data/chats";
 import { unreadNotificationIds } from "@/lib/data/notifications";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -132,6 +136,7 @@ export async function inviteSuppliers(rfqId: string, raw: Record<string, unknown
 /** Supplier: accept or decline an invitation. */
 export async function respondInvite(rfqId: string, accept: boolean): Promise<ActionResult> {
   if (!uuid.safeParse(rfqId).success) return notFound;
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("respond_rfq_invite", { p_rfq_id: rfqId, p_accept: accept === true });
   return error ? dbError(error) : { ok: true };
@@ -144,6 +149,7 @@ export async function submitQuote(rfqId: string, raw: Record<string, unknown>): 
   if (!input.ok) return input;
   const q = input.data;
   if (!q.idempotencyKey) return { ok: false, error: "Please reload the form and try again." };
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_quote", {
     p_rfq_id: rfqId,
@@ -235,25 +241,32 @@ export async function selectSupplier(rfqId: string, quoteId: string, raw: Record
 }
 
 /** Buyer or invited supplier: a message in the RFQ thread with that supplier. */
-export async function sendRfqMessage(rfqId: string, supplierId: string, raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
+export async function sendRfqMessage(rfqId: string, supplierId: string, raw: Record<string, unknown>, idempotencyKey: string, side: unknown): Promise<ActionResult> {
   if (!uuid.safeParse(rfqId).success || !uuid.safeParse(supplierId).success) return notFound;
   if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
   const input = parseInput(messageSchema, raw);
   if (!input.ok) return input;
+  if (side !== "buyer" && side !== "supplier") return notFound;
+  const thread = rfqId + ":" + supplierId;
+  if ((await loadChatSides([thread]))[thread] !== side) return notFound;
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_rfq_message", { p_rfq_id: rfqId, p_supplier_id: supplierId, p_body: input.data.body, p_idempotency_key: idempotencyKey });
   return error ? dbError(error) : { ok: true };
 }
 
-/** Marks one workspace's unread notifications read ("buyer" or "supplier"); anything else (the admin list) marks all. */
-export async function markNotificationsRead(side?: unknown): Promise<ActionResult> {
+/** Mark only displayed, still-unread IDs belonging to this participant. */
+export async function markNotificationsRead(side: unknown, displayed: unknown): Promise<ActionResult> {
+  if (side !== "buyer" && side !== "supplier" && side !== null) return notFound;
+  const input = z.array(z.number().int().positive()).max(50).safeParse(displayed);
+  if (!input.success) return notFound;
+  const user = await getSessionUser();
+  if (!user || user.status !== "active" || (side === null) !== (user.role === "admin")) return notFound;
+  if (user.role === "admin" && user.aal !== "aal2") return notFound;
+  const allowed = new Set(await unreadNotificationIds(side, input.data));
+  const ids = input.data.filter(id => allowed.has(id));
+  if (!ids.length) return { ok: true };
   const supabase = await createClient();
-  let ids: number[] | undefined;
-  if (side === "buyer" || side === "supplier") {
-    ids = await unreadNotificationIds(side);
-    if (!ids.length) return { ok: true };
-  }
-  const { error } = await supabase.rpc("mark_notifications_read", ids ? { p_ids: ids } : {});
+  const { error } = await supabase.rpc("mark_notifications_read", { p_ids: ids });
   return error ? dbError(error) : { ok: true };
 }
 
@@ -264,6 +277,7 @@ export async function saveDiscovery(raw: Record<string, unknown>): Promise<Actio
   const d = input.data;
   const areas = [...new Set(d.deliveryAreas.split(",").map((a) => a.trim()).filter(Boolean))];
   if (areas.length > 30 || areas.some((a) => a.length > 100)) return { ok: false, error: "Up to 30 areas, 100 characters each" };
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { data: sid } = await supabase.rpc("my_supplier_id"); // owner_id is not readable (D2)
   if (!sid) return { ok: false, error: "Apply as a supplier first." };

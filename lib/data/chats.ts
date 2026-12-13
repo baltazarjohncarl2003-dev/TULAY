@@ -109,7 +109,8 @@ function toChatOffer(r: OfferRow): ChatOffer {
  */
 export async function loadChatInbox(before: InboxCursor | null = null, onlySide: Side | null = null): Promise<ChatList | null> {
   const user = await getSessionUser();
-  if (!user || user.role === "admin") return null;
+  if (!user || user.status !== "active" || user.role === "admin" || !onlySide) return null;
+  if (onlySide === "supplier" && user.supplier?.status !== "verified") return null;
   const supabase = await createClient();
   let cursor = before;
   let chats: ChatSummary[];
@@ -142,7 +143,7 @@ export async function loadChatInbox(before: InboxCursor | null = null, onlySide:
     const last = page.at(-1);
     cursor = last ? { at: last.lastAt ?? "-infinity", id: last.id } : null;
     hasMore = rows.data.length > INBOX_PAGE;
-    chats = onlySide ? page.filter((c) => c.side === onlySide) : page;
+    chats = page.filter(c => c.side === onlySide && (onlySide !== "supplier" || c.supplierId === user.supplier?.id));
   } while (!chats.length && hasMore);
   return {
     viewerId: user.id,
@@ -158,14 +159,21 @@ export async function loadChatInbox(before: InboxCursor | null = null, onlySide:
  * With `side`, only that workspace's chats.
  */
 export async function loadUnreadChatCount(side: Side | null = null): Promise<number | null> {
+  const user = await getSessionUser();
+  if (!user || user.status !== "active" || user.role === "admin" || !side) return null;
+  if (side === "supplier" && user.supplier?.status !== "verified") return null;
   const supabase = await createClient();
-  if (!side) {
-    const { data, error } = await supabase.rpc("chat_unread_count");
-    return error ? null : data;
+  let cursor: { p_before_at?: string; p_before_id?: string } = {};
+  let count = 0;
+  while (count < 100) {
+    const { data, error } = await supabase.rpc("chat_inbox", { ...cursor, p_limit: 100, p_unread_only: true });
+    if (error) return null;
+    count += data.filter(r => r.side === side && (side === "buyer" || r.supplier_id === user.supplier?.id)).length;
+    const last = data.at(-1);
+    if (!last || data.length < 100) break;
+    cursor = { p_before_at: last.last_at ?? "-infinity", p_before_id: last.id };
   }
-  // The same read chat_unread_count makes, with the rows kept so they can be counted by side.
-  const { data, error } = await supabase.rpc("chat_inbox", { p_limit: 100, p_unread_only: true });
-  return error ? null : data.filter((r) => r.side === side).length;
+  return Math.min(count, 100);
 }
 
 /**
@@ -174,21 +182,37 @@ export async function loadUnreadChatCount(side: Side | null = null): Promise<num
  */
 export async function loadChatSides(chatIds: string[]): Promise<Record<string, Side>> {
   const user = await getSessionUser();
-  if (!user) return {};
-  const sides: Record<string, Side> = Object.create(null); // no prototype keys: ids like "constructor" come from URLs
+  const sides: Record<string, Side> = Object.create(null);
+  if (!user || user.status !== "active" || user.role === "admin") return sides;
   const direct: string[] = [];
-  for (const id of new Set(chatIds)) {
+  const requests = new Set<string>();
+  const wanted = new Set(chatIds);
+  for (const id of wanted) {
     const chat = parseChatId(id);
     if (!chat) continue;
     if ("conversationId" in chat) direct.push(id);
-    // An RFQ thread's id names its supplier: that is the viewer's business, or the viewer is the buyer.
-    else sides[id] = chat.supplierId === user.supplier?.id ? "supplier" : "buyer";
+    else requests.add(chat.rfqId);
   }
+  const supabase = await createClient();
+  const store = user.supplier?.status === "verified" ? user.supplier.id : null;
   if (direct.length) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.from("direct_conversations").select("id, buyer_id").in("id", direct);
+    const { data, error } = await supabase.from("direct_conversations").select("id, buyer_id, supplier_id").in("id", direct);
     if (error) throw new Error(error.message);
-    for (const c of data) sides[c.id] = c.buyer_id === user.id ? "buyer" : "supplier";
+    for (const row of data) {
+      if (row.buyer_id === user.id) sides[row.id] = "buyer";
+      else if (row.supplier_id === store) sides[row.id] = "supplier";
+    }
+  }
+  if (requests.size) {
+    const { data, error } = await supabase.from("rfq_invites")
+      .select("rfq_id, supplier_id, rfqs!inner(buyer_id)").in("rfq_id", [...requests]).neq("status", "declined");
+    if (error) throw new Error(error.message);
+    for (const row of data) {
+      const id = row.rfq_id + ":" + row.supplier_id;
+      if (!wanted.has(id)) continue;
+      if (row.rfqs.buyer_id === user.id) sides[id] = "buyer";
+      else if (row.supplier_id === store) sides[id] = "supplier";
+    }
   }
   return sides;
 }
@@ -259,9 +283,9 @@ async function messagePage(
  * An open chat's newest messages with its offers, agreements and deal orders. Null when the id is malformed or
  * the direct conversation is not the viewer's.
  */
-export async function loadChatThread(chatId: string): Promise<ChatThread | null> {
+export async function loadChatThread(chatId: string, side: Side): Promise<ChatThread | null> {
   const chat = parseChatId(chatId);
-  if (!chat) return null;
+  if (!chat || (await loadChatSides([chatId]))[chatId] !== side) return null;
   const supabase = await createClient();
   const loadedAt = new Date().toISOString();
 
@@ -293,7 +317,7 @@ export async function loadChatThread(chatId: string): Promise<ChatThread | null>
       .limit(1)
       .maybeSingle(),
     getNumberSettings(["downpayment_min_order_centavos"]),
-    listMyAddresses(),
+    side === "buyer" ? listMyAddresses() : [],
   ]);
   for (const r of [conversation, offerRows, agreementRows, latestRfqRow]) if (r.error) throw new Error(r.error.message);
   if (!conversation.data) return null;
@@ -337,9 +361,10 @@ export async function loadChatThread(chatId: string): Promise<ChatThread | null>
 export async function loadOlderMessages(
   chatId: string,
   before: MessageCursor,
+  side: Side,
 ): Promise<{ messages: ChatMessage[]; hasOlder: boolean }> {
   const chat = parseChatId(chatId);
-  if (!chat) return { messages: [], hasOlder: false };
+  if (!chat || (await loadChatSides([chatId]))[chatId] !== side) return { messages: [], hasOlder: false };
   return messagePage(await createClient(), chat, before);
 }
 

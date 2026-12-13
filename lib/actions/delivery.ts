@@ -1,5 +1,7 @@
 "use server";
 
+import { verifiedStoreId } from "@/lib/seller-access";
+
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
@@ -74,6 +76,7 @@ export async function addArtwork(orderId: string, storagePath: string, fileName:
 /** Supplier: sends a proof already uploaded to order-files/<orderId>/proofs/<file>. */
 export async function sendProof(orderId: string, storagePath: string, note = ""): Promise<ActionResult> {
   if (!uuid.safeParse(orderId).success || !filePath(orderId, "proofs").safeParse(storagePath).success) return notFound;
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_proof", { p_order_id: orderId, p_storage_path: storagePath, p_note: String(note).slice(0, 1000) });
   return error ? dbError(error) : { ok: true };
@@ -93,6 +96,7 @@ const step = (fn: "start_production" | "mark_shipped" | "mark_delivered" | "conf
   async (orderId: string): Promise<ActionResult> => {
     if (!uuid.safeParse(orderId).success) return notFound;
     const supabase = await createClient();
+    if (fn !== "confirm_delivery" && !(await verifiedStoreId())) return notFound;
     const { error } = await supabase.rpc(fn, { p_order_id: orderId });
     return error ? dbError(error) : { ok: true };
   };
@@ -117,13 +121,16 @@ export async function confirmDelivery(orderId: string) {
 /** Supplier, courier orders: quotes, books the pickup exactly once, records it, refunds any excess. COD amount comes from the database. */
 export async function bookShipment(orderId: string): Promise<ActionResult> {
   if (!uuid.safeParse(orderId).success) return notFound;
+  const store = await verifiedStoreId();
+  if (!store) return notFound;
   const supabase = await createClient();
   const { data: o } = await supabase
     .from("orders")
     .select("ref, supplier_id, ship_to, payment_option, total_centavos, paid_online_centavos, fulfilment_mode")
     .eq("id", orderId)
     .maybeSingle();
-  if (!o || o.fulfilment_mode !== "courier" || !o.ship_to) return { ok: false, error: "This order is not delivered by courier" };
+  if (!o || o.supplier_id !== store) return notFound;
+  if (o.fulfilment_mode !== "courier" || !o.ship_to) return { ok: false, error: "This order is not delivered by courier" };
   // A booking costs money: check ownership, readiness, no active shipment, no claim and no amount due before calling the courier.
   const { error: notReady } = await supabase.rpc("check_can_book_shipment", { p_order_id: orderId });
   if (notReady) return dbError(notReady);
@@ -286,6 +293,7 @@ export async function recordManualShipment(orderId: string, raw: Record<string, 
   if (!uuid.safeParse(orderId).success) return notFound;
   const input = parseInput(manualShipmentSchema, raw);
   if (!input.ok) return input;
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_manual_shipment", {
     p_order_id: orderId,
@@ -303,6 +311,7 @@ export async function reportShipmentUpdate(orderId: string, status: string, note
   if (!uuid.safeParse(orderId).success) return notFound;
   const s = manualUpdate.safeParse(status);
   if (!s.success) return { ok: false, error: "Unknown status" };
+  if (!(await verifiedStoreId())) return { ok: false, error: "Selling requires a verified store. Check your store profile." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("report_shipment_update", { p_order_id: orderId, p_status: s.data, p_note: String(note).slice(0, 500) });
   return error ? dbError(error) : { ok: true };

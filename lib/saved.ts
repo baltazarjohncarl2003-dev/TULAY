@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { createContext, useContext, useCallback, useSyncExternalStore } from "react";
 import { COMPARE_MAX } from "@/lib/compare";
 
 // Browser storage: the compare list, and saved items for visitors. Signed-in saves go to the saved_items table
@@ -67,7 +67,11 @@ function snapshot(key: string): string[] {
   return ids;
 }
 
-export function useIdList(key: string) {
+export const CompareOwner = createContext<string | null>(null);
+
+export function useIdList(listKey: string) {
+  const owner = useContext(CompareOwner);
+  const key = owner && listKey === COMPARE_KEY ? COMPARE_KEY + "." + owner : listKey;
   const ids = useSyncExternalStore(
     subscribe,
     () => snapshot(key),
@@ -76,12 +80,12 @@ export function useIdList(key: string) {
   const has = useCallback((id: string) => ids.includes(id), [ids]);
   const toggle = useCallback(
     (id: string) => {
-      const max = key === COMPARE_KEY ? COMPARE_MAX : undefined;
+      const max = listKey === COMPARE_KEY ? COMPARE_MAX : undefined;
       const res = toggleId(snapshot(key), id, max);
       if (!res.full) write(key, res.list);
       return { full: res.full };
     },
-    [key],
+    [key, listKey],
   );
   const clear = useCallback(() => write(key, []), [key]);
   return { ids, has, toggle, clear };

@@ -145,3 +145,11 @@ export async function requireRole(role: UserRole): Promise<SessionUser> {
   if (role === "admin" && user.aal !== "aal2") redirect("/mfa");
   return user;
 }
+
+/** Operational seller pages also guard their own data before fetching it.
+ * A signup preference or a remembered mode is never proof of store ownership. */
+export async function requireVerifiedSeller() {
+  const user = await requireRole("supplier");
+  if (user.supplier?.status !== "verified") redirect("/supplier");
+  return user.supplier;
+}

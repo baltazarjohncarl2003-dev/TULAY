@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/add-to-cart";
 import { CategoryIcon } from "@/components/category-icon";
 import { Notice, Row } from "@/components/common";
+import { MessageSupplierButton } from "@/components/message-supplier-button";
 import { ProductCard } from "@/components/product-card";
 import { ProductActions } from "./product-actions";
 import { ApprovedBadge, BUSINESS_TYPE_LABEL } from "@/components/supplier-card";
 import { buttonVariants } from "@/components/ui/button";
+import { getSessionUser } from "@/lib/auth";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import { getProduct, newestListings, searchProducts } from "@/lib/data/catalog";
 import { claimSettings, supplierReviews } from "@/lib/data/claims";
@@ -18,7 +20,7 @@ import { DEFAULT_OG_IMAGE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const RETURN_COPY: Record<Product["returnClass"], string> = {
-  standard: "Standard returns: report issues within the admin-set window after delivery.",
+  standard: "Standard returns: report issues within the stated window after delivery.",
   custom: "Custom-made: no change-of-mind returns once the proof is approved. Defects can be reported.",
   final_sale: "Final sale: no returns except items not as described.",
 };
@@ -73,13 +75,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const s = found.supplier;
   const cat = CATEGORIES.find((c) => c.slug === p.categorySlug);
   const topSlug = cat?.parentSlug ?? p.categorySlug;
-  const [newest, related, reviews, claims] = await Promise.all([
+  const [newest, related, reviews, claims, viewer] = await Promise.all([
     // One extra in case this listing is among them.
     newestListings(p.supplierId, 6),
     searchProducts({ category: topSlug, sort: "newest", pageSize: 12 }),
     supplierReviews(s.id),
     claimSettings(),
+    getSessionUser(),
   ]);
+  const ownListing = viewer?.supplier?.id === p.supplierId;
   const moreFromSupplier = newest
     .filter((x) => x.id !== p.id)
     .slice(0, 5)
@@ -87,18 +91,16 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const shown = new Set([p.id, ...moreFromSupplier.map((m) => m.product.id)]);
   const similar = related.hits.filter((h) => !shown.has(h.product.id)).slice(0, 4);
   const extraImages = p.imageUrls?.slice(1) ?? [];
-  const rfqHref = `/messages?supplier=${p.supplierId}&product=${p.id}`;
+  const priced = p.indicativePriceCentavos !== null || !!p.priceTiers?.length;
+  const rfqHref = `/buyer/messages?supplier=${p.supplierId}&product=${p.id}`;
   const crumbs = [...new Set([topSlug, p.categorySlug])];
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-6">
-      {p.status !== "approved" && (
-        <Notice tone="warn">Preview: this listing is {p.status} and is not public yet.</Notice>
-      )}
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1">
           <li>
-            <Link href="/" className="hover:underline">
+            <Link href={viewer ? "/buyer" : "/"} className="hover:underline">
               Home
             </Link>
           </li>
@@ -167,10 +169,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               )}
             </p>
             <p className="text-xs text-muted-foreground">
-              Indicative price. Final price comes in the supplier&apos;s quote.
+              {priced ? "Choose a quantity to see the applicable price. Delivery is calculated at checkout." : "Request a quotation for pricing and delivery terms."}
             </p>
             <p className="mt-1 text-sm">
-              Min. order: {qty(p.moq)} {p.unit}
+              Minimum order {qty(p.moq)} {p.unit} · Lead time {p.leadDays === null ? "to confirm" : `${p.leadDays} days`}
             </p>
             {p.priceTiers?.length ? (
               <div className="mt-3 flex flex-col gap-1">
@@ -184,12 +186,17 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </div>
             ) : null}
           </div>
-          <AddToCart product={p} />
-          <div className="flex flex-col gap-2">
-            <Link href={rfqHref} className={buttonVariants()}>
-              Request a Quote
-            </Link>
-          </div>
+          {ownListing ? (
+            <Notice>This listing belongs to your store. Buying or requesting a quote from your own store is unavailable.</Notice>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <AddToCart product={p} />
+              <Link href={rfqHref} className={buttonVariants({ variant: priced ? "outline" : "default", className: "min-h-11" })}>
+                Request a Quote
+              </Link>
+              <MessageSupplierButton supplierId={p.supplierId} supplierName={s.businessName} className="min-h-11" />
+            </div>
+          )}
           {s && (
             <div className="flex flex-col gap-1 border-t pt-3 text-sm">
               <Link href={`/suppliers/${s.id}`} className="font-semibold hover:underline">

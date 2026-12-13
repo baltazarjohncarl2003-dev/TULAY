@@ -226,11 +226,13 @@ export type MessageThreadData = { supplierId: string; supplierName: string; mess
 
 /** Supplier conversations for one RFQ. composer: "send" shows the form, "closed" a notice, "none" read-only. */
 export function MessageThread({
+  role,
   rfqId,
   threads,
   composer,
 }: {
   rfqId: string;
+  role: "buyer" | "supplier" | "admin";
   threads: MessageThreadData[];
   composer: "send" | "closed" | "none";
 }) {
@@ -240,7 +242,7 @@ export function MessageThread({
   const current = threads.find((t) => t.supplierId === threadId) ?? threads[0];
   const { errors, onSubmit, pending } = useServerForm(
     messageSchema,
-    (raw) => sendRfqMessage(rfqId, current?.supplierId ?? "", raw, (messageKey.current ??= crypto.randomUUID())),
+    (raw) => sendRfqMessage(rfqId, current?.supplierId ?? "", raw, (messageKey.current ??= crypto.randomUUID()), role),
     "Message sent",
     () => {
       messageKey.current = null;

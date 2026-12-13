@@ -47,9 +47,7 @@ export default function HowItWorksPage() {
         <Link href="/marketplace" className={buttonVariants()}>
           Explore products
         </Link>
-        <Link href="/register?role=supplier" className={buttonVariants({ variant: "outline" })}>
-          Become a supplier
-        </Link>
+
       </div>
     </main>
   );

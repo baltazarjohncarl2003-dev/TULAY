@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatIdOfLink, notificationSide } from "./notifications";
+import { chatIdOfLink, notificationSide, workspaceNotice } from "./notifications";
 
 describe("notificationSide", () => {
   it("follows the workspace in the link", () => {
@@ -32,5 +32,19 @@ describe("chatIdOfLink", () => {
     expect(chatIdOfLink("/supplier/messages?c=c1")).toBe("c1");
     expect(chatIdOfLink("/buyer/orders?c=c1")).toBeNull();
     expect(chatIdOfLink("/messages?supplier=s1")).toBeNull();
+  });
+});
+
+describe("workspaceNotice", () => {
+  it("canonicalizes resolved chats and withholds unresolved activity", () => {
+    expect(workspaceNotice("/buyer/messages?c=r:s", "supplier", { "r:s": "supplier" })).toBe("/supplier/messages?c=r%3As");
+    expect(workspaceNotice("/messages?c=id", "buyer", { id: "supplier" })).toBeNull();
+    expect(workspaceNotice("/messages?c=unknown", "supplier", {})).toBeNull();
+  });
+  it("rejects off-site and wrong-workspace links after normalization", () => {
+    for (const path of ["/buyer/cart", "/suppliers", "/supplier/../buyer/orders", "//elsewhere.test", "/admin"]) {
+      expect(workspaceNotice(path, "supplier", {})).toBeNull();
+    }
+    expect(workspaceNotice("/supplier/orders?id=2", "supplier", {})).toBe("/supplier/orders?id=2");
   });
 });

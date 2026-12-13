@@ -186,9 +186,9 @@ type SendResult = { ok: true; conversationId?: string } | { ok: false; error: st
 // RFQ chats carry an rfqId and direct chats never do, so that field picks the action.
 function deliver(chat: Chat, body: string, idempotencyKey: string): Promise<SendResult> {
   return chat.rfqId !== null
-    ? sendRfqMessage(chat.rfqId, chat.supplierId, { body }, idempotencyKey)
+    ? sendRfqMessage(chat.rfqId, chat.supplierId, { body }, idempotencyKey, chat.side)
     : sendDirectMessage(
-        { conversationId: chat.conversationId, supplierId: chat.conversationId ? null : chat.supplierId },
+        { conversationId: chat.conversationId, supplierId: chat.conversationId ? null : chat.supplierId, side: chat.side },
         { body },
         idempotencyKey,
       );
@@ -207,6 +207,7 @@ function Composer({
 }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const busy = useRef(false);
   // Reused on retry so the server does not store a message twice; cleared only after a successful send.
   const key = useRef<string | null>(null);
@@ -230,6 +231,7 @@ function Composer({
     } catch {
       toast.error(NETWORK_ERROR);
     }
+    setFailed(!res?.ok);
     if (res && !res.ok) toast.error(res.error);
     if (res?.ok) {
       setText("");
@@ -256,7 +258,8 @@ function Composer({
         rows={1}
         maxLength={2000}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        readOnly={sending}
+        onChange={(e) => { setText(e.target.value); setFailed(false); key.current = null; }}
         placeholder={draft ? "Send a message to start this chat." : "Write a message…"}
         className="max-h-40 min-h-9 min-w-0 flex-1 resize-none"
         onKeyDown={(e) => {
@@ -266,8 +269,8 @@ function Composer({
           if (!sending && text.trim()) formRef.current?.requestSubmit();
         }}
       />
-      <Button type="submit" size="icon-lg" aria-label="Send message" disabled={sending} className="rounded-full">
-        <SendIcon aria-hidden />
+      <Button type="submit" aria-label={failed ? "Retry message" : "Send message"} disabled={sending || !text.trim()} className="min-h-11">
+        <SendIcon aria-hidden />{sending ? "Sending…" : failed ? "Retry" : "Send"}
       </Button>
     </form>
   );
@@ -300,14 +303,15 @@ function useChatSelection(
   const thread = loaded?.chatId === openId ? loaded.thread : null;
   const open: Chat | null = !summary ? null : isDraft ? draft : { ...summary, ...(thread ?? emptyThread(data.loadedAt)) };
   const openKey = open?.id ?? null;
+  const openSide = summary?.side;
   const openUnread = open?.unread ?? false;
   const loading = !!open && !isDraft && !thread;
 
   // Loads the open chat's newest page, and again whenever the list refreshes (poll, realtime, after a send).
   useEffect(() => {
-    if (!openKey || isDraft) return;
+    if (!openKey || !openSide || isDraft) return;
     let stale = false;
-    fetchChatThread(openKey)
+    fetchChatThread(openKey, openSide)
       .then((fresh) => {
         if (stale || !fresh) return;
         setLoaded((cur) =>
@@ -322,16 +326,16 @@ function useChatSelection(
     return () => {
       stale = true;
     };
-  }, [openKey, isDraft, data.loadedAt]);
+  }, [openKey, openSide, isDraft, data.loadedAt]);
 
   const loadOlder = useCallback(async () => {
     const chatId = loaded?.chatId;
     const oldest = loaded?.thread.messages[0];
-    if (!chatId || !oldest || !loaded.thread.hasOlder || olderBusy.current) return;
+    if (!chatId || !openSide || !oldest || !loaded.thread.hasOlder || olderBusy.current) return;
     olderBusy.current = true;
     setOlderPending(true);
     try {
-      const older = await fetchOlderMessages(chatId, messageCursor(oldest));
+      const older = await fetchOlderMessages(chatId, messageCursor(oldest), openSide);
       if (older) {
         setLoaded((cur) =>
           cur?.chatId === chatId
@@ -348,7 +352,7 @@ function useChatSelection(
       olderBusy.current = false;
       setOlderPending(false);
     }
-  }, [loaded]);
+  }, [loaded, openSide]);
 
   // Opens a chat by id, or the supplier's direct chat (a draft when there is none). Own business never opens a draft.
   useEffect(() => {
@@ -1040,18 +1044,18 @@ export function ChatPage({
   const refresh = useCallback(async () => {
     try {
       const next = await fetchChatInbox(null, side);
-      if (next) setData((d) => refreshInbox(d, next));
+      if (next && next.viewerId === initial.viewerId && next.supplierId === initial.supplierId) setData((d) => refreshInbox(d, next));
     } catch {
       // Keep the list on screen; the next poll retries.
     }
-  }, [side]);
+  }, [side, initial.viewerId, initial.supplierId]);
 
   async function more() {
     const last = data.chats.at(-1);
     if (!last) return;
     try {
       const page = await fetchChatInbox(inboxCursor(last), side);
-      if (page) setData((d) => appendInbox(d, page));
+      if (page && page.viewerId === initial.viewerId && page.supplierId === initial.supplierId) setData((d) => appendInbox(d, page));
     } catch {
       // Keep the list on screen; the button stays so the reader can retry.
     }
@@ -1069,30 +1073,40 @@ export function ChatPage({
     return () => clearInterval(id);
   }, [refresh]);
 
-  // A new message in any chat the viewer can see triggers one refresh (bursts are coalesced).
+  // Only subscribe to the active thread. A periodic scoped refresh picks up new conversations.
+  const open = sel.open;
+  const conversation = open?.conversationId;
+  const request = open?.rfqId;
+  const partner = open?.supplierId;
+  const agreementIds = open?.agreements.map(a => a.id).slice(-20).join(",");
   useEffect(() => {
+    if (!conversation && !request) return;
     const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const nudge = () => {
       clearTimeout(timer);
       timer = setTimeout(() => void refresh(), 300);
     };
-    const channel = supabase
-      .channel("messenger")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, nudge)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "rfq_messages" }, nudge)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "deal_agreements" }, nudge)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "deal_agreement_confirmations" }, nudge)
-      .subscribe();
+    const channel = supabase.channel(`messenger:${initial.viewerId}:${side}:${conversation ?? request}:${partner}`);
+    if (conversation) {
+      const filter = "conversation_id=eq." + conversation;
+      channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter }, nudge)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "deal_agreements", filter }, nudge);
+      if (agreementIds) channel.on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "deal_agreement_confirmations", filter: "agreement_id=in.(" + agreementIds + ")",
+      }, nudge);
+    } else {
+      channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "rfq_messages", filter: "rfq_id=eq." + request },
+        event => { if (event.new.supplier_id === partner) nudge(); });
+    }
+    channel.subscribe();
     return () => {
       clearTimeout(timer);
       void supabase.removeChannel(channel);
     };
-  }, [refresh]);
-
-  const open = sel.open;
+  }, [refresh, initial.viewerId, side, conversation, request, partner, agreementIds]);
   return (
-    <div className="mx-auto flex h-[calc(100dvh-11rem)] min-h-[32rem] w-full max-w-6xl overflow-hidden rounded-xl border bg-card">
+    <div className="mx-auto flex h-[calc(100dvh-var(--header-h)-9rem)] min-h-80 lg:h-[calc(100dvh-var(--header-h)-6rem)] w-full max-w-6xl overflow-hidden rounded-xl border bg-card">
       <aside className={cn("min-h-0 w-full flex-col md:flex md:w-80 md:shrink-0 md:border-r", open ? "hidden" : "flex")}>
         <ChatListPane
           data={data}

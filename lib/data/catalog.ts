@@ -266,11 +266,10 @@ export async function searchProducts(s: CatalogSearch = {}): Promise<{ hits: Pro
   return { hits, total: Number(rows[0].total_count) };
 }
 
-/** A live listing with its tiers and supplier, or null if it is not public (owners and admins also see their own). */
+/** Only public products belong on buyer pages. Private previews use the owned catalog. */
 export const getProduct = cache(async (id: string): Promise<{ product: Product; supplier: Supplier } | null> => {
   if (!UUID.test(id)) return null;
-  // Not public: owners and admins may still see it through their own RLS.
-  return (await getLiveProduct(id)) ?? readProduct(await createClient(), id);
+  return getLiveProduct(id);
 });
 
 async function getLiveProduct(id: string): Promise<{ product: Product; supplier: Supplier } | null> {
@@ -359,7 +358,7 @@ export async function newestListings(supplierId: string, limit: number): Promise
 export async function listMyProducts(): Promise<{ supplierId: string | null; canList: boolean; products: Product[] }> {
   const [user, supabase] = await Promise.all([getSessionUser(), createClient()]);
   const s = user?.supplier;
-  if (!s) return { supplierId: null, canList: false, products: [] };
+  if (user?.status !== "active" || user.role === "admin" || s?.status !== "verified") return { supplierId: null, canList: false, products: [] };
   const { data, error: e2 } = await supabase
     .from("products")
     .select(`${PRODUCT_COLUMNS}, price_tiers(min_qty, unit_price_centavos), ${VARIANT_COLUMNS}`)

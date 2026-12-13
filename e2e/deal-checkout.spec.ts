@@ -79,7 +79,9 @@ test("an agreed offer is paid as downpayment, then balance", async ({ browser })
   await buyer.getByRole("button", { name: "Pay balance ₱3,250.00" }).click();
   await payOnFakeGateway(buyer, "₱3,250.00");
   await buyer.goto(orderUrl);
-  await expect(buyer.getByText("₱6,500.00 (fully paid)")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: "Paid in full", exact: true })).toBeVisible();
+  await expect(buyer.getByText("Paid online ₱6,500.00 · Order total ₱6,500.00", { exact: true })).toBeVisible();
+  await expect(buyer.getByRole("button", { name: /Pay balance/ })).toHaveCount(0);
 
   await supplier.reload();
   await expect(supplier.getByText(/Balance unpaid/)).toHaveCount(0);

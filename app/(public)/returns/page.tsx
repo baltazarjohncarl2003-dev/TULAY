@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { HelpLink as Link } from "@/components/help-link";
 import { Suspense } from "react";
 import { getNumberSettings } from "@/lib/data/settings";
 import { LegalPage } from "@/components/legal-page";

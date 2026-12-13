@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireRole } from "@/lib/auth";
 import { AvatarUpload } from "@/components/avatar-upload";
 import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,9 +14,10 @@ import { NinjaVanCard } from "./ninjavan-card";
 import { ProfileForm } from "./profile-form";
 import { ShippingRatesForm } from "./shipping-rates-form";
 
-export const metadata = { title: "Company Profile" };
+export const metadata = { title: "Store profile" };
 
 export default async function SupplierProfilePage() {
+  await requireRole("supplier");
   const app = await getMyApplication();
   const urls = await signedDocumentUrls(app?.documents.map((d) => d.storagePath) ?? []);
   const [shipping, ninjavan, vehicles] =
@@ -29,8 +31,8 @@ export default async function SupplierProfilePage() {
   return (
     <>
       <PageHeader
-        eyebrow={app?.status === "verified" ? "Supplier storefront" : "Supplier onboarding"}
-        title="Company Profile"
+        eyebrow={app?.status === "verified" ? "Business" : "Seller application"}
+        title="Store profile"
         description={app?.status === "verified" ? "Manage the business details buyers see on your storefront." : "Profiles are reviewed before suppliers can receive buyer RFQs."}
         actions={app ? <StatusPill status={app.status} /> : undefined}
       />
@@ -80,13 +82,13 @@ export default async function SupplierProfilePage() {
                 <nav aria-label="More shop settings" className="flex flex-wrap gap-2">
                   <Link href="/supplier/account" className={buttonVariants({ variant: "outline", size: "sm" })}>Edit account details</Link>
                   <Link href="/supplier/auto-matching" className={buttonVariants({ variant: "outline", size: "sm" })}>Edit buyer matching preferences</Link>
-                  <Link href={`/suppliers/${app.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>View storefront</Link>
+                  <Link href="/supplier/preview/store" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline", size: "sm" })}>Preview store</Link>
                 </nav>
               </>
             )}
             {(app.status === "suspended" || app.status === "restricted") && (
               <Notice tone="warn">
-                Your supplier account is {label(app.status)}: {app.history[0]?.reason}. Contact BUYSON support.
+                Your supplier account is {label(app.status)}: {app.history[0]?.reason}. <Link className="underline" href="/supplier/help/contact">Contact BUYSON support</Link>.
               </Notice>
             )}
             {app.status !== "verified" && <Card>
@@ -115,7 +117,7 @@ export default async function SupplierProfilePage() {
               </Card>
             )}
             {app.status === "verified" && ninjavan && (
-              <Card id="ninjavan" className="scroll-mt-20">
+              <Card id="ninjavan" className="scroll-mt-44">
                 <CardHeader>
                   <CardTitle>Courier pickup</CardTitle>
                 </CardHeader>
@@ -127,7 +129,7 @@ export default async function SupplierProfilePage() {
           </>
         )}
 
-        {app && (
+        {app && (canEdit || app.status === "verified") && (
           <Card>
             <CardHeader>
               <CardTitle>Company logo</CardTitle>
@@ -177,11 +179,11 @@ export default async function SupplierProfilePage() {
           </Card>
         )}
 
-        <Notice tone="warn">
+        {app?.status !== "verified" && <Notice tone="warn">
           Approval is an onboarding review only, not a quality guarantee. Upload your DTI/SEC registration, BIR
           certificate, business permit and a valid ID so we can verify you. Uploaded files are private to you and BUYSON
           verifiers and can&apos;t be deleted.
-        </Notice>
+        </Notice>}
       </div>
     </>
   );

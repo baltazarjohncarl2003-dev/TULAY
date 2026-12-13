@@ -1,3 +1,4 @@
+import { requireVerifiedSeller } from "@/lib/auth";
 import { EmptyState, Notice, PageHeader, StatusPill } from "@/components/common";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listPayouts, myPayableBalance, payoutDelayDays } from "@/lib/data/orders";
@@ -6,12 +7,13 @@ import { date, php } from "@/lib/format";
 export const metadata = { title: "Payouts" };
 
 export default async function SupplierPayoutsPage() {
+  await requireVerifiedSeller();
   const [payouts, balance, delay] = await Promise.all([listPayouts(), myPayableBalance(), payoutDelayDays()]);
 
   return (
     <>
       <PageHeader
-        eyebrow="Supplier"
+        eyebrow="Seller workspace"
         title="Payouts"
         description="What BUYSON owes your business and the payouts released to you."
       />

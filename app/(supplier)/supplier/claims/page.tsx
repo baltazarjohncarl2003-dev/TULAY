@@ -1,3 +1,4 @@
+import { requireVerifiedSeller } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState, PageHeader, StatusPill } from "@/components/common";
@@ -20,6 +21,7 @@ function percentText(bps: number): string {
 }
 
 export default async function SupplierClaimsPage() {
+  await requireVerifiedSeller();
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const supabase = await createClient();
@@ -35,7 +37,7 @@ export default async function SupplierClaimsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Supplier"
+        eyebrow="Seller workspace"
         title="Claims"
         description="Claims on your orders. Answer each open claim within the response time shown."
       />

@@ -15,7 +15,8 @@ const STATUSES = ["under_review", "needs_information", "matching", "invited", "q
 const TABS = [{ value: "", label: "All" }, ...STATUSES.map((value) => ({ value, label: value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) }))];
 
 export default async function AdminRfqsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [user, sp, suppliers] = await Promise.all([requireRole("admin"), searchParams, listSuppliers()]);
+  const user = await requireRole("admin");
+  const [sp, suppliers] = await Promise.all([searchParams, listSuppliers()]);
   const params = parseListParams(sp, STATUSES);
   // The database filters (no drafts, status, ref/product) and puts the review queue first.
   const { deals, paged } = await loadDealPage("admin_rfqs", params);

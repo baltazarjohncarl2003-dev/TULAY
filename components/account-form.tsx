@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AvatarUpload } from "@/components/avatar-upload";
 import { StatusPill } from "@/components/common";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, useServerForm } from "@/components/form";
@@ -42,24 +42,21 @@ export function AccountForm({
   const completion = profileCompletion(profile);
   const personal = section !== "business";
   const business = section !== "personal";
-  const copy = {
-    all: { title: "Personal and business details", submit: "Save profile" },
-    personal: { title: "Personal details", submit: "Save details" },
-    business: { title: "Business profile", submit: "Save business profile" },
-  }[section];
+  const title = { all: "Account details", personal: "Personal details", business: "Business profile" }[section];
   // Business view and selling accounts speak as the company (owner's V2 list, item 16).
   const heading = section === "business" || role === "supplier" ? profile.businessName || profile.name : profile.name;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
       <Card>
         <CardContent className="flex flex-col items-center gap-3 text-center">
           <AvatarUpload ownerId={profile.id} name={heading} url={profile.avatarUrl} />
+          {role !== "admin" && <p className="text-meta text-muted-foreground">Changing your photo also updates your store logo if you have a store.</p>}
           <h2 className="text-lg font-semibold">{heading}</h2>
           <p className="text-sm break-all text-muted-foreground">{profile.email}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground capitalize">
-              {role}
+              {role === "supplier" ? "Seller" : role}
             </span>
             <StatusPill status={profile.status} />
           </div>
@@ -101,24 +98,20 @@ export function AccountForm({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{copy.title}</CardTitle>
+          <h1 className="text-title">{title}</h1>
           <CardDescription>
-            {section === "business" ? (
-              "Suppliers you order from or select in an RFQ see your business name and location so they can quote and fulfil the order."
-            ) : (
+            {role === "admin" ? "Changes apply to your administrator account." : (
               <>
-                Suppliers you order from or select in an RFQ see your name, business name, email and mobile number so they
-                can fulfil the order. Nobody else sees them. See our{" "}
-                <Link href="/privacy" className="text-primary underline">
-                  privacy notice
-                </Link>
-                .
+                These details are shared across your account. {role === "supplier"
+                  ? "Edit your store profile separately to change what customers see."
+                  : "Suppliers you select may see contact details to fulfill your order."}{" "}
+                <Link href={role === "supplier" ? "/supplier/help/privacy" : "/privacy"} className="text-primary underline">Privacy notice</Link>
               </>
             )}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+          <form data-track-defaults onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
             {personal && (
               <Field label="Full name" name="name" errors={errors}>
                 <Input id="name" name="name" autoComplete="name" defaultValue={profile.name} required />
@@ -165,7 +158,8 @@ export function AccountForm({
               </Field>
             )}
             <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
-              <Button type="submit" disabled={pending}>{copy.submit}</Button>
+              <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button>
+              <Button type="reset" variant="outline" className="ml-2" disabled={pending}>Cancel</Button>
             </div>
           </form>
         </CardContent>

@@ -5,7 +5,7 @@ const PRODUCT = "11111111-1111-4111-8111-111111111111";
 const VARIANT = "22222222-2222-4222-8222-222222222222";
 
 /** Results of successive line lookups; empty = not in the cart. */
-let reads: ({ id: string } | null)[] = [];
+let reads: ({ id: string } | { supplier_id: string } | null)[] = [];
 let insertError: { code: string; message: string } | null = null;
 const inserts: unknown[] = [];
 const updates: { values: unknown; id: unknown }[] = [];
@@ -31,6 +31,8 @@ function cartTable() {
   return b;
 }
 
+const { session } = vi.hoisted(() => ({ session: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ getSessionUser: session }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
@@ -42,11 +44,34 @@ const { addToCart } = await import("./orders");
 
 describe("addToCart", () => {
   beforeEach(() => {
+    session.mockResolvedValue({ id: "buyer-1", role: "buyer", status: "active", supplier: null });
     reads = [];
     insertError = null;
     inserts.length = 0;
     updates.length = 0;
     filters.length = 0;
+  });
+
+  it("rejects a seller's own product before writing and permits another store's listing", async () => {
+    session.mockResolvedValue({ id: "buyer-1", role: "supplier", status: "active", supplier: { id: "store" } });
+    reads = [{ supplier_id: "store" }];
+    expect((await addToCart({ productId: PRODUCT, quantity: 3 })).ok).toBe(false);
+    expect(filters).toContainEqual(["eq", "status", "approved"]);
+    expect(filters).toContainEqual(["eq", "id", PRODUCT]);
+    expect(inserts).toEqual([]);
+    expect(updates).toEqual([]);
+    reads = [{ supplier_id: "other" }];
+    expect(await addToCart({ productId: PRODUCT, quantity: 3 })).toEqual({ ok: true, existed: false });
+    expect(inserts).toHaveLength(1);
+  });
+
+  it("rejects inactive or changed identities before writing", async () => {
+    for (const viewer of [null, { id: "buyer-2", status: "active" }, { id: "buyer-1", status: "suspended" }]) {
+      session.mockResolvedValue(viewer);
+      expect((await addToCart({ productId: PRODUCT, quantity: 3 })).ok).toBe(false);
+    }
+    expect(inserts).toEqual([]);
+    expect(updates).toEqual([]);
   });
 
   it("inserts a new line without user_id (the database sets it)", async () => {

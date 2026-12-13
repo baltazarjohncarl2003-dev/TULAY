@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getMySaved, setSaved } from "@/lib/actions/catalog";
-import { SAVED_PRODUCTS_KEY, SAVED_SUPPLIERS_KEY, useIdList } from "@/lib/saved";
+import { CompareOwner, SAVED_PRODUCTS_KEY, SAVED_SUPPLIERS_KEY, useIdList } from "@/lib/saved";
 
 type Kind = "product" | "supplier";
 type Saved = { products: string[]; suppliers: string[] };
@@ -24,7 +24,7 @@ const listKey = (kind: Kind): keyof Saved => (kind === "product" ? "products" : 
  * Pass `initial` when the page already loaded it (null = visitor); leave it out on static pages and the
  * provider asks the server after mount, so the page itself never waits on the session.
  */
-export function SavedItemsProvider({ initial, children }: { initial?: Saved | null; children: React.ReactNode }) {
+export function SavedItemsProvider({ initial, children, ownerId }: { ownerId?: string; initial?: Saved | null; children: React.ReactNode }) {
   // Both hooks run on every render, visitors or not, so the hook order never changes.
   const visitorProducts = useIdList(SAVED_PRODUCTS_KEY);
   const visitorSuppliers = useIdList(SAVED_SUPPLIERS_KEY);
@@ -109,7 +109,7 @@ export function SavedItemsProvider({ initial, children }: { initial?: Saved | nu
   };
 
   return (
-    <SavedItemsContext.Provider value={{ signedIn, ids, isSaved, toggle }}>{children}</SavedItemsContext.Provider>
+    <CompareOwner value={ownerId ?? null}><SavedItemsContext.Provider value={{ signedIn, ids, isSaved, toggle }}>{children}</SavedItemsContext.Provider></CompareOwner>
   );
 }
 

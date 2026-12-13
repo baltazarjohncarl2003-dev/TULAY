@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { HelpLink as Link, HelpContent } from "@/components/help-link";
 import { Suspense } from "react";
 import { PageHeader, Row } from "@/components/common";
 import { isSet, SITE } from "@/lib/site";
@@ -8,7 +8,7 @@ export const metadata = { title: "Contact Us" };
 
 export default function ContactPage() {
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-6 lg:grid-cols-[1fr_20rem]">
+    <HelpContent className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-6 lg:grid-cols-[1fr_20rem]">
       <div className="flex flex-col gap-4">
         <PageHeader
           eyebrow="We're here to help"
@@ -43,6 +43,6 @@ export default function ContactPage() {
           </p>
         </section>
       </aside>
-    </main>
+    </HelpContent>
   );
 }

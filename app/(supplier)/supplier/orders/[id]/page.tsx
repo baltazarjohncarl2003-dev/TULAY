@@ -1,17 +1,20 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { paymentSummary, splitBalanceDue } from "@/lib/order-display";
+import { requireVerifiedSeller } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { RequestBalanceButton } from "@/components/balance-actions";
 import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { manualRefundsByOrder } from "@/lib/data/claims";
-import { getOrder, payoutDelayDays, signedOrderFileUrls } from "@/lib/data/orders";
+import { getOrder, rfqForSelection, payoutDelayDays, signedOrderFileUrls } from "@/lib/data/orders";
 import { orderPayableNets, payoutEligibleAt, payoutsForOrder, youReceive } from "@/lib/data/payouts";
-import { mySupplierId } from "@/lib/data/supplier";
 import { date, label, php, qty } from "@/lib/format";
 import { getCourier } from "@/lib/shipping";
 import { FulfilmentActions, HandoverCard } from "./fulfilment-actions";
 import { ProofUpload } from "./proof-upload";
 
-export const metadata = { title: "Order Details" };
+export const metadata = { title: "Sales order" };
 
 // The courier that can book from BUYSON. The fake one throws in production; the page must still render there.
 function bookableCourier() {
@@ -23,29 +26,32 @@ function bookableCourier() {
 }
 
 export default async function SupplierOrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: supplierId } = await requireVerifiedSeller();
   const { id } = await params;
   const order = await getOrder(id);
   // One account buys and sells: its own purchases must not open in the supplier view.
-  const supplierId = await mySupplierId();
   if (!order || !supplierId || order.supplierId !== supplierId) notFound();
 
   // Buyer contact stays on the server; the client component gets the order without it.
   const { buyer, ...orderForClient } = order;
   const refunded = order.refunds.filter((r) => r.status === "succeeded").reduce((sum, r) => sum + r.amountCentavos, 0);
-  const [manual, nets, payouts, delay, urls] = await Promise.all([
+  const db = await createClient();
+  const [manual, nets, payouts, delay, urls, rfq, chat] = await Promise.all([
     manualRefundsByOrder(),
     orderPayableNets(supplierId),
     payoutsForOrder(order.id),
     payoutDelayDays(),
     signedOrderFileUrls([...order.artwork.map((a) => a.storagePath), ...order.proofs.map((p) => p.storagePath)]),
+    order.selectionId ? rfqForSelection(order.selectionId) : null,
+    db.from("direct_conversations").select("id").eq("buyer_id", order.buyerId).eq("supplier_id", supplierId).maybeSingle(),
   ]);
+  const chatId = rfq ? rfq.id + ":" + supplierId : chat.data?.id;
   const manualRefunded = manual[order.id] ?? 0;
   const receive = youReceive(order, manualRefunded, nets[order.id]);
   const eligibleAt = payoutEligibleAt(order, delay);
-  const cod = order.paymentOption === "cod";
   const balance = order.totalCentavos - order.paidOnlineCentavos;
-  const balanceUnpaid =
-    order.paymentOption === "split" && balance > 0 && order.status !== "pending_payment" && order.status !== "cancelled";
+  const balanceUnpaid = splitBalanceDue(order);
+  const readyForHandover = order.status === "in_production" || (order.status === "paid" && !order.custom);
   const latestProof = order.proofs.at(-1);
   const canSendProof =
     (order.status === "paid" || order.status === "confirmed") && !order.proofApprovedAt && latestProof?.status !== "sent";
@@ -58,11 +64,16 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader
-        eyebrow="Order"
+        eyebrow="Sales order"
         title={order.ref}
-        description={`${cod ? "Confirmed (COD)" : "Paid"} ${date(order.paidAt)}`}
+        description={paymentSummary(order)}
         actions={<StatusPill status={order.status} />}
       />
+
+      <nav aria-label="Sales order actions" className="mb-4 flex flex-wrap gap-x-5 text-sm font-medium text-primary [&_a]:py-3 [&_a]:underline">
+        <Link href="/supplier/orders">Sales orders</Link>
+        {chatId && <Link href={`/supplier/messages?c=${chatId}`}>Message buyer</Link>}
+      </nav>
 
       {balanceUnpaid && (
         <div className="mb-6 flex flex-col gap-3">
@@ -73,7 +84,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
         </div>
       )}
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-2">
+      <div className="mb-6 grid items-start gap-4 lg:grid-cols-2">
         <section className="rounded-lg border bg-card p-4">
           <h2 className="mb-2 font-semibold">Buyer</h2>
           {buyer ? (
@@ -91,6 +102,9 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
         <section className="rounded-lg border bg-card p-4">
           <h2 className="mb-2 font-semibold">Totals</h2>
           <Row k="Order total" v={php(order.totalCentavos)} />
+          <Row k="Paid online" v={php(order.paidOnlineCentavos)} />
+          {order.paidAt && <Row k="First payment" v={date(order.paidAt)} />}
+          {balanceUnpaid && <Row k="Remaining balance" v={php(balance)} />}
           <Row
             k="BUYSON commission"
             v={order.commissionCentavos === 0 ? "0% during testing" : php(order.commissionCentavos)}
@@ -138,7 +152,9 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
           </div>
         )}
         <div className="mt-4">
-          <FulfilmentActions order={orderForClient} bookWith={order.fulfilmentMode === "courier" ? bookableCourier() : null} />
+          {!(readyForHandover && (balanceUnpaid || order.courierBookingClaimedAt)) && (
+            <FulfilmentActions order={orderForClient} bookWith={order.fulfilmentMode === "courier" ? bookableCourier() : null} />
+          )}
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { HelpLink as Link } from "@/components/help-link";
 import { useSearchParams } from "next/navigation";
 import { useRef } from "react";
 import { submitContact } from "@/lib/actions/contact";

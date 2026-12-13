@@ -1,5 +1,6 @@
 "use server";
 
+import { syncLogoFromAvatar } from "@/lib/actions/supplier";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { type ActionResult, parseInput } from "@/lib/action-result";
@@ -21,6 +22,10 @@ export async function finishSignIn(next: unknown): Promise<ActionResult> {
   if (!data.user) return { ok: false, error: "Wrong email or password." };
   const to = await landingAfterSignIn(supabase, data.user.id, next);
   if (!to) return { ok: false, error: SUSPENDED };
+  // Migrate legacy store logos at sign-in. Visiting or switching workspaces must be read-only.
+  if (to === "/supplier" || to.startsWith("/supplier/")) {
+    await syncLogoFromAvatar().catch(() => console.warn("Legacy store logo could not be copied."));
+  }
   (await cookies()).set(FLASH_COOKIE, "signed_in", FLASH_OPTIONS);
   redirect(to);
 }

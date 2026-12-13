@@ -196,10 +196,10 @@ function SupplierList({
               : "Companies appear here only after administrative approval. You can still prepare a sourcing request."}
           </p>
           <Link
-            href="/register?role=buyer"
+            href="/buyer/rfqs/new"
             className={buttonVariants({ size: "sm" })}
           >
-            Start sourcing
+            Request quotations
           </Link>
         </EmptyState>
       )}
