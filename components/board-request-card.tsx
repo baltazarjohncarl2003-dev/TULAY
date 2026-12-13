@@ -5,9 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { BOARD_PAGE_SIZE, type BoardRequest } from "@/lib/data/board";
-import { date, qty } from "@/lib/format";
+import { date, qty, unitWord } from "@/lib/format";
 
-/** One open buyer request on the board (public page and the selling hub), with its quote action. */
+/** One open buyer request on the board (public page and the seller workspace), with its quote action. */
 export function BoardRequestCard({ request: r, isSupplier }: { request: BoardRequest; isSupplier: boolean }) {
   return (
     <Card className="h-full">
@@ -18,7 +18,7 @@ export function BoardRequestCard({ request: r, isSupplier }: { request: BoardReq
       <div className="flex flex-col gap-0.5 text-sm">
         {r.quantity !== null && (
           <span>
-            {qty(r.quantity)} {r.unit}
+            {qty(r.quantity)} {unitWord(r.quantity, r.unit)}
           </span>
         )}
         <span>{r.province}</span>

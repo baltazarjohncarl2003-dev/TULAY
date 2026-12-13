@@ -24,7 +24,7 @@ async function ContinueCard({ searchParams }: Search) {
   return (
     <Card>
       <CardHeader className="gap-2">
-        <h1 className="text-title tracking-tight">{reset ? "Reset your password." : "Confirm your email."}</h1>
+        <h1 className="text-title tracking-tight">{reset ? "Reset Your Password" : "Confirm Your Email"}</h1>
         <CardDescription>
           {reset ? "Continue to choose a new password." : "One click and your BUYSON account is ready."}
         </CardDescription>
@@ -34,7 +34,7 @@ async function ContinueCard({ searchParams }: Search) {
           <input type="hidden" name="token_hash" value={tokenHash} />
           <input type="hidden" name="type" value={type} />
           <Button type="submit" className="w-full">
-            {reset ? "Continue" : "Confirm my email"}
+            {reset ? "Continue" : "Confirm My Email"}
           </Button>
         </form>
       </CardContent>

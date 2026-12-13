@@ -53,10 +53,10 @@ async function Returns() {
 
       <h2>How to ask for a return or refund</h2>
       <ol>
-        <li>Open the order in your account and choose Report a problem.</li>
+        <li>Open the purchase in your account and choose Report a Problem.</li>
         <li>Add at least one photo or video and describe the issue.</li>
         <li>If approved, you receive a Return Authorization number and the return address. Do not ship before that.</li>
-        <li>If the supplier declines and you disagree, open a dispute and BUYSON will decide.</li>
+        <li>If the supplier rejects your problem report and you disagree, choose Ask BUYSON to Review and BUYSON will decide.</li>
       </ol>
 
       <h2>Refunds</h2>

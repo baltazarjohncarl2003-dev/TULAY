@@ -3,18 +3,18 @@ import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
 import { canAdmin, requireRole } from "@/lib/auth";
 import { SUPPLIER_TABS, listSupplierApplications } from "@/lib/data/admin";
 import { parseListParams } from "@/lib/data/admin-money";
-import { date, label, qty } from "@/lib/format";
+import { date, qty, sentence } from "@/lib/format";
 import { SUPPLIER_DOCUMENT_KINDS } from "@/lib/validation/forms";
 import { NeedsRole, Pager } from "../orders/list-controls";
 import { StatusTabs } from "./status-tabs";
 import { SupplierReviewButtons } from "./supplier-review-buttons";
 
-export const metadata = { title: "Supplier Review" };
+export const metadata = { title: "Supplier Reviews" };
 
 const TABS = [
-  { value: "", label: "Review queue" },
+  { value: "", label: "Review Queue" },
   { value: "pending", label: "Pending" },
-  { value: "under_review", label: "Under review" },
+  { value: "under_review", label: "Under Review" },
   { value: "verified", label: "Verified" },
   { value: "rejected", label: "Rejected" },
   { value: "suspended", label: "Suspended" },
@@ -32,8 +32,8 @@ export default async function AdminSuppliersPage({ searchParams }: { searchParam
     <>
       <PageHeader
         eyebrow="Trust operations"
-        title="Supplier Review"
-        description="Approve only companies that meet your documented onboarding requirements."
+        title="Supplier Reviews"
+        description="Verify only companies that meet your documented onboarding requirements."
       />
 
       {!canReview && <NeedsRole role="verifier" />}
@@ -47,7 +47,7 @@ export default async function AdminSuppliersPage({ searchParams }: { searchParam
       </div>
 
       {suppliers.length === 0 ? (
-        <EmptyState title={params.q || params.status ? "No suppliers match." : !canReview ? "Nothing to show." : "The review queue is empty."} />
+        <EmptyState title={params.q || params.status ? "No suppliers match these filters." : !canReview ? "Nothing to show." : "The review queue is empty."} />
       ) : (
         <div className="flex flex-col gap-4">
           {suppliers.map((s) => (
@@ -64,18 +64,18 @@ export default async function AdminSuppliersPage({ searchParams }: { searchParam
               <CardContent className="flex flex-col gap-2 text-sm">
                 <p>{s.description}</p>
                 <p className="text-muted-foreground">
-                  Category: {s.categoryName} · MOQ {qty(s.moq)} · Lead {s.leadDays} days
+                  Category: {s.categoryName} · Minimum order (MOQ) {qty(s.moq)} · Lead {s.leadDays} days
                 </p>
                 <p className="text-muted-foreground">
                   Applicant: {s.ownerName || s.ownerEmail} ({s.ownerEmail}) · Submitted {date(s.submittedAt)}
                 </p>
                 {s.history.length > 0 && (
                   <div className="flex flex-col gap-1">
-                    <h3 className="font-medium">Earlier decisions</h3>
+                    <h3 className="font-medium">Earlier Decisions</h3>
                     <ul className="flex flex-col gap-1 text-muted-foreground">
                       {s.history.map((h) => (
                         <li key={h.createdAt + h.toStatus}>
-                          {date(h.createdAt)} · {label(h.toStatus)}: {h.reason}
+                          {date(h.createdAt)} · {sentence(h.toStatus)}: {h.reason}
                         </li>
                       ))}
                     </ul>
@@ -104,7 +104,7 @@ export default async function AdminSuppliersPage({ searchParams }: { searchParam
                 </div>
               </CardContent>
               <CardFooter className="flex-wrap gap-2">
-                {canReview && <SupplierReviewButtons supplierId={s.id} status={s.status} hasDocuments={s.documents.length > 0} />}
+                {canReview && <SupplierReviewButtons supplierId={s.id} name={s.businessName} status={s.status} hasDocuments={s.documents.length > 0} />}
               </CardFooter>
             </Card>
           ))}

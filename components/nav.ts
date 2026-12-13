@@ -109,19 +109,19 @@ export const SELLER_NAV: NavGroup[] = [
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/products", label: "Review Products", roles: ["verifier"] },
-  { href: "/admin/promotions", label: "Campaigns" },
   { href: "/admin/rfqs", label: "RFQ Queue", roles: ["support"] },
   { href: "/admin/suppliers", label: "Supplier Reviews", roles: ["verifier"] },
-  { href: "/admin/transactions", label: "Transactions", roles: ["finance", "support"] },
+  { href: "/admin/transactions", label: "Transactions", roles: ["support"] }, // selections are support-only (RLS)
   { href: "/admin/orders", label: "Orders", roles: ["finance", "support"] },
-  { href: "/admin/claims", label: "Claims", roles: ["support"] },
+  { href: "/admin/claims", label: "Claims", roles: ["support", "finance"] },
   { href: "/admin/reviews", label: "Reviews", roles: ["support"] },
-  { href: "/admin/shipments", label: "Shipments", roles: ["support"] },
+  { href: "/admin/shipments", label: "Shipments", roles: ["support", "finance"] },
   { href: "/admin/payments", label: "Payments", roles: ["finance", "support"] },
   { href: "/admin/payouts", label: "Payouts", roles: ["finance"] },
   { href: "/admin/ledger", label: "Ledger", roles: ["finance"] },
   { href: "/admin/users", label: "Users", roles: ["support"] },
-  { href: "/admin/settings", label: "Settings", roles: ["super_admin"] },
+  // Finance schedules commission and verifiers edit synonyms and banned terms on this page; it shows each only theirs.
+  { href: "/admin/settings", label: "Settings", roles: ["finance", "verifier"] },
   { href: "/admin/audit", label: "Audit Log", roles: ["super_admin"] },
   { href: "/admin/account", label: "My Account" },
 ];

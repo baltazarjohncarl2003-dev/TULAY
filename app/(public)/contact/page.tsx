@@ -13,19 +13,22 @@ export default function ContactPage() {
         <PageHeader
           eyebrow="We're here to help"
           title="Contact Us"
-          description="Questions about an order, becoming a supplier, or your personal data. We reply by email within 2 business days."
+          description="Questions about an order, becoming a supplier, or your personal data. We reply by email."
         />
         <Suspense fallback={null}>
           <ContactForm />
         </Suspense>
       </div>
       <aside className="flex flex-col gap-4 text-sm">
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="mb-2 font-semibold">Customer support</h2>
-          {isSet(SITE.supportEmail) && <Row k="Email" v={SITE.supportEmail} />}
-          {isSet(SITE.phone) && <Row k="Phone" v={SITE.phone} />}
-          {isSet(SITE.address) && <Row k="Address" v={SITE.address} />}
-        </section>
+        {/* Hidden until the owner fills in at least one real contact detail (support email is an open item). */}
+        {(isSet(SITE.supportEmail) || isSet(SITE.phone) || isSet(SITE.address)) && (
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-2 font-semibold">Customer Support</h2>
+            {isSet(SITE.supportEmail) && <Row k="Email" v={SITE.supportEmail} />}
+            {isSet(SITE.phone) && <Row k="Phone" v={SITE.phone} />}
+            {isSet(SITE.address) && <Row k="Address" v={SITE.address} />}
+          </section>
+        )}
         <section className="rounded-xl border bg-card p-5">
           <h2 className="mb-2 font-semibold">Data Protection Officer</h2>
           <p className="text-muted-foreground">

@@ -3,7 +3,7 @@ import { Notice } from "@/components/common";
 import { NativeSelect } from "@/components/form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { label } from "@/lib/format";
+import { sentence } from "@/lib/format";
 import type { ListParams, Paged } from "@/lib/data/admin-money";
 
 /** Search box and status filter as a plain GET form (works without JavaScript); resets to page 1. */
@@ -12,12 +12,20 @@ export function ListFilters({
   statuses,
   placeholder,
   extra,
+  filterLabel = "Filter by status",
+  allLabel = "All statuses",
+  optionLabel = sentence,
 }: {
   params: ListParams;
   statuses: readonly string[];
   placeholder: string;
   /** Other query params to keep when filtering. */
   extra?: Record<string, string>;
+  /** Name of the select, for lists filtered by something other than status (ledger accounts). */
+  filterLabel?: string;
+  allLabel?: string;
+  /** Display text for each value; sentence case by default. */
+  optionLabel?: (value: string) => string;
 }) {
   return (
     <form method="get" role="search" className="mb-4 flex flex-col gap-2 sm:flex-row">
@@ -25,11 +33,11 @@ export function ListFilters({
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       <Input name="q" defaultValue={params.q} placeholder={placeholder} aria-label={placeholder} maxLength={80} className="sm:max-w-sm" />
-      <NativeSelect name="status" defaultValue={params.status} aria-label="Filter by status" className="sm:w-48">
-        <option value="">All statuses</option>
+      <NativeSelect name="status" defaultValue={params.status} aria-label={filterLabel} className="sm:w-48">
+        <option value="">{allLabel}</option>
         {statuses.map((s) => (
           <option key={s} value={s}>
-            {label(s)}
+            {optionLabel(s)}
           </option>
         ))}
       </NativeSelect>

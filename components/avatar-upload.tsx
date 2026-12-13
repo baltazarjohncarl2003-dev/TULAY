@@ -88,7 +88,7 @@ export function AvatarUpload({
       )}
       <label
         htmlFor={inputId}
-        className="absolute -right-1 -bottom-1 grid size-8 cursor-pointer place-items-center rounded-full border bg-background shadow-sm hover:bg-muted has-[:disabled]:opacity-50"
+        className="absolute -right-1 -bottom-1 grid size-8 cursor-pointer place-items-center rounded-full border bg-background shadow-sm hover:bg-muted has-[:disabled]:opacity-50 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
       >
         <CameraIcon aria-hidden="true" className="size-4" />
         <span className="sr-only">{pending ? `Uploading ${k.noun}` : `Change ${k.noun}`}</span>

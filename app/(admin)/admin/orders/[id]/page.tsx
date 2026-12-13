@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader, Row, StatusPill } from "@/components/common";
+import { OrderPills } from "@/components/order-status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { canAdmin, requireRole } from "@/lib/auth";
 import { claimsForOrder } from "@/lib/data/claims";
 import { getOrder, signedOrderFileUrls } from "@/lib/data/orders";
-import { dateTime, label, php, qty } from "@/lib/format";
+import { claimStatusLabel } from "@/lib/claim-display";
+import { dateTime, php, qty, sentence, unitWord } from "@/lib/format";
+import { ORDER_STATUS_LABEL } from "@/lib/order-display";
+import { PAYMENT_METHOD_LABEL } from "@/lib/payment-display";
 import { carrierLabel } from "@/lib/shipping/couriers";
 import { NeedsRole } from "../list-controls";
+import { RefundForm } from "../refund-form";
 import { CourierSupportForms } from "./courier-support-forms";
 import { RecordReturn } from "./record-return";
 
@@ -19,7 +24,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   if (!canAdmin(user, "finance", "support")) {
     return (
       <>
-        <PageHeader eyebrow="Finance" title="Order" />
+        <PageHeader eyebrow="Orders and payments" title="Order" />
         <NeedsRole role="finance or support" />
       </>
     );
@@ -32,6 +37,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
     claimsForOrder(order.id),
   ]);
   const refunded = order.refunds.filter((r) => r.status !== "failed").reduce((sum, r) => sum + r.amountCentavos, 0);
+  const refundable = Math.max(0, order.paidOnlineCentavos - refunded);
   const addressLine = order.shipTo
     ? [order.shipTo.recipient, order.shipTo.phone, order.shipTo.line1, order.shipTo.line2, order.shipTo.barangay, order.shipTo.city, order.shipTo.province, order.shipTo.postalCode]
         .filter(Boolean)
@@ -46,7 +52,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         description={`${order.supplierName} · placed ${dateTime(order.createdAt)}`}
         actions={
           <>
-            <StatusPill status={order.status} />
+            <OrderPills order={order} />
             <Link href="/admin/orders" className="text-sm text-primary hover:underline">
               Back to orders
             </Link>
@@ -82,11 +88,17 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         </section>
 
         <section className="rounded-lg border bg-card p-4">
-          <h2 className="mb-2 font-semibold">Payment and refunds</h2>
+          <h2 className="mb-2 font-semibold">Payment and Refunds</h2>
           <Row k="Option" v={order.paymentOption === "cod" ? "Cash on delivery" : "Online"} />
-          <Row k="Method" v={order.payment ? label(order.payment.method) : null} />
+          <Row k="Method" v={order.payment ? (PAYMENT_METHOD_LABEL[order.payment.method] ?? sentence(order.payment.method)) : null} />
           <Row k="Payment status" v={order.payment ? <StatusPill status={order.payment.status} /> : "Not paid"} />
-          <Row k="Gateway ref" v={order.payment?.providerRef ?? null} />
+          <Row k="Provider ref" v={order.payment?.providerRef ?? null} />
+          {/* Same rule as the orders list; adminRefund and the database cap the amount again. */}
+          {canAdmin(user, "finance") && order.paidAt !== null && refundable > 0 && (
+            <div className="mt-2">
+              <RefundForm orderId={order.id} orderRef={order.ref} refundableCentavos={refundable} idempotencyKey={crypto.randomUUID()} />
+            </div>
+          )}
           {order.refunds.length > 0 && (
             <ul className="mt-2 flex flex-col divide-y text-sm">
               {order.refunds.map((r) => (
@@ -103,7 +115,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
               {claims.map((c) => (
                 <Link key={c.id} href={`/admin/claims/${c.id}`} className="text-primary hover:underline">
-                  Claim {c.ref} ({label(c.status)})
+                  Claim {c.ref} ({claimStatusLabel(c.status)})
                 </Link>
               ))}
             </div>
@@ -112,12 +124,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
         <section className="rounded-lg border bg-card p-4">
           <h2 className="mb-2 font-semibold">Delivery</h2>
-          <Row k="Mode" v={label(order.fulfilmentMode)} />
+          <Row k="Mode" v={sentence(order.fulfilmentMode)} />
           <Row k="Deliver to" v={addressLine} />
           <Row k="Delivery top-up due" v={php(order.shippingDueCentavos)} />
           <Row
             k="Courier booking"
-            v={order.courierBookingClaimedAt ? `In progress or unknown since ${dateTime(order.courierBookingClaimedAt)}` : "No claim"}
+            v={order.courierBookingClaimedAt ? `Started ${dateTime(order.courierBookingClaimedAt)}, result not confirmed yet` : "None in progress"}
           />
           {order.shipment ? (
             <>
@@ -138,7 +150,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   }
                 />
               )}
-              <h3 className="mt-3 text-sm font-medium">Tracking events</h3>
+              <h3 className="mt-3 text-sm font-medium">Tracking Events</h3>
               {order.shipment.events.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No tracking events yet.</p>
               ) : (
@@ -146,7 +158,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   {order.shipment.events.map((e) => (
                     <li key={`${e.occurredAt}-${e.status}`} className="flex flex-col gap-0.5 border-l-2 pl-3">
                       <span className="font-medium">
-                        {label(e.status)} · <span className="text-muted-foreground">{dateTime(e.occurredAt)}</span>
+                        {sentence(e.status)} · <span className="text-muted-foreground">{dateTime(e.occurredAt)}</span>
                       </span>
                       {e.note && <span className="text-muted-foreground">{e.note}</span>}
                     </li>
@@ -189,7 +201,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   {i.variantName && <span className="text-muted-foreground"> · {i.variantName}</span>}
                 </TableCell>
                 <TableCell>
-                  {qty(i.quantity)} {i.unit}
+                  {qty(i.quantity)} {unitWord(i.quantity, i.unit)}
                 </TableCell>
                 <TableCell>{php(i.unitPriceCentavos)}</TableCell>
                 <TableCell>{php(i.lineTotalCentavos)}</TableCell>
@@ -254,7 +266,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
       )}
 
       <section className="rounded-lg border bg-card p-4">
-        <h2 className="mb-2 font-semibold">Status history</h2>
+        <h2 className="mb-2 font-semibold">Status History</h2>
         {order.history.length === 0 ? (
           <p className="text-sm text-muted-foreground">No history yet.</p>
         ) : (
@@ -262,7 +274,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             {order.history.map((h) => (
               <li key={`${h.createdAt}-${h.toStatus}`} className="flex flex-col gap-0.5 border-l-2 pl-3">
                 <span className="font-medium">
-                  {label(h.toStatus)} · <span className="text-muted-foreground">{dateTime(h.createdAt)}</span>
+                  {ORDER_STATUS_LABEL[h.toStatus]} · <span className="text-muted-foreground">{dateTime(h.createdAt)}</span>
                 </span>
                 {h.reason && <span className="text-muted-foreground">{h.reason}</span>}
               </li>

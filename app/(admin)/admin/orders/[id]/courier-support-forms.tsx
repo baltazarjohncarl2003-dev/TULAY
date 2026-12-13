@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { z } from "zod";
+import { ConfirmDialog } from "@/components/confirm-button";
 import { useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ function RecordBookingForm({ orderId }: { orderId: string }) {
   const [price, setPrice] = useState("");
   const [shareLink, setShareLink] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState<z.output<typeof recordSchema> | null>(null);
 
   function submit() {
     const parsed = recordSchema.safeParse({ trackingRef, price, shareLink });
@@ -32,7 +34,10 @@ function RecordBookingForm({ orderId }: { orderId: string }) {
       return;
     }
     setError(null);
-    run(() => adminRecordCourierBooking(orderId, parsed.data), "Courier booking recorded", () => {
+    setReady(parsed.data);
+  }
+  function record(data: z.output<typeof recordSchema>) {
+    run(() => adminRecordCourierBooking(orderId, data), "Courier booking recorded", () => {
       setTrackingRef("");
       setPrice("");
       setShareLink("");
@@ -41,7 +46,7 @@ function RecordBookingForm({ orderId }: { orderId: string }) {
 
   return (
     <div className="mt-4 flex flex-col gap-2 border-t pt-3">
-      <h3 className="text-sm font-medium">Record courier booking</h3>
+      <h3 className="text-sm font-medium">Record Courier Booking</h3>
       <p className="text-sm text-muted-foreground">
         Use this only for a booking you can see in the Lalamove dashboard. If there is none, release the booking claim instead.
       </p>
@@ -67,6 +72,19 @@ function RecordBookingForm({ orderId }: { orderId: string }) {
           Record Courier Booking
         </Button>
       </div>
+      <ConfirmDialog
+        open={ready !== null}
+        onOpenChange={(o) => !o && setReady(null)}
+        title={`Record Lalamove booking ${ready?.trackingRef ?? ""} at ₱${ready?.price ?? ""}?`}
+        confirmLabel="Record Booking"
+        cancelLabel="Not Yet"
+        pending={pending}
+        onConfirm={() => ready && record(ready)}
+      >
+        The booked price is deducted from the supplier&apos;s payout for this order. If it is higher than what the buyer paid for
+        delivery, the supplier absorbs the difference; if it is lower, a refund of the difference to the buyer is created. This cannot
+        be undone here.
+      </ConfirmDialog>
     </div>
   );
 }
@@ -76,17 +94,21 @@ function ReasonForm({
   help,
   button,
   success,
+  consequence,
   act,
 }: {
   title: string;
   help: string;
   button: string;
   success: string;
+  /** What the action changes, shown in the confirmation. */
+  consequence: string;
   act: (reason: string) => Promise<ActionResult>;
 }) {
   const { run, pending } = useServerAction();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState<string | null>(null);
 
   function submit() {
     const parsed = reasonSchema.safeParse(reason);
@@ -95,7 +117,7 @@ function ReasonForm({
       return;
     }
     setError(null);
-    run(() => act(parsed.data), success, () => setReason(""));
+    setReady(parsed.data);
   }
 
   return (
@@ -119,6 +141,17 @@ function ReasonForm({
           {button}
         </Button>
       </div>
+      <ConfirmDialog
+        open={ready !== null}
+        onOpenChange={(o) => !o && setReady(null)}
+        title={`${button}?`}
+        confirmLabel={button}
+        cancelLabel="Not Yet"
+        pending={pending}
+        onConfirm={() => ready && run(() => act(ready), success, () => setReason(""))}
+      >
+        {consequence} This cannot be undone here.
+      </ConfirmDialog>
     </div>
   );
 }
@@ -139,29 +172,32 @@ export function CourierSupportForms({ orderId, canRelease,
     <>
       {canRelease && (
         <ReasonForm
-          title="Release booking claim"
+          title="Release Booking Claim"
           help="Only after checking the Lalamove dashboard that no booking exists for this order."
           button="Release Booking Claim"
           success="Booking claim released"
+          consequence="The supplier can book a courier for this order again. Do this only if no booking exists in the Lalamove dashboard, or the order may be booked twice."
           act={(reason) => adminReleaseCourierBooking(orderId, reason)}
         />
       )}
       {canRecord && <RecordBookingForm orderId={orderId} />}
       {canVoid && (
         <ReasonForm
-          title="Void courier booking"
+          title="Void Courier Booking"
           help="Marks the booking as voided so the supplier can book again. Cancel it in the Lalamove dashboard too."
           button="Void Courier Booking"
           success="Courier booking voided"
+          consequence="The booking is marked void and reversed, so the supplier can book again. Cancel it in the Lalamove dashboard too."
           act={(reason) => adminVoidShipment(orderId, reason)}
         />
       )}
       {canDeliver && (
         <ReasonForm
-          title="Mark delivered"
+          title="Mark Delivered"
           help="Use this only when the courier's own dashboard shows the parcel delivered and this order is still not delivered here. It starts the supplier's payout hold and the buyer's report windows."
           button="Mark Delivered"
           success="Order marked delivered"
+          consequence="The order becomes delivered: the supplier's payout hold and the buyer's report windows start now."
           act={(reason) => adminMarkDelivered(orderId, reason)}
         />
       )}

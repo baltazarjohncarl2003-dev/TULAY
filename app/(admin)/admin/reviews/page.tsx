@@ -32,6 +32,13 @@ export default async function AdminReviewsPage() {
     <>
       {header}
 
+      {/* listAdminReviews returns the newest 200 only. */}
+      {reviews.length >= 200 && (
+        <div className="mb-4">
+          <Notice>Showing the newest 200 reviews. Older reviews are not listed here.</Notice>
+        </div>
+      )}
+
       {reviews.length === 0 ? (
         <EmptyState title="No reviews yet." />
       ) : (
@@ -52,12 +59,12 @@ export default async function AdminReviewsPage() {
                       Order {r.order.ref}
                     </Link>
                   ) : (
-                    "order unknown"
+                    "Order unknown"
                   )}{" "}
                   · submitted {date(r.createdAt)}
                 </CardDescription>
                 <CardAction>
-                  <HideReview reviewId={r.id} hidden={r.hidden} />
+                  <HideReview reviewId={r.id} hidden={r.hidden} name={`the review by ${r.buyerName} of ${r.supplierName}`} />
                 </CardAction>
               </CardHeader>
               <CardContent className="flex flex-col gap-2 text-sm">

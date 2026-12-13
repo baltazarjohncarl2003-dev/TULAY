@@ -40,13 +40,13 @@ export function ContactForm() {
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" name="name" errors={errors}>
-          <Input id="name" name="name" autoComplete="name" maxLength={100} />
+          <Input id="name" name="name" autoComplete="name" maxLength={100} aria-required="true" />
         </Field>
         <Field label="Email" name="email" errors={errors}>
-          <Input id="email" name="email" type="email" autoComplete="email" />
+          <Input id="email" name="email" type="email" autoComplete="email" aria-required="true" />
         </Field>
       </div>
-      <Field label="Order or RFQ reference (optional)" name="reference" errors={errors}>
+      <Field label="Order, quote request or listing reference (optional)" name="reference" errors={errors}>
         <Input id="reference" name="reference" maxLength={60} defaultValue={params.get("reference")?.slice(0, 60) ?? ""} placeholder="e.g. RFQ-2026-0001" />
       </Field>
       <Field
@@ -55,13 +55,14 @@ export function ContactForm() {
         errors={errors}
         hint="For privacy requests, tell us what you need. We verify your identity before releasing or changing data."
       >
-        <Textarea id="message" name="message" maxLength={2000} rows={5} />
+        <Textarea id="message" name="message" maxLength={2000} rows={5} aria-required="true" />
       </Field>
       <div className="flex flex-col gap-1.5">
         <label className="flex items-start gap-2 text-sm">
           <input
             type="checkbox"
             name="privacyAck"
+            aria-required="true"
             className="mt-0.5 size-4 accent-primary"
             aria-invalid={consentError ? true : undefined}
             aria-describedby={consentError ? "privacyAck-error" : undefined}
@@ -78,7 +79,7 @@ export function ContactForm() {
         )}
       </div>
       <Button type="submit" className="w-fit" disabled={pending}>
-        {pending ? "Sending…" : "Send message"}
+        {pending ? "Sending…" : "Send Message"}
       </Button>
     </form>
   );

@@ -4,7 +4,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { canAdmin, requireRole } from "@/lib/auth";
 import { CLAIM_STATUSES, listAdminClaims, parseListParams, type AdminClaimRow } from "@/lib/data/admin-money";
 import { claimSettings } from "@/lib/data/claims";
-import { date, label } from "@/lib/format";
+import { CLAIM_TYPE_LABEL, claimStatusLabel } from "@/lib/claim-display";
+import { date, sentence } from "@/lib/format";
+import type { ClaimType } from "@/lib/types";
 import { ListFilters, NeedsRole, Pager } from "../orders/list-controls";
 
 export const metadata = { title: "Claims" };
@@ -36,7 +38,7 @@ export default async function AdminClaimsPage({ searchParams }: { searchParams: 
     return (
       <>
         {header}
-        <NeedsRole role="support or finance" />
+        <NeedsRole role="finance or support" />
       </>
     );
   }
@@ -60,10 +62,10 @@ export default async function AdminClaimsPage({ searchParams }: { searchParams: 
         </div>
       )}
 
-      <ListFilters params={params} statuses={CLAIM_STATUSES} placeholder="Claim ref or order ref" />
+      <ListFilters params={params} statuses={CLAIM_STATUSES} placeholder="Claim ref or order ref" optionLabel={(s) => claimStatusLabel(s as AdminClaimRow["status"])} />
 
       {sorted.length === 0 ? (
-        <EmptyState title={params.q || params.status ? "No claims match." : "No claims yet."} />
+        <EmptyState title={params.q || params.status ? "No claims match these filters." : "No claims yet."} />
       ) : (
         <div className="overflow-x-auto">
           <Table>
@@ -95,9 +97,9 @@ export default async function AdminClaimsPage({ searchParams }: { searchParams: 
                     )}
                   </TableCell>
                   <TableCell>{c.supplierName}</TableCell>
-                  <TableCell>{label(c.type)}</TableCell>
+                  <TableCell>{CLAIM_TYPE_LABEL[c.type as ClaimType] ?? sentence(c.type)}</TableCell>
                   <TableCell>
-                    <StatusPill status={c.status} />
+                    <StatusPill status={c.status} label={claimStatusLabel(c.status)} />
                   </TableCell>
                   <TableCell>{date(c.createdAt)}</TableCell>
                 </TableRow>

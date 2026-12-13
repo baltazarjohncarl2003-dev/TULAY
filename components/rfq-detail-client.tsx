@@ -18,7 +18,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { answerCounter, cancelRfq, selectSupplier, sendCounter, sendRfqMessage } from "@/lib/actions/deals";
 import { startDealCheckout } from "@/lib/actions/orders";
-import { centavosToInput, date, php } from "@/lib/format";
+import { centavosToInput, dateTime, php, qty } from "@/lib/format";
+import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, paymentMethodSchema } from "@/lib/payment-display";
+import type { PaymentMethod } from "@/lib/payments/types";
 import { quoteTotal } from "@/lib/quotes";
 import type { Quote } from "@/lib/types";
 import { counterOfferSchema, messageSchema, selectSupplierSchema } from "@/lib/validation/forms";
@@ -86,7 +88,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
             <Field label="Proposed quantity" name="quantity" errors={counter.errors}>
               <Input id="quantity" name="quantity" type="number" min={minQuantity} defaultValue={quote.quantity} />
             </Field>
-            <Field label="Unit price (PHP)" name="unitPrice" errors={counter.errors}>
+            <Field label="Unit price (₱)" name="unitPrice" errors={counter.errors}>
               <Input
                 id="unitPrice"
                 name="unitPrice"
@@ -122,7 +124,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm">
-            <strong className="font-medium">Amount to pay:</strong> {php(chosen.totalCentavos)} for {chosen.quantity}{" "}
+            <strong className="font-medium">Amount to pay:</strong> {php(chosen.totalCentavos)} for {qty(chosen.quantity)}{" "}
             units.
             {chosen.missing.length > 0 && " Fees the supplier did not quote are not included; settle them with the supplier."}
           </p>
@@ -161,7 +163,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
             </div>
             <div>
               <Button type="submit" disabled={select.pending}>
-                Select supplier and continue to payment
+                Select Supplier
               </Button>
             </div>
           </form>
@@ -281,7 +283,7 @@ export function MessageThread({
               )}
             >
               <span className="block text-xs opacity-70">
-                {m.sender} · {date(m.createdAt)}
+                {m.sender} · {dateTime(m.createdAt)}
               </span>
               <p className="whitespace-pre-line">{m.body}</p>
             </div>
@@ -303,7 +305,7 @@ export function MessageThread({
           </Field>
           <div>
             <Button type="submit" size="sm" disabled={pending}>
-              Send message
+              Send Message
             </Button>
           </div>
         </form>
@@ -327,12 +329,18 @@ export function DealCheckout({
   /** Buyer collects from the supplier: no address needed. */
   pickup: boolean;
 }) {
-  const [method, setMethod] = useState<"qrph" | "card" | "ewallet" | "online_banking">("qrph");
+  const [method, setMethod] = useState<PaymentMethod>("qrph");
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
   function pay() {
     startTransition(async () => {
-      const res = await startDealCheckout(selectionId, { method, idempotencyKey, addressId: pickup ? "" : addressId });
+      let res: Awaited<ReturnType<typeof startDealCheckout>>;
+      try {
+        res = await startDealCheckout(selectionId, { method, idempotencyKey, addressId: pickup ? "" : addressId });
+      } catch {
+        toast.error("Could not reach the server. Check your connection and try again.");
+        return;
+      }
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -363,12 +371,21 @@ export function DealCheckout({
           </Link>
         </p>
       )}
-      <Field label="Pay with" name="method">
-        <NativeSelect id="method" name="method" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
-          <option value="qrph">QR Ph (scan with any bank or e-wallet app)</option>
-          <option value="ewallet">GCash / Maya (e-wallet)</option>
-          <option value="card">Card</option>
-          <option value="online_banking">Online banking</option>
+      <Field label="Payment method" name="method">
+        <NativeSelect
+          id="method"
+          name="method"
+          value={method}
+          onChange={(e) => {
+            const m = paymentMethodSchema.safeParse(e.target.value);
+            if (m.success) setMethod(m.data);
+          }}
+        >
+          {PAYMENT_METHODS.map((m) => (
+            <option key={m} value={m}>
+              {PAYMENT_METHOD_LABEL[m]}
+            </option>
+          ))}
         </NativeSelect>
       </Field>
       <Button size="sm" disabled={pending || needsAddress} onClick={pay}>

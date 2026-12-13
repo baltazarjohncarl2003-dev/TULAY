@@ -37,12 +37,12 @@ test("Preview Store opens a labelled preview for the owner only", async ({ page 
 
   await page.goto(`/suppliers/${PRINTHAUS}?preview=1`);
   await expect(page.getByText("Preview of your store.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Request a Quote" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ask for a Quote" })).toHaveCount(0);
 
   // Someone else opening the same link sees the normal store page.
   await page.context().clearCookies();
   await signIn(page, "buyer@tulay.test");
   await page.goto(`/suppliers/${PRINTHAUS}?preview=1`);
   await expect(page.getByText("Preview of your store.")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Request a Quote" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ask for a Quote" })).toBeVisible();
 });

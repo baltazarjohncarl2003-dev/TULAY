@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { submitQuote } from "@/lib/actions/deals";
+import { date } from "@/lib/format";
 import type { Quote, Rfq } from "@/lib/types";
 import { MAX_PRICE_TIERS, quoteSchema } from "@/lib/validation/forms";
 
@@ -27,12 +28,8 @@ const DELIVERY_LABELS = {
 
 type TierRow = { key: number; minQty: string; unitPrice: string };
 
-/** Local calendar date (YYYY-MM-DD) for the date picker's min. */
-function todayIso() {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+/** Today in Philippine time (YYYY-MM-DD), the same rule the database uses for valid-until. */
+const todayIso = () => date(new Date().toISOString());
 
 export function QuoteForm({
   rfq,

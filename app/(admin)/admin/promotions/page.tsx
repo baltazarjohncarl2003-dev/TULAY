@@ -1,17 +1,14 @@
 import { EmptyState, PageHeader } from "@/components/common";
 
-export const metadata = { title: "Homepage Campaigns" };
+// Not in the admin menu (feature-decisions D-03); the route is kept for when campaigns are built.
+export const metadata = { title: "Campaigns" };
 
 export default function AdminPromotionsPage() {
   return (
     <>
-      <PageHeader
-        eyebrow="Home page merchandising"
-        title="Homepage Campaigns"
-        description="Rotating banners for categories and campaigns."
-      />
-      <EmptyState title="Coming soon">
-        <p>Campaign banners are not available yet, so nothing can be saved here. Nothing is shown on the home page.</p>
+      <PageHeader title="Campaigns" />
+      <EmptyState title="Campaigns are not available yet">
+        <p>Homepage campaign banners have not been built. Nothing can be set up here, and nothing from this page shows on the home page.</p>
       </EmptyState>
     </>
   );

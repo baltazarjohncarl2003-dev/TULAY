@@ -1,14 +1,34 @@
 import Link from "next/link";
-import { EmptyState, PageHeader, StatusPill } from "@/components/common";
+import { EmptyState, PageHeader } from "@/components/common";
+import { OrderStatusPill } from "@/components/order-status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { canAdmin, requireRole } from "@/lib/auth";
 import { ordersBySelection, parseListParams } from "@/lib/data/admin-money";
 import { loadDealPage } from "@/lib/data/deals";
 import { php } from "@/lib/format";
-import { Pager } from "../orders/list-controls";
+import { NeedsRole, Pager } from "../orders/list-controls";
 
 export const metadata = { title: "Transactions" };
 
 export default async function AdminTransactionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const user = await requireRole("admin");
+  const header = (
+    <PageHeader
+      eyebrow="Commercial tracking"
+      title="Transactions"
+      description="Each supplier selection with the order started from it. BUYSON never holds buyer money; payments go through the gateway."
+    />
+  );
+  // Selections are readable by support only (RLS), so other admins would see an empty list.
+  if (!canAdmin(user, "support")) {
+    return (
+      <>
+        {header}
+        <NeedsRole role="support" />
+      </>
+    );
+  }
+
   const params = parseListParams(await searchParams, []);
   const { deals, paged } = await loadDealPage("admin_selections", params);
   const selections = paged.rows.flatMap((id) => deals.selections.find((s) => s.id === id) ?? []);
@@ -16,11 +36,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
 
   return (
     <>
-      <PageHeader
-        eyebrow="Commercial tracking"
-        title="Recorded Supplier Selections"
-        description="Each selection with the order started from it. BUYSON never holds buyer money; payments go through the gateway."
-      />
+      {header}
 
       {selections.length === 0 ? (
         <EmptyState title="No selections recorded yet." />
@@ -30,11 +46,10 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
             <TableHeader>
               <TableRow>
                 <TableHead>Ref</TableHead>
-                <TableHead>RFQ</TableHead>
+                <TableHead>Quote request</TableHead>
                 <TableHead>Buyer</TableHead>
                 <TableHead>Supplier</TableHead>
                 <TableHead>Known value</TableHead>
-                <TableHead>Status</TableHead>
                 <TableHead>Order</TableHead>
               </TableRow>
             </TableHeader>
@@ -47,15 +62,16 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
                 return (
                   <TableRow key={s.id}>
                     <TableCell>{s.ref}</TableCell>
-                    <TableCell>{rfq?.ref ?? s.rfqId}</TableCell>
-                    <TableCell>{buyer ? `${buyer.name}, ${buyer.businessName}` : "Unknown"}</TableCell>
+                    <TableCell>
+                      <Link href={`/admin/rfqs/${s.rfqId}`} className="text-primary hover:underline">
+                        {rfq?.ref ?? "View request"}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{buyer ? [buyer.name, buyer.businessName].filter(Boolean).join(", ") || "Buyer" : "Unknown"}</TableCell>
                     <TableCell>{supplier?.businessName ?? "Unknown"}</TableCell>
                     <TableCell>
                       {php(s.amountCentavos)}
                       {s.amountIsEstimate && " (estimate)"}
-                    </TableCell>
-                    <TableCell>
-                      <StatusPill status={s.status} />
                     </TableCell>
                     <TableCell>
                       {order ? (
@@ -63,10 +79,10 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
                           <Link href={`/admin/orders/${order.id}`} className="font-medium text-primary hover:underline">
                             {order.ref}
                           </Link>
-                          <StatusPill status={order.status} />
+                          <OrderStatusPill status={order.status} />
                         </span>
                       ) : (
-                        "Not paid"
+                        "No active order"
                       )}
                     </TableCell>
                   </TableRow>
@@ -76,7 +92,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
           </Table>
         </div>
       )}
-      {paged.pages > 1 && <Pager data={paged} params={params} />}
+      <Pager data={paged} params={params} />
     </>
   );
 }

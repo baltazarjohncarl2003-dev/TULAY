@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/common";
-import { Field, NativeSelect, useServerAction, useServerForm } from "@/components/form";
+import { Field, useServerAction, useServerForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { ActionResult } from "@/lib/action-result";
 import { safeNextPath } from "@/lib/next-path";
@@ -52,9 +52,9 @@ async function signUp(raw: Record<string, unknown>): Promise<ActionResult> {
 type Mode = "signin" | "signup" | "forgot";
 
 const COPY: Record<Mode, { title: string; blurb: string }> = {
-  signin: { title: "Welcome back.", blurb: "Sign in with your email and password." },
-  signup: { title: "Let’s get you growing.", blurb: "Create your BUYSON account. We’ll email you a link to confirm it." },
-  forgot: { title: "Reset your password.", blurb: "Enter your email and we’ll send you a link to set a new password." },
+  signin: { title: "Welcome Back", blurb: "Sign in with your email and password." },
+  signup: { title: "Let’s Get You Growing", blurb: "Create your BUYSON account. We’ll email you a link to confirm it." },
+  forgot: { title: "Reset Your Password", blurb: "Enter your email and we’ll send you a link to set a new password." },
 };
 
 const linkClass = "font-medium text-primary underline-offset-4 hover:underline";
@@ -100,7 +100,7 @@ export function LoginClient() {
       <div className="flex flex-col gap-4">
         <Card>
           <CardHeader className="gap-2">
-            <h1 className="text-title tracking-tight">{sentTo ? "Check your email." : COPY[mode].title}</h1>
+            <h1 className="text-title tracking-tight">{sentTo ? "Check Your Email" : COPY[mode].title}</h1>
             <CardDescription>
               {sentTo ? (
                 <>
@@ -116,14 +116,22 @@ export function LoginClient() {
           </CardHeader>
 
           <CardContent className="flex flex-col gap-4">
-            {params.get("suspended") === "1" && <Notice tone="warn">This account is suspended. Contact BUYSON support.</Notice>}
+            {params.get("suspended") === "1" && (
+              <Notice tone="warn">
+                This account is suspended.{" "}
+                <Link href="/contact" className={linkClass}>
+                  Contact BUYSON support
+                </Link>
+                .
+              </Notice>
+            )}
             {params.get("link") === "expired" && (
               <Notice tone="warn">That link is invalid or has expired. Sign in, or request a new reset link.</Notice>
             )}
 
             {sentTo ? (
               <Button variant="outline" className="w-full" onClick={() => setSentTo(null)}>
-                Use a different email
+                Use a Different Email
               </Button>
             ) : mode === "signin" ? (
               <form onSubmit={signInForm.onSubmit} noValidate className="flex flex-col gap-4">
@@ -131,7 +139,7 @@ export function LoginClient() {
                 <Field label="Password" name="password" errors={signInForm.errors}>
                   <Input id="password" name="password" type="password" autoComplete="current-password" maxLength={50} />
                 </Field>
-                <Link href="/login?forgot=1" className={`-mt-2 self-end text-sm ${linkClass}`}>
+                <Link href={`/login?forgot=1${keepNext ? `&${keepNext}` : ""}`} className={`-mt-2 self-end text-sm ${linkClass}`}>
                   Forgot password?
                 </Link>
                 <Button type="submit" className="w-full" disabled={signInForm.pending}>
@@ -145,7 +153,7 @@ export function LoginClient() {
                     disabled={resend.pending}
                     onClick={() => resend.run(() => resendConfirmation({ email: unconfirmed }), "Confirmation link sent")}
                   >
-                    Send the confirmation link again
+                    Send the Confirmation Link Again
                   </Button>
                 )}
               </form>
@@ -156,37 +164,26 @@ export function LoginClient() {
                 </Field>
                 <EmailField errors={signUpForm.errors} />
                 <NewPasswordFields errors={signUpForm.errors} />
-                <Field label="I'm here as a..." name="role" errors={signUpForm.errors}>
-                  <NativeSelect id="role" name="role" defaultValue={role}>
-                    <option value="buyer">Buyer: source products</option>
-                    <option value="supplier">Supplier: find customers</option>
-                  </NativeSelect>
-                </Field>
-                <Field label="" name="acceptTerms" errors={signUpForm.errors}>
-                  <label className="flex items-start gap-2 text-sm">
-                    <input id="acceptTerms" name="acceptTerms" type="checkbox" className="mt-1 size-4 accent-primary" />
-                    <span>
-                      I agree to the{" "}
-                      <Link href="/terms" target="_blank" className={linkClass}>
-                        Terms
-                      </Link>{" "}
-                      and the{" "}
-                      <Link href="/privacy" target="_blank" className={linkClass}>
-                        Privacy Policy
-                      </Link>
-                      .
-                    </span>
-                  </label>
-                </Field>
+                {/* The role was picked on /register; one account can buy and sell, so it is not asked again. */}
+                <input type="hidden" name="role" value={role} />
+                <p className="text-sm text-muted-foreground">
+                  {role === "supplier"
+                    ? "You’re starting as a supplier. The same account can also buy."
+                    : "You’re starting as a buyer. The same account can start selling later."}{" "}
+                  <Link href={`/register${keepNext ? `?${keepNext}` : ""}`} className={linkClass}>
+                    Change
+                  </Link>
+                </p>
+                <TermsCheckbox error={signUpForm.errors.acceptTerms?.[0]} />
                 <Button type="submit" className="w-full" disabled={signUpForm.pending}>
-                  Create account
+                  Create Account
                 </Button>
               </form>
             ) : (
               <form onSubmit={forgotForm.onSubmit} noValidate className="flex flex-col gap-4">
                 <EmailField errors={forgotForm.errors} />
                 <Button type="submit" className="w-full" disabled={forgotForm.pending}>
-                  Send reset link
+                  Send Reset Link
                 </Button>
               </form>
             )}
@@ -209,12 +206,6 @@ export function LoginClient() {
               )}
             </p>
           </CardContent>
-
-          <CardFooter>
-            <p className="text-xs text-muted-foreground">
-              Suppliers must pass review before receiving RFQ invitations.
-            </p>
-          </CardFooter>
         </Card>
 
         {process.env.NODE_ENV !== "production" && (
@@ -233,6 +224,41 @@ export function LoginClient() {
 
 type Errors = Record<string, string[] | undefined>;
 
+/** Not a `Field`: the label wraps the checkbox, so the error is tied to the checkbox itself. */
+function TermsCheckbox({ error }: { error?: string }) {
+  const newTab = <span className="sr-only"> (opens in a new tab)</span>;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          id="acceptTerms"
+          name="acceptTerms"
+          type="checkbox"
+          className="mt-1 size-4 accent-primary"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "acceptTerms-error" : undefined}
+        />
+        <span>
+          I agree to the{" "}
+          <Link href="/terms" target="_blank" className={linkClass}>
+            Terms{newTab}
+          </Link>{" "}
+          and the{" "}
+          <Link href="/privacy" target="_blank" className={linkClass}>
+            Privacy Policy{newTab}
+          </Link>
+          .
+        </span>
+      </label>
+      {error && (
+        <p id="acceptTerms-error" className="text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function EmailField({ errors }: { errors: Errors }) {
   return (
     <Field label="Your business email" name="email" errors={errors}>
@@ -245,10 +271,9 @@ function EmailField({ errors }: { errors: Errors }) {
 export function NewPasswordFields({ errors }: { errors: Errors }) {
   return (
     <>
-      <Field label="Password" name="password" errors={errors}>
+      <Field label="Password" name="password" errors={errors} hint="8 to 50 characters, with at least one letter and one number.">
         <Input id="password" name="password" type="password" autoComplete="new-password" maxLength={50} />
       </Field>
-      <p className="-mt-2 text-xs text-muted-foreground">8 to 50 characters, with at least one letter and one number.</p>
       <Field label="Confirm password" name="confirmPassword" errors={errors}>
         <Input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" maxLength={50} />
       </Field>

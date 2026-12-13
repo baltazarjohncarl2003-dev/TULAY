@@ -13,6 +13,8 @@ export const metadata = { title: "Shipments" };
 const isProblem = (status: string) => status === "returned" || status === "failed_attempt";
 
 function ShipmentsTable({ rows }: { rows: AdminShipmentRow[] }) {
+  // COD is off (cod_max_order_centavos = 0), so the column shows only when a row actually carries COD.
+  const showCod = rows.some((s) => s.codCentavos > 0);
   return (
     <div className="overflow-x-auto">
       <Table>
@@ -23,7 +25,7 @@ function ShipmentsTable({ rows }: { rows: AdminShipmentRow[] }) {
             <TableHead>Carrier</TableHead>
             <TableHead>Tracking ref</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>COD</TableHead>
+            {showCod && <TableHead>COD</TableHead>}
             <TableHead>Last update</TableHead>
           </TableRow>
         </TableHeader>
@@ -42,7 +44,7 @@ function ShipmentsTable({ rows }: { rows: AdminShipmentRow[] }) {
               <TableCell>{s.supplierName ?? "—"}</TableCell>
               <TableCell>
                 {carrierLabel(s.carrier, s.carrierName)}
-                {s.manual && <span className="ml-2 text-xs text-muted-foreground">manual</span>}
+                {s.manual && <span className="ml-2 text-xs text-muted-foreground">Entered by supplier</span>}
               </TableCell>
               <TableCell>{s.trackingRef}</TableCell>
               <TableCell>
@@ -51,7 +53,7 @@ function ShipmentsTable({ rows }: { rows: AdminShipmentRow[] }) {
                   className={isProblem(s.status) ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" : undefined}
                 />
               </TableCell>
-              <TableCell>{s.codCentavos > 0 ? php(s.codCentavos) : "—"}</TableCell>
+              {showCod && <TableCell>{s.codCentavos > 0 ? php(s.codCentavos) : "—"}</TableCell>}
               <TableCell>{date(s.updatedAt)}</TableCell>
             </TableRow>
           ))}
@@ -83,6 +85,9 @@ export default async function AdminShipmentsPage({ searchParams }: { searchParam
   const params = parseListParams(await searchParams, SHIPMENT_FILTERS);
   const filtered = Boolean(params.q || params.status);
   const [shipments, problems] = await Promise.all([listAdminShipments(params, staleDays), openProblemShipments()]);
+  // Unfiltered, problem shipments are already listed above, so the main list leaves them out (each row once).
+  const problemIds = new Set(filtered ? [] : problems.map((s) => s.id));
+  const rest = shipments.rows.filter((s) => !problemIds.has(s.id));
 
   return (
     <>
@@ -100,9 +105,9 @@ export default async function AdminShipmentsPage({ searchParams }: { searchParam
       <ListFilters params={params} statuses={SHIPMENT_FILTERS} placeholder="Order ref or tracking ref" />
 
       {shipments.rows.length === 0 ? (
-        <EmptyState title={filtered ? "No shipments match." : "No shipments yet."} />
+        <EmptyState title={filtered ? "No shipments match these filters." : "No shipments yet."} />
       ) : (
-        <ShipmentsTable rows={shipments.rows} />
+        rest.length > 0 && <ShipmentsTable rows={rest} />
       )}
       <Pager data={shipments} params={params} />
     </>

@@ -3,21 +3,27 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { Notice } from "@/components/common";
 import { Field, useServerForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { loginCodeSchema } from "@/lib/validation/forms";
+import { signOut } from "../login/actions";
 import { enrollTotp, verifyTotp } from "./actions";
 
 type Enrolment = { factorId: string; qrCode: string; secret: string };
 
-/** `factorId` is the account's verified authenticator, or null when none is set up yet. */
-export function MfaClient({ factorId }: { factorId: string | null }) {
+/**
+ * `factorId` is the account's verified authenticator, or null when none is set up yet. An admin without one cannot
+ * enrol here (actions.ts refuses it), so the setup button is not offered to them.
+ */
+export function MfaClient({ factorId, isAdmin, next }: { factorId: string | null; isAdmin: boolean; next: string | null }) {
   const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
   const [starting, startTransition] = useTransition();
   const activeFactor = factorId ?? enrolment?.factorId ?? null;
-  const form = useServerForm(loginCodeSchema, (raw) => verifyTotp({ ...raw, factorId: activeFactor }), "Verified");
+  const adminWithoutFactor = isAdmin && !factorId;
+  const form = useServerForm(loginCodeSchema, (raw) => verifyTotp({ ...raw, factorId: activeFactor, next }), "Verified");
 
   function startEnrolment() {
     startTransition(async () => {
@@ -32,18 +38,23 @@ export function MfaClient({ factorId }: { factorId: string | null }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-xl">Two-step verification</CardTitle>
+      <CardHeader className="gap-2">
+        <h1 className="text-title tracking-tight">Two-Step Verification</h1>
         <CardDescription>
           {factorId
             ? "Enter the 6-digit code from your authenticator app."
-            : "Set up an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password...). An account needs one before it can be given an admin role."}
+            : adminWithoutFactor
+              ? "This admin account has no authenticator app set up, so the admin area cannot open."
+              : "Set up an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password...). An account needs one before it can be given an admin role."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {!activeFactor && (
+        {adminWithoutFactor && (
+          <Notice tone="warn">Ask a super admin for help. For security, an admin account cannot set up its authenticator here.</Notice>
+        )}
+        {!activeFactor && !adminWithoutFactor && (
           <Button onClick={startEnrolment} disabled={starting}>
-            Set up authenticator app
+            Set Up Authenticator App
           </Button>
         )}
         {enrolment && (
@@ -69,10 +80,15 @@ export function MfaClient({ factorId }: { factorId: string | null }) {
               />
             </Field>
             <Button type="submit" disabled={form.pending}>
-              Verify and continue
+              Verify and Continue
             </Button>
           </form>
         )}
+        <form action={signOut}>
+          <Button type="submit" variant="outline" className="w-full">
+            Log Out
+          </Button>
+        </form>
       </CardContent>
     </Card>
   );

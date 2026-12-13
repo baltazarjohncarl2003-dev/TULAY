@@ -20,7 +20,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { inCategory } from "@/lib/categories";
 import type { BusinessType, Category, Product, Supplier } from "@/lib/types";
-import { sentence, php, qty } from "@/lib/format";
+import { RETURN_CLASS_LABEL } from "@/lib/agreements";
+import { php, qty, unitWord } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   type ListingFilter,
@@ -326,7 +327,7 @@ export function MarketplaceClient({
       <div role="tablist" aria-label="Result type" className="mb-4 flex gap-1 border-b">
         {(
           [
-            ["products", `Products (${qty(total)})`],
+            ["products", `Listings (${qty(total)})`],
             ["suppliers", `Suppliers (${qty(sortedSuppliers.length)})`],
           ] as [Tab, string][]
         ).map(([id, text], index) => (
@@ -428,7 +429,7 @@ export function MarketplaceClient({
             {tab === "products" && (
               <>
                 <fieldset className="border-t py-3">
-                  <legend className="pb-1 text-sm font-semibold">Price range, PHP</legend>
+                  <legend className="pb-1 text-sm font-semibold">Price range (₱)</legend>
                   <div className="grid grid-cols-2 gap-2">
                     <Field label="Min" name="minPrice">
                       <Input
@@ -465,7 +466,7 @@ export function MarketplaceClient({
                   </div>
                 </fieldset>
                 <section className="border-t py-3">
-                  <Field label="Maximum MOQ" name="maxMoq">
+                  <Field label="Minimum order (MOQ)" name="maxMoq">
                     <NativeSelect id="maxMoq" name="maxMoq" value={maxMoq} onChange={(e) => go({ maxMoq: e.target.value })}>
                       {MOQ_OPTIONS.map(([value, text]) => (
                         <option key={value} value={value}>
@@ -593,19 +594,23 @@ export function MarketplaceClient({
               </>
             ) : (
               <EmptyState
-                title={tab === "products" ? "Nothing matches those filters yet." : "No suppliers match those filters yet."}
+                title={`No ${tab === "products" ? "listings" : "suppliers"} ${
+                  filtersActive ? "match these filters." : params.q ? "match this search." : "yet."
+                }`}
               >
                 <p>
-                  {tab === "products"
-                    ? "Try another search, change the MOQ, price or location, or submit a new sourcing request."
-                    : "Try another search, change the business type or location, or submit a new sourcing request."}
+                  {filtersActive || params.q
+                    ? "Try another search or change the filters, or post a quote request (RFQ) so suppliers can quote you."
+                    : "Post a quote request (RFQ) so suppliers can quote you."}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Button variant="outline" onClick={clearFilters} disabled={!filtersActive}>
-                    Clear filters
-                  </Button>
+                  {filtersActive && (
+                    <Button variant="outline" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  )}
                   <Link href="/buyer/rfqs/new" className={buttonVariants()}>
-                    Create an RFQ
+                    Request Quotations
                   </Link>
                 </div>
               </EmptyState>
@@ -637,25 +642,28 @@ export function MarketplaceClient({
                   k="Location"
                   v={selectedSupplier ? `${selectedSupplier.city}, ${selectedSupplier.province}` : undefined}
                 />
-                <Row k="Minimum order" v={`${qty(selected.moq)} ${selected.unit}`} />
+                <Row k="Minimum order (MOQ)" v={`${qty(selected.moq)} ${unitWord(selected.moq, selected.unit)}`} />
                 <Row
-                  k="Indicative unit price"
+                  k="Unit price"
                   v={
                     selected.indicativePriceCentavos === null
-                      ? "Ask supplier"
+                      ? "Price on request"
                       : `${php(selected.indicativePriceCentavos)} / ${selected.unit}`
                   }
                 />
-                <Row k="Lead days" v={selected.leadDays === null ? "To confirm" : `${selected.leadDays} days`} />
-                <Row k="Return class" v={sentence(selected.returnClass)} />
+                <Row
+                  k="Lead time"
+                  v={selected.leadDays === null ? "To confirm" : `${selected.leadDays} ${selected.leadDays === 1 ? "day" : "days"}`}
+                />
+                <Row k="Returns" v={RETURN_CLASS_LABEL[selected.returnClass]} />
               </div>
-              <Notice>Buy at listed prices, or request a quote for custom terms.</Notice>
+              <Notice>Buy at the listed price on the product page, or ask for a quote for custom terms.</Notice>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Link
                   href={`/messages?supplier=${selected.supplierId}&product=${selected.id}`}
                   className={cn(buttonVariants(), "flex-1")}
                 >
-                  Request quote for this product
+                  Ask for a Quote
                 </Link>
                 <Link
                   href={`/products/${selected.id}`}

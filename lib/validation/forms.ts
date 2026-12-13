@@ -409,7 +409,7 @@ export const contactSchema = z.object({
   email: z.string().trim().email("Enter a valid email"),
   reference: optionalText(60),
   message: text(2000),
-  privacyAck: checkbox.refine((v) => v, "Please confirm you have read the privacy notice"),
+  privacyAck: checkbox.refine((v) => v, "Please confirm you have read the privacy policy"),
 });
 
 /** Map coordinate typed or filled by the pin: "" = not set (null); otherwise a number inside the Philippines box. */

@@ -63,6 +63,9 @@ export function AiBasket({ lines, budgetCentavos = null }: { lines: BasketLine[]
 
   const chosen = rows.filter((r) => r.included);
   const total = chosen.reduce((sum, r) => sum + (r.price?.line ?? 0), 0);
+  // A lower bound while an option is unpicked (minimum option price) or a line has no known price.
+  const fromTotal = chosen.some((r) => r.option?.fromPrice && !r.s.variantId);
+  const unpriced = chosen.filter((r) => r.price?.unit == null).length;
   const needsOption = chosen.some((r) => r.variants.length > 0 && !r.s.variantId);
 
   async function addAll() {
@@ -92,7 +95,7 @@ export function AiBasket({ lines, budgetCentavos = null }: { lines: BasketLine[]
     setAdding(false);
     if (added > 0 && added === chosen.length) {
       toast.success(`Added ${added} ${added === 1 ? "item" : "items"} to your cart`, {
-        action: { label: "View cart", onClick: () => router.push("/buyer/cart") },
+        action: { label: "View Cart", onClick: () => router.push("/buyer/cart") },
       });
     }
     if (added > 0) router.refresh();
@@ -120,7 +123,7 @@ export function AiBasket({ lines, budgetCentavos = null }: { lines: BasketLine[]
                       href={`/buyer/rfqs/new?need=${encodeURIComponent(line.need.text)}`}
                       className={buttonVariants({ size: "sm" })}
                     >
-                      Request Quotes
+                      Request Quotations
                     </Link>
                     <Link
                       href={`/marketplace?q=${encodeURIComponent(line.need.text)}`}
@@ -178,9 +181,17 @@ export function AiBasket({ lines, budgetCentavos = null }: { lines: BasketLine[]
       <div className="sticky bottom-36 z-10 flex flex-col gap-2 rounded-lg border bg-card p-3 shadow-md">
         <p className="text-sm font-semibold">
           Total for {chosen.length} {chosen.length === 1 ? "item" : "items"}:{" "}
-          <span className={budgetCentavos !== null && total > budgetCentavos ? "text-destructive" : undefined}>{php(total)}</span>
+          <span className={budgetCentavos !== null && total > budgetCentavos ? "text-destructive" : undefined}>
+            {fromTotal ? "from " : ""}
+            {php(total)}
+          </span>
           {budgetCentavos !== null && <span className="font-normal text-muted-foreground"> of your {php(budgetCentavos)} budget</span>}
         </p>
+        {unpriced > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Not counted: {unpriced} {unpriced === 1 ? "item" : "items"} with price on request.
+          </p>
+        )}
         {needsOption && <p className="text-xs text-muted-foreground">Choose an option for every included item.</p>}
         <Button type="button" disabled={chosen.length === 0 || adding || needsOption} onClick={addAll} className="self-start">
           Add {chosen.length} {chosen.length === 1 ? "item" : "items"} to cart

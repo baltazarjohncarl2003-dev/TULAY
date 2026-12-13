@@ -49,3 +49,16 @@ Not verified in a browser: the confirm-delivery dialog, the claim page notices, 
 
 Not verified in a browser: booking and claim confirmation dialogs (the seed has no order ready to book or open claim), keyboard/screen-reader passes (Stage F).
 | Full browser suite, final (on 0ea57a7 + chat retry fix) | `supabase db reset`, `npx playwright test` in the foreground | **54 passed, 0 failed, 28 deliberate skips**. Two earlier full runs failed only in direct-rfq (the chat thread stayed on "Loading messages…" in a fresh full run, passed alone); the chat panel now retries an unloaded thread quickly (F-SHR-045). Running the suite in the foreground avoids the low-memory stop that hit background runs. |
+
+## Stage E — public, auth, admin, shared (2026-12-13, uncommitted work on top of 3d5b9b3)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Types / lint | `npm run typecheck`, `npm run lint` | pass |
+| Unit tests | `npm test` | 49 files, 428+ pass (new: lib/payment-display.test.ts, components/sign-in-links.test.ts) |
+| Full browser suite, run 1 | `supabase db reset`, `npx playwright test` (foreground) | 49 passed, 5 failed, 28 skipped: 4 expected screenshot changes (home, product) and rfq-attachments "design.pdf" not visible in time (passed 5/5 alone and in run 2) |
+| Full browser suite, run 2 (after review fixes) | same | 50 passed, 4 failed (the same 4 expected screenshots), 28 skipped |
+| Full browser suite, final (with `--update-snapshots`) | same, fresh database | **54 passed, 0 failed, 28 deliberate skips**. Updated references reviewed: home (desktop, phone) and product (desktop, phone) — ads removed, Search Ideas / Suppliers / New Listings, Ask for a Quote, Verified supplier, MOQ wording, singular units after prices |
+| Independent review | read-only reviewer agent (Fable) on sign-in/MFA return paths, admin money/courier dialogs, admin sub-role gating, settings save, public factual copy | no security hole; every redirect passes `safeNextPath`; sign-up role cannot become admin. Fixed: unmatched-refund dialog no longer names the expected amount (the gateway-received amount is refunded); `/login?forgot=1&new=1` no longer shows sign-up to a signed-in user; record-booking dialog states supplier absorbs a higher price; settings data loads per sub-role; typo |
+
+Owner questions still open and left unchanged: Q1 (early payout release, now warned), Q2, Q4 (legal text: privacy policy content, terms draft, marketing claims), Q5–Q9. Not verified in a browser: admin dialogs and sub-role views (seed has one super admin), MFA deep-link flow, guest header next links.

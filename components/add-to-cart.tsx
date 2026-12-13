@@ -8,7 +8,7 @@ import { Field, NativeSelect } from "@/components/form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { addToCart } from "@/lib/actions/orders";
-import { php, qty } from "@/lib/format";
+import { php, qty, unitWord } from "@/lib/format";
 import { unitPriceFor } from "@/lib/pricing";
 import type { Product } from "@/lib/types";
 
@@ -76,7 +76,7 @@ export function AddToCart({ product }: { product: Product }) {
           </NativeSelect>
         </Field>
       )}
-      <Field label="Quantity" name="quantity" hint={`Minimum order: ${qty(product.moq)} ${product.unit}`}>
+      <Field label="Quantity" name="quantity" hint={`MOQ: ${qty(product.moq)} ${unitWord(product.moq, product.unit)}`}>
         <Input
           id="quantity"
           type="number"
@@ -95,14 +95,14 @@ export function AddToCart({ product }: { product: Product }) {
             : `${php(unit)} per unit · ${php(unit * q)} total`}
       </p>
       {stock !== null && (
-        <p className={qtyOk && q > stock ? "text-sm text-amber-700" : "text-sm text-muted-foreground"}>Only {qty(stock)} left</p>
+        <p className={qtyOk && q > stock ? "text-sm text-amber-700" : "text-sm text-muted-foreground"}>{qty(stock)} in stock</p>
       )}
       <div className="flex gap-2">
         <Button type="submit" disabled={pending} className="flex-1">
           Add to Cart
         </Button>
         <Link href="/buyer/cart" className={buttonVariants({ variant: "outline" })}>
-          View cart
+          View Cart
         </Link>
       </div>
     </form>

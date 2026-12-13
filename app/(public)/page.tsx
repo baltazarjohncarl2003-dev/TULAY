@@ -12,9 +12,8 @@ import { getCatalogOverview, listSuppliers, searchProducts } from "@/lib/data/ca
 import { titleCase } from "@/lib/format";
 import { isSet, SITE } from "@/lib/site";
 import type { Product } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
-// shortcut: curated popular searches with stock photos (Unsplash License) in public/home/popular; move to an
+// shortcut: curated search ideas with stock photos (Unsplash License) in public/home/popular; move to an
 // admin-managed table with search analytics once BUYSON records what buyers search for. Each term has a category;
 // HomePage shows only the ones with live listings.
 const POPULAR = [
@@ -43,39 +42,14 @@ function SectionHead({ title, href, note }: { title: string; href: string; note?
   );
 }
 
-// shortcut: static ad slots, no ads table yet; serve real campaigns once admin promotions save (see admin/promotions).
-function AdSlot({ className }: { className?: string }) {
-  return (
-    <Link
-      href="/contact"
-      className={cn(
-        "flex min-h-28 flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-card p-5 text-center hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        className,
-      )}
-    >
-      <span className="text-meta font-medium tracking-wide text-muted-foreground uppercase">Ad</span>
-      <span className="text-card-title">Your Ad Here</span>
-      <span className="text-sm text-muted-foreground">Advertise to businesses actively sourcing. Contact us.</span>
-    </Link>
-  );
-}
-
-function TwoAds() {
-  return (
-    <section aria-label="Ads" className="grid gap-3 sm:grid-cols-2">
-      <AdSlot />
-      <AdSlot />
-    </section>
-  );
-}
-
-async function JoinOrAds() {
-  if (await getSessionUser()) return <TwoAds />;
+/** Join cards for signed-out visitors; signed-in visitors already joined, so nothing is shown. */
+async function JoinCards() {
+  if (await getSessionUser()) return null;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <section className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
         <h2 className="text-heading">For Buyers</h2>
-        <p className="text-sm text-muted-foreground">Source from approved suppliers, compare quotes and pay securely.</p>
+        <p className="text-sm text-muted-foreground">Source from verified suppliers, compare quotes and pay securely.</p>
         <Link href="/buyers" className={buttonVariants({ size: "sm" })}>
           Start Sourcing
         </Link>
@@ -160,11 +134,8 @@ export default async function HomePage() {
         </div>
         <div className="flex min-w-0 flex-col gap-3">
           <h1 className="sr-only">BUYSON: Philippine B2B marketplace</h1>
-          {popular.length === 0 ? (
-            <AdSlot />
-          ) : (
-          <div className="grid items-start gap-3 md:grid-cols-[1fr_15rem] lg:grid-cols-[1fr_17rem]">
-            <SwipeRow label="Popular searches">
+          {popular.length > 0 && (
+            <SwipeRow label="Search Ideas">
               {popular.map(({ term, image }, i) => (
                 <li key={term} className="flex w-[38%] shrink-0 snap-start p-0.5 sm:w-[24%]">
                   <Link
@@ -172,7 +143,7 @@ export default async function HomePage() {
                     className="group flex w-full flex-col gap-2 rounded-xl border bg-card p-2.5 shadow-xs transition motion-safe:hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <span className="flex min-h-11 flex-col justify-center gap-0.5 px-0.5">
-                      <span className="text-meta font-medium tracking-wide text-muted-foreground uppercase">Popular search</span>
+                      <span className="text-meta font-medium tracking-wide text-muted-foreground uppercase">Search idea</span>
                       <span className="line-clamp-2 text-sm leading-tight font-bold">{titleCase(term)}</span>
                     </span>
                     <span className="relative aspect-square overflow-hidden rounded-lg bg-muted">
@@ -181,7 +152,7 @@ export default async function HomePage() {
                         alt=""
                         fill
                         loading={i < 4 ? "eager" : undefined}
-                        sizes="(min-width: 1024px) 150px, (min-width: 640px) 24vw, 38vw"
+                        sizes="(min-width: 1024px) 240px, (min-width: 640px) 24vw, 38vw"
                         className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
                       />
                     </span>
@@ -189,22 +160,18 @@ export default async function HomePage() {
                 </li>
               ))}
             </SwipeRow>
-            <AdSlot className="self-stretch" />
-          </div>
           )}
-          {/* Fills the space down to the bottom of the category sidebar. */}
-          <AdSlot className="flex-1" />
         </div>
       </div>
 
-      {/* Signed-in visitors already joined: show ads instead (the session read streams in behind Suspense). */}
-      <Suspense fallback={<TwoAds />}>
-        <JoinOrAds />
+      {/* The session read streams in behind Suspense. */}
+      <Suspense fallback={null}>
+        <JoinCards />
       </Suspense>
 
       {suppliers.length > 0 && (
       <section className="flex flex-col gap-3">
-        <SectionHead title="Featured Suppliers" href="/suppliers" />
+        <SectionHead title="Suppliers" href="/suppliers" />
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {suppliers.map((s) => (
             <li key={s.id} className="flex">
@@ -227,11 +194,9 @@ export default async function HomePage() {
         </section>
       )}
 
-      <TwoAds />
-
       {products.length > 0 && (
       <section className="flex flex-col gap-3">
-        <SectionHead title="Recommended for Your Business" href="/marketplace" note="Prices are indicative." />
+        <SectionHead title="New Listings" href="/marketplace" note="Prices are indicative." />
         <ProductFeed products={products} suppliers={productSuppliers} total={productResult.total} />
       </section>
       )}

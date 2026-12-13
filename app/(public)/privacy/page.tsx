@@ -29,10 +29,12 @@ export default function PrivacyPage() {
 
       <h2>2. Data Protection Officer</h2>
       <p>
-        Our Data Protection Officer (DPO){isSet(SITE.dpoName) && ` is ${SITE.dpoName}`}. Contact the DPO
+        {/* Typography only (F-PUB-007): no full sentence was left when the DPO name or contacts are not set yet. */}
+        {isSet(SITE.dpoName) ? `Our Data Protection Officer (DPO) is ${SITE.dpoName}.` : "We have a Data Protection Officer (DPO)."} Contact
+        the DPO
         {isSet(SITE.dpoEmail) && ` at ${SITE.dpoEmail}`}
-        {isSet(SITE.address) && `, by mail at ${SITE.address}`}, or through our{" "}
-        <Link href="/contact?topic=privacy">privacy request form</Link>.
+        {isSet(SITE.address) && `, by mail at ${SITE.address}`}
+        {isSet(SITE.dpoEmail) || isSet(SITE.address) ? ", or" : ""} through our <Link href="/contact?topic=privacy">privacy request form</Link>.
       </p>
 
       <h2>3. What we collect</h2>
@@ -150,7 +152,7 @@ export default function PrivacyPage() {
         continue by law or contract (for example, records of a paid order).
       </p>
       <p>
-        To use any of these rights, send a request through our <Link href="/contact?topic=privacy">privacy request form</Link>{" "}
+        To use any of these rights, send a request through our <Link href="/contact?topic=privacy">privacy request form</Link>
         {isSet(SITE.dpoEmail) && ` or email ${SITE.dpoEmail}`}. We will verify your identity and respond within 15 working days. If you are not
         satisfied, you may contact the National Privacy Commission at{" "}
         <a href="https://privacy.gov.ph" target="_blank" rel="noreferrer">privacy.gov.ph</a>.

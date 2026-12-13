@@ -126,7 +126,10 @@ export async function landingAfterSignIn(
     await supabase.auth.signOut();
     return null;
   }
-  return profile.role === "admin" ? "/mfa" : (safeNextPath(next) ?? (await lastHomeFor(profile.role)));
+  const target = safeNextPath(next);
+  // Admins pass MFA first; the page they were going to rides along (F-AUTH-003).
+  if (profile.role === "admin") return target ? `/mfa?next=${encodeURIComponent(target)}` : "/mfa";
+  return target ?? (await lastHomeFor(profile.role));
 }
 
 /**
@@ -142,6 +145,9 @@ export async function requireRole(role: UserRole): Promise<SessionUser> {
   }
   if (user.status !== "active") redirect("/login?suspended=1");
   if ((role === "admin") !== (user.role === "admin")) redirect(await lastHomeFor(user.role));
-  if (role === "admin" && user.aal !== "aal2") redirect("/mfa");
+  if (role === "admin" && user.aal !== "aal2") {
+    const next = safeNextPath((await headers()).get(PATH_HEADER));
+    redirect(next ? `/mfa?next=${encodeURIComponent(next)}` : "/mfa");
+  }
   return user;
 }

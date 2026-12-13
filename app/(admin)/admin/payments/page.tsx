@@ -11,7 +11,9 @@ import {
   parseListParams,
   type AdminRefundRow,
 } from "@/lib/data/admin-money";
-import { date, label, php } from "@/lib/format";
+import { date, php, sentence } from "@/lib/format";
+import { PAYMENT_METHOD_LABEL } from "@/lib/payment-display";
+import type { PaymentMethod } from "@/lib/payments/types";
 import { ListFilters, NeedsRole, Pager } from "../orders/list-controls";
 import { RefundActions } from "./refund-actions";
 import { UnmatchedRefund } from "./unmatched-refund";
@@ -52,8 +54,8 @@ function RefundsTable({ rows, canAct }: { rows: AdminRefundRow[]; canAct: boolea
               <TableCell>{r.reason}</TableCell>
               {canAct && (
                 <TableCell>
-                  {r.status === "pending" && <RefundActions refundId={r.id} mode="retry" />}
-                  {r.canReissue && <RefundActions refundId={r.id} mode="again" />}
+                  {r.status === "pending" && <RefundActions refundId={r.id} mode="retry" amountCentavos={r.amountCentavos} orderRef={r.orderRef ?? null} />}
+                  {r.canReissue && <RefundActions refundId={r.id} mode="again" amountCentavos={r.amountCentavos} orderRef={r.orderRef ?? null} />}
                 </TableCell>
               )}
             </TableRow>
@@ -68,7 +70,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   const user = await requireRole("admin");
   const header = (
     <PageHeader
-      eyebrow="Finance"
+      eyebrow="Orders and payments"
       title="Payments"
       description="Every payment the gateway reported, and the refunds issued against them."
     />
@@ -113,10 +115,10 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
         </div>
       )}
 
-      <ListFilters params={params} statuses={PAYMENT_STATUSES} placeholder="Gateway ref or order ref" />
+      <ListFilters params={params} statuses={PAYMENT_STATUSES} placeholder="Provider ref or order ref" />
 
       {payments.rows.length === 0 ? (
-        <EmptyState title={params.q || params.status ? "No payments match." : "No payments yet."} />
+        <EmptyState title={params.q || params.status ? "No payments match these filters." : "No payments yet."} />
       ) : (
         <div className="overflow-x-auto">
           <Table>
@@ -130,7 +132,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
                 <TableHead>Status</TableHead>
                 <TableHead>Provider ref</TableHead>
                 <TableHead>Paid</TableHead>
-                <TableHead>Action</TableHead>
+                {canAct && <TableHead>Action</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -151,24 +153,32 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
                             </span>
                           ))}
                     </TableCell>
-                    <TableCell>{label(p.method)}</TableCell>
+                    <TableCell>{PAYMENT_METHOD_LABEL[p.method as PaymentMethod] ?? sentence(p.method)}</TableCell>
                     <TableCell>{php(p.amountCentavos)}</TableCell>
-                    <TableCell>{php(p.feeCentavos ?? 0)}</TableCell>
+                    <TableCell>{p.feeCentavos === null ? "Not yet known" : php(p.feeCentavos)}</TableCell>
                     <TableCell>
                       <StatusPill status={p.status} />
                     </TableCell>
                     <TableCell>{p.providerRef ?? "—"}</TableCell>
                     <TableCell>{date(p.paidAt)}</TableCell>
-                    <TableCell>
-                      {p.status === "needs_review" &&
-                        (p.unmatchedRefund ? (
-                          <span className="inline-flex items-center gap-1 text-sm">
-                            Refund <StatusPill status={p.unmatchedRefund.status} />
-                          </span>
-                        ) : (
-                          canAct && <UnmatchedRefund paymentId={p.id} idempotencyKey={crypto.randomUUID()} />
-                        ))}
-                    </TableCell>
+                    {/* Refunds are finance-only (RLS), so support has nothing to show or do here. */}
+                    {canAct && (
+                      <TableCell>
+                        {p.status === "needs_review" &&
+                          (p.unmatchedRefund ? (
+                            <span className="inline-flex items-center gap-1 text-sm">
+                              Refund <StatusPill status={p.unmatchedRefund.status} />
+                            </span>
+                          ) : (
+                            <UnmatchedRefund
+                              paymentId={p.id}
+                              idempotencyKey={crypto.randomUUID()}
+                              amountCentavos={p.amountCentavos}
+                              providerRef={p.providerRef ?? null}
+                            />
+                          ))}
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}
@@ -182,11 +192,11 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
         <>
           {needAction.length > 0 && (
             <>
-              <h2 className="mt-10 mb-3 text-lg font-semibold">Refunds needing action</h2>
+              <h2 className="mt-10 mb-3 text-lg font-semibold">Refunds Needing Action</h2>
               <RefundsTable rows={needAction} canAct />
             </>
           )}
-          <h2 className="mt-10 mb-3 text-lg font-semibold">Refunds</h2>
+          <h2 className="mt-10 mb-3 text-lg font-semibold">Completed Refunds</h2>
           {history && history.rows.length > 0 ? (
             <>
               <RefundsTable rows={history.rows} canAct={false} />

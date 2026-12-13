@@ -2,14 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { EyeIcon, ScaleIcon } from "lucide-react";
+import { CheckIcon, EyeIcon, ScaleIcon } from "lucide-react";
 import { toast } from "sonner";
 import { CategoryIcon } from "@/components/category-icon";
 import { SaveButton } from "@/components/save-button";
 import { ApprovedBadge } from "@/components/supplier-card";
 import { COMPARE_KEY, COMPARE_MAX, useIdList } from "@/lib/saved";
 import type { Product, Supplier } from "@/lib/types";
-import { php, qty } from "@/lib/format";
+import { php, qty, unitWord } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -69,16 +69,16 @@ export function ProductCard({
         </h3>
         <p className="text-base price">
           {indicativePriceCentavos === null ? (
-            "Ask for price"
+            "Price on request"
           ) : (
             <>
               {php(indicativePriceCentavos)}
-              <span className="text-xs font-normal text-muted-foreground"> / {unit}</span>
+              <span className="text-xs font-normal text-muted-foreground"> / {unitWord(1, unit)}</span>
             </>
           )}
         </p>
         <p className="text-xs text-muted-foreground">
-          Min. order: {qty(moq)} {unit}
+          <abbr title="Minimum order" className="no-underline">MOQ</abbr>: {qty(moq)} {unitWord(moq, unit)}
         </p>
         {supplier && (
           <div className="mt-auto flex flex-col gap-0.5 pt-1 text-xs">
@@ -107,8 +107,8 @@ export function ProductCard({
           }}
           className="relative z-10 mt-1 inline-flex w-fit items-center gap-1 rounded text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:text-primary"
         >
-          <ScaleIcon aria-hidden="true" className="size-3.5" />
-          {comparing ? "Added to compare" : "Compare"}
+          {comparing ? <CheckIcon aria-hidden="true" className="size-3.5" /> : <ScaleIcon aria-hidden="true" className="size-3.5" />}
+          Compare
           <span className="sr-only">: {title}</span>
         </button>
       </div>

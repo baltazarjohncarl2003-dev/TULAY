@@ -11,7 +11,7 @@ test.describe.configure({ timeout: 180_000 });
 test.use({ navigationTimeout: 60_000 });
 test.skip(({ isMobile }) => isMobile, "One run is enough; the phone layout is covered by the screenshot tests.");
 
-const offerForm = (page: Page) => page.locator("form", { has: page.getByRole("heading", { name: /Set an offer|Counter offer/ }) });
+const offerForm = (page: Page) => page.locator("form", { has: page.getByRole("heading", { name: /Make an Offer|Make a Counteroffer/ }) });
 const openCard = (page: Page) => page.getByRole("article", { name: "Offer" }).filter({ hasText: "Waiting for reply" });
 
 test("buyer and supplier negotiate to an accepted offer", async ({ browser }) => {
@@ -23,7 +23,7 @@ test("buyer and supplier negotiate to an accepted offer", async ({ browser }) =>
   await expect(buyer.getByText("Hello, we need printed shirts.", { exact: true })).toBeVisible();
 
   // 1. Buyer offers PHP 120 x 50.
-  await buyer.getByRole("button", { name: "Set an offer" }).click();
+  await buyer.getByRole("button", { name: "Make an Offer" }).click();
   let form = offerForm(buyer);
   await form.getByLabel("Product", { exact: true }).fill("Printed Shirt");
   await form.getByLabel("Price per unit (₱)").fill("120");
@@ -39,7 +39,7 @@ test("buyer and supplier negotiate to an accepted offer", async ({ browser }) =>
   await signIn(supplier, "supplier2@tulay.test");
   await supplier.goto("/supplier/messages");
   await supplier.getByRole("button", { name: /Carlo Mendoza/ }).first().click();
-  await openCard(supplier).getByRole("button", { name: "Counter offer" }).click();
+  await openCard(supplier).getByRole("button", { name: "Counteroffer" }).click();
   form = offerForm(supplier);
   await form.getByLabel("Price per unit (₱)").fill("135");
   await form.getByRole("button", { name: "Send offer" }).click();
@@ -47,7 +47,7 @@ test("buyer and supplier negotiate to an accepted offer", async ({ browser }) =>
 
   // 3. Buyer counters at PHP 125 with a PHP 250 delivery fee (arrives live; no reload).
   await expect(openCard(buyer)).toContainText("Supplier's counteroffer", { timeout: 10_000 });
-  await openCard(buyer).getByRole("button", { name: "Counter offer" }).click();
+  await openCard(buyer).getByRole("button", { name: "Counteroffer" }).click();
   form = offerForm(buyer);
   await form.getByLabel("Price per unit (₱)").fill("125");
   await form.getByLabel("Shipping / delivery fee (₱)").fill("250");

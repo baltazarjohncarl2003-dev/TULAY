@@ -24,7 +24,7 @@ export function TermsEditor({ terms, canEdit }: { terms: TermsRow[]; canEdit: bo
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Agreement terms</CardTitle>
+        <CardTitle>Agreement Terms</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <p className="text-xs text-muted-foreground">
@@ -69,7 +69,7 @@ function TermsForm({ terms, canEdit }: { terms: TermsRow; canEdit: boolean }) {
             disabled={pending || !changed || !valid}
             onClick={() => run(() => updateTerms({ returnClass, body: text }), "Terms saved")}
           >
-            Save
+            Save Terms<span className="sr-only"> for {title}</span>
           </Button>
         </div>
       )}

@@ -4,15 +4,18 @@ import { canAdmin, requireRole } from "@/lib/auth";
 import { parseListParams } from "@/lib/data/admin-money";
 import { listSuppliers } from "@/lib/data/catalog";
 import { loadDealPage } from "@/lib/data/deals";
-import { qty } from "@/lib/format";
+import { qty, titleCase, unitWord } from "@/lib/format";
+import { RFQ_STATUS_LABEL } from "@/lib/rfq-display";
 import { NeedsRole, Pager } from "../orders/list-controls";
 import { StatusTabs } from "../suppliers/status-tabs";
 import { RfqQueueActions } from "./rfq-queue-actions";
 
-export const metadata = { title: "RFQ Review Queue" };
+export const metadata = { title: "RFQ Queue" };
 
 const STATUSES = ["under_review", "needs_information", "matching", "invited", "quoting", "supplier_selected", "cancelled"] as const;
-const TABS = [{ value: "", label: "All" }, ...STATUSES.map((value) => ({ value, label: value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) }))];
+// Tabs use the shared quote request words; "matching" and "invited" share one word, so the tab adds the step.
+const TAB_DETAIL: Partial<Record<(typeof STATUSES)[number], string>> = { matching: " (Matching)", invited: " (Invited)" };
+const TABS = [{ value: "", label: "All" }, ...STATUSES.map((value) => ({ value, label: titleCase(RFQ_STATUS_LABEL[value]) + (TAB_DETAIL[value] ?? "") }))];
 
 export default async function AdminRfqsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [user, sp, suppliers] = await Promise.all([requireRole("admin"), searchParams, listSuppliers()]);
@@ -26,15 +29,15 @@ export default async function AdminRfqsPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         eyebrow="Sourcing operations"
-        title="RFQ Review Queue"
-        description="Review requests, approve matching and invite approved suppliers."
+        title="RFQ Queue"
+        description="Review quote requests (RFQs), approve matching and invite verified suppliers."
       />
 
       {!can && <NeedsRole role="support" />}
       <StatusTabs tabs={TABS} status={params.status} q={params.q} placeholder="RFQ number or product" />
 
       {rfqs.length === 0 ? (
-        <EmptyState title={params.q || params.status ? "No requests match." : !can ? "Nothing to show." : "No requests yet."} />
+        <EmptyState title={params.q || params.status ? "No requests match these filters." : !can ? "Nothing to show." : "No requests yet."} />
       ) : (
         <div className="flex flex-col gap-4">
           {rfqs.map((r) => {
@@ -47,18 +50,19 @@ export default async function AdminRfqsPage({ searchParams }: { searchParams: Pr
                     <CardTitle>{r.product}</CardTitle>
                   </div>
                   <CardAction>
-                    <StatusPill status={r.status} />
+                    <StatusPill status={r.status} label={RFQ_STATUS_LABEL[r.status]} />
                   </CardAction>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
                   <p>
-                    {qty(r.quantity)} {r.unit} · {r.city}, {r.province}
+                    {qty(r.quantity)} {unitWord(r.quantity, r.unit)} · {r.city}, {r.province}
                   </p>
                   <p>Supplier invites: {invitedSupplierIds.length}</p>
                 </CardContent>
                 <CardFooter className="flex-wrap gap-2">
                   <RfqQueueActions
                     rfqId={r.id}
+                    rfqRef={r.ref}
                     status={r.status}
                     invitedSupplierIds={invitedSupplierIds}
                     suppliers={suppliers}

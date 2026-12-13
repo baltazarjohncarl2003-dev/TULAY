@@ -68,10 +68,10 @@ export default async function SupplierPage({
         </div>
         <div className="flex flex-col gap-2 sm:w-44">
           {preview ? (
-            <p className="text-sm">Buyers see a Request a Quote button here.</p>
+            <p className="text-sm">Buyers see an Ask for a Quote button here.</p>
           ) : (
             <Link href={`/messages?supplier=${s.id}&rfq=1`} className={cn(buttonVariants(), "bg-white text-ink hover:bg-white/90")}>
-              Request a Quote
+              Ask for a Quote
             </Link>
           )}
         </div>
@@ -157,8 +157,8 @@ export default async function SupplierPage({
           <Row k="Years in business" v={s.yearsOperating === null ? "Not stated" : `${s.yearsOperating} (self-reported)`} />
         </dl>
         <Notice>
-          BUYSON reviews business documents before approval. Approval is not a guarantee of quality or performance.
-          Verify details before you commit to an order.
+          BUYSON staff reviewed this business&apos;s registration documents before approving it. Approval is not a
+          guarantee of product quality, stock, delivery times or quoted terms. Confirm important details before you order.
         </Notice>
       </section>
     </main>

@@ -32,7 +32,7 @@ export function ApprovedBadge({ className }: { className?: string }) {
       title="Business documents reviewed by BUYSON. Not a quality guarantee."
     >
       <BadgeCheckIcon aria-hidden="true" className="size-3.5" />
-      Approved supplier<span className="sr-only">: how BUYSON verifies suppliers</span>
+      Verified supplier<span className="sr-only">: how BUYSON verifies suppliers</span>
     </Link>
   );
 }
@@ -102,7 +102,7 @@ export function SupplierCard({ supplier, mainProducts = [] }: { supplier: Suppli
           <div className="flex gap-1 text-muted-foreground">
             <dt className="sr-only">Years operating</dt>
             <dd>
-              {s.yearsOperating} yrs in business <span className="italic">(self-reported)</span>
+              {s.yearsOperating} {s.yearsOperating === 1 ? "year" : "years"} in business <span className="italic">(self-reported)</span>
             </dd>
           </div>
         )}

@@ -89,7 +89,7 @@ async function SellDetails() {
     { title: "Apply", Icon: UserPlusIcon, body: "Create your supplier account and tell us about your business." },
     { title: "Get Approved", Icon: ShieldCheckIcon, body: "Upload your required documents so we can review your account." },
     { title: "List Products", Icon: PackagePlusIcon, body: "Publish products and services with prices, stock and delivery terms." },
-    { title: "Receive Orders and Quotes", Icon: InboxIcon, body: "Fill orders and answer requests for quotation from buyers." },
+    { title: "Receive Orders and Quotes", Icon: InboxIcon, body: "Fill orders and answer quote requests from buyers." },
     {
       title: "Get Paid",
       Icon: WalletIcon,
@@ -101,7 +101,7 @@ async function SellDetails() {
     {
       title: "Reach",
       Icon: SearchIcon,
-      body: "Buyers search by category, and requests for quotation are matched to your products.",
+      body: "Buyers search by category, and quote requests are matched to your products.",
     },
     {
       title: "Free During Testing",

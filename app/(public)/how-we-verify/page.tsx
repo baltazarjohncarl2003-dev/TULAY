@@ -5,18 +5,18 @@ import { SUPPLIER_DOCUMENT_KINDS } from "@/lib/validation/forms";
 
 export const metadata = {
   title: "How We Verify Suppliers",
-  description: "What the Approved supplier badge on BUYSON means, the documents we review, and what it does not cover.",
+  description: "What the Verified supplier badge on BUYSON means, the documents we review, and what it does not cover.",
 };
 
 // Every statement here must match what the product actually does: keep it in step with REQUIRED_DOCUMENTS,
 // admin_set_supplier_status and the listing review. Do not add checks BUYSON does not perform.
 export default function HowWeVerifyPage() {
   return (
-    <LegalPage title="How We Verify Suppliers" updated="November 24, 2026">
+    <LegalPage title="How We Verify Suppliers" updated="December 13, 2026">
       <p>
-        An <strong>Approved supplier</strong> badge means a BUYSON staff member reviewed the business&apos;s registration
-        documents and approved it to sell on BUYSON. It tells you the business is registered. It is not a guarantee of
-        product quality.
+        A <strong>Verified supplier</strong> badge means a BUYSON staff member reviewed the business&apos;s registration
+        documents and approved it to sell on BUYSON. It is not a guarantee of product quality, stock, delivery times or
+        the terms a supplier quotes.
       </p>
 
       <h2>What we check</h2>
@@ -31,7 +31,11 @@ export default function HowWeVerifyPage() {
         what it sells), then approves or rejects the application. The documents stay private: only the business and
         BUYSON&apos;s verification team can open them.
       </p>
-      <p>Every product listing is also reviewed by BUYSON before it appears on the marketplace.</p>
+      <p>
+        A new product listing is also reviewed by BUYSON before it first appears on the marketplace. After that, a
+        verified supplier&apos;s changes to a live listing (details, options and photos) go live at once without a
+        second review. BUYSON keeps a record of every change and can take a listing down.
+      </p>
 
       <h2>What the badge does not mean</h2>
       <ul>

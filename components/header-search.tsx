@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { suggestListings } from "@/lib/actions/catalog";
 import { CATEGORIES } from "@/lib/categories";
+import type { Category } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Suggestion = {
@@ -18,7 +19,8 @@ type Suggestion = {
 
 const searchHref = (q: string) => (q ? `/marketplace?q=${encodeURIComponent(q)}` : "/marketplace");
 
-export function HeaderSearch({ className }: { className?: string }) {
+/** Pass only live categories from the server (as MegaMenu does) so suggestions never lead to an empty category. */
+export function HeaderSearch({ className, categories: source = CATEGORIES }: { className?: string; categories?: Category[] }) {
   const router = useRouter();
   const uid = useId();
   const listId = `${uid}-list`;
@@ -31,13 +33,13 @@ export function HeaderSearch({ className }: { className?: string }) {
 
   const categories = useMemo<Suggestion[]>(
     () =>
-      CATEGORIES.map((c) => ({
+      source.map((c) => ({
         key: `c-${c.slug}`,
         label: c.name,
         group: "in Categories",
         href: `/marketplace?category=${c.slug}`,
       })),
-    [],
+    [source],
   );
 
   const trimmed = query.trim();

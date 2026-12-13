@@ -6,10 +6,10 @@ import { LogoMark } from "@/components/logo";
 import { MegaMenu } from "@/components/mega-menu";
 import { MessagesMenu } from "@/components/messages-menu";
 import { BottomNavLinks, MainNavLinks, MobileMenu, type BottomTab, type NavLink } from "@/components/mobile-menu";
-import { buttonVariants } from "@/components/ui/button";
 import { BUYER_NAV, BUYER_RIBBON, MOBILE_TABS, POST_REQUEST_HREF, publicNav, WORKSPACE_NAME, type Audience } from "@/components/nav";
 import { WorkspaceBottomBar } from "@/components/workspace-nav";
 import { Notifications, SessionAccountMenu, WorkspaceLabel } from "@/components/workspace-shell";
+import { SignInLinks } from "@/components/sign-in-links";
 import { SwitchGuard } from "@/components/workspace-switch";
 import { liveCategories } from "@/lib/categories";
 import { getSessionUser } from "@/lib/auth";
@@ -73,17 +73,12 @@ const GUEST_TABS: BottomTab[] = [
   { key: "account", label: "Account", href: "/login" },
 ];
 
-/** Signed out: Sign in and Create account. */
+/** Signed out: Sign in and Create account, keeping the current page to come back to. */
 function AuthButtons() {
   return (
-    <div className="hidden items-center gap-2 md:flex">
-      <Link href="/login" className={buttonVariants({ variant: "outline", size: "sm" }) + " whitespace-nowrap"}>
-        Sign in
-      </Link>
-      <Link href="/register" className={buttonVariants({ size: "sm" }) + " whitespace-nowrap"}>
-        Create Account
-      </Link>
-    </div>
+    <Suspense fallback={null}>
+      <SignInLinks />
+    </Suspense>
   );
 }
 

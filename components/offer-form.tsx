@@ -34,7 +34,7 @@ export type OfferInitial = {
 type Props = {
   conversationId: string;
   relatedOfferId: string | null; // the offer being countered, or null for a new offer
-  heading: string; // "Set an offer" or "Counter offer"; the parent decides
+  heading: string; // "Make an Offer" or "Make a Counteroffer"; the parent decides
   initial: OfferInitial;
   minDownpaymentTotalCentavos: number; // admin setting: totals at or above this need a downpayment above 0%
   onSent: () => void;
@@ -144,7 +144,7 @@ export function OfferForm({
         <Input id="productName" name="productName" required maxLength={160} defaultValue={initial.productName} />
       </Field>
 
-      <Field label="Product type or variant" name="productType" errors={errors}>
+      <Field label="Product type or variant (optional)" name="productType" errors={errors}>
         <Input id="productType" name="productType" maxLength={80} defaultValue={initial.productType} />
       </Field>
 
@@ -182,7 +182,7 @@ export function OfferForm({
         </Field>
       </div>
 
-      <Field label="Shipping / delivery fee (₱)" name="shippingFee" errors={errors}>
+      <Field label="Shipping / delivery fee (₱)" name="shippingFee" errors={errors} hint="Optional. Leave blank for no delivery fee.">
         <Input
           id="shippingFee"
           name="shippingFee"
@@ -231,11 +231,11 @@ export function OfferForm({
         )}
       </div>
 
-      <Field label="Specifications" name="specs" errors={errors}>
+      <Field label="Specifications (optional)" name="specs" errors={errors}>
         <Textarea id="specs" name="specs" maxLength={1000} defaultValue={initial.specs} />
       </Field>
 
-      <Field label="Payment terms" name="paymentTerms" errors={errors}>
+      <Field label="Payment terms (optional)" name="paymentTerms" errors={errors}>
         <Input
           id="paymentTerms"
           name="paymentTerms"
@@ -245,7 +245,7 @@ export function OfferForm({
         />
       </Field>
 
-      <Field label="Other conditions" name="conditions" errors={errors}>
+      <Field label="Other conditions (optional)" name="conditions" errors={errors}>
         <Textarea id="conditions" name="conditions" maxLength={1000} defaultValue={initial.conditions} />
       </Field>
 
@@ -254,7 +254,7 @@ export function OfferForm({
           Cancel
         </Button>
         <Button type="submit" disabled={sending}>
-          Send offer
+          Send Offer
         </Button>
       </div>
     </form>

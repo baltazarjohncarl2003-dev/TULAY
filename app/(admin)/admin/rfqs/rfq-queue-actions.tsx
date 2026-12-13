@@ -7,6 +7,7 @@ import { useServerAction } from "@/components/form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { inviteSuppliers, reviewRfq } from "@/lib/actions/deals";
 import { categoryName } from "@/lib/categories";
@@ -18,14 +19,15 @@ type NoteDecision = "needs_information" | "reject";
 const NOTE_COPY: Record<NoteDecision, { title: string; confirm: string; success: string }> = {
   needs_information: {
     title: "Ask the buyer for more information",
-    confirm: "Send request",
+    confirm: "Send Request",
     success: "Asked the buyer for more information",
   },
-  reject: { title: "Reject RFQ", confirm: "Reject", success: "RFQ rejected" },
+  reject: { title: "Reject quote request", confirm: "Reject", success: "RFQ rejected" },
 };
 
 export function RfqQueueActions({
   rfqId,
+  rfqRef,
   status,
   invitedSupplierIds,
   suppliers,
@@ -33,6 +35,7 @@ export function RfqQueueActions({
   can = true,
 }: {
   rfqId: string;
+  rfqRef: string;
   status: RfqStatus;
   invitedSupplierIds: string[];
   suppliers: Supplier[];
@@ -89,43 +92,45 @@ export function RfqQueueActions({
     <>
       {showView !== false && (
         <Link href={`/admin/rfqs/${rfqId}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-          View
+          View<span className="sr-only"> {rfqRef}</span>
         </Link>
       )}
       {can && status === "under_review" && (
         <>
           <Button size="sm" disabled={pending} onClick={approve}>
-            Approve
+            Approve<span className="sr-only"> {rfqRef}</span>
           </Button>
           <Button size="sm" variant="outline" disabled={pending} onClick={() => openNote("needs_information")}>
-            Needs information
+            Needs Information<span className="sr-only"> for {rfqRef}</span>
           </Button>
           <Button size="sm" variant="outline" disabled={pending} onClick={() => openNote("reject")}>
-            Reject
+            Reject<span className="sr-only"> {rfqRef}</span>
           </Button>
         </>
       )}
       {can && canMatchManually && (
         <Button size="sm" variant="outline" onClick={() => setMatchOpen(true)}>
-          Manual match
+          Manual Match<span className="sr-only"> for {rfqRef}</span>
         </Button>
       )}
 
       <Dialog open={noteDecision !== null} onOpenChange={(open) => !open && setNoteDecision(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{noteDecision && NOTE_COPY[noteDecision].title}</DialogTitle>
+            <DialogTitle>{noteDecision && `${NOTE_COPY[noteDecision].title} (${rfqRef})`}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`note-${rfqId}`}>Note to the buyer</Label>
             <Textarea
-              aria-label="Note"
+              id={`note-${rfqId}`}
               maxLength={500}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               aria-invalid={noteError ? true : undefined}
+              aria-describedby={noteError ? `note-${rfqId}-error` : undefined}
             />
             {noteError && (
-              <p className="text-xs text-destructive" role="alert">
+              <p id={`note-${rfqId}-error`} className="text-xs text-destructive" role="alert">
                 {noteError}
               </p>
             )}
@@ -144,9 +149,9 @@ export function RfqQueueActions({
       <Dialog open={matchOpen} onOpenChange={setMatchOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Assign suppliers</DialogTitle>
+            <DialogTitle>Assign Suppliers to {rfqRef}</DialogTitle>
             <DialogDescription>
-              Only admin-approved suppliers are eligible. Invitations are recorded for each RFQ.
+              Only verified suppliers are eligible. Invitations are recorded for each RFQ.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={onAssign} noValidate className="flex flex-col gap-4">
@@ -158,7 +163,7 @@ export function RfqQueueActions({
               onChange={(e) => setFind(e.target.value)}
             />
             <div className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
-              {suppliers.length === 0 && <p className="text-sm text-muted-foreground">Approve a supplier first.</p>}
+              {suppliers.length === 0 && <p className="text-sm text-muted-foreground">Verify a supplier first.</p>}
               {suppliers.map((s) => {
                 const invited = invitedSupplierIds.includes(s.id);
                 // Hidden (not removed) so ticked boxes survive while the filter changes.
@@ -189,7 +194,7 @@ export function RfqQueueActions({
                 Cancel
               </Button>
               <Button type="submit" disabled={suppliers.length === 0 || pending}>
-                Send RFQ invitations
+                Send Invitations
               </Button>
             </DialogFooter>
           </form>

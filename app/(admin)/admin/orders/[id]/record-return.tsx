@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { z } from "zod";
+import { ConfirmDialog } from "@/components/confirm-button";
 import { useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +15,7 @@ export function RecordReturn({ orderId }: { orderId: string }) {
   const { run, pending } = useServerAction();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState<string | null>(null);
 
   function submit() {
     const parsed = noteSchema.safeParse(note);
@@ -22,7 +24,7 @@ export function RecordReturn({ orderId }: { orderId: string }) {
       return;
     }
     setError(null);
-    run(() => recordParcelReturned(orderId, parsed.data), "Return recorded", () => setNote(""));
+    setReady(parsed.data);
   }
 
   return (
@@ -46,6 +48,17 @@ export function RecordReturn({ orderId }: { orderId: string }) {
           Record Returned Parcel
         </Button>
       </div>
+      <ConfirmDialog
+        open={ready !== null}
+        onOpenChange={(o) => !o && setReady(null)}
+        title="Record the returned parcel?"
+        confirmLabel="Record Returned Parcel"
+        cancelLabel="Not Yet"
+        pending={pending}
+        onConfirm={() => ready && run(() => recordParcelReturned(orderId, ready), "Return recorded", () => setNote(""))}
+      >
+        The order is cancelled. A stock order is refunded to the buyer; a custom order keeps the online payment. This cannot be undone.
+      </ConfirmDialog>
     </div>
   );
 }

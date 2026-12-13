@@ -28,7 +28,7 @@ export default function AboutPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="about-launch-title" className={CARD}>
           <h2 id="about-launch-title" className="text-heading">
-            Launch focus
+            Launch Focus
           </h2>
           <p className="text-sm text-muted-foreground">
             Custom print and packaging is where BUYSON starts.
@@ -44,7 +44,7 @@ export default function AboutPage() {
 
         <section aria-labelledby="about-how-title" className={CARD}>
           <h2 id="about-how-title" className="text-heading">
-            How it works
+            How It Works
           </h2>
           <ul className="flex flex-col gap-2 text-sm">
             {HOW_IT_WORKS.map((line) => (
@@ -58,13 +58,13 @@ export default function AboutPage() {
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Link href="/marketplace" className={buttonVariants()}>
-          Browse products
+          Browse Products
         </Link>
         <Link href="/sell" className={buttonVariants({ variant: "outline" })}>
           Sell on BUYSON
         </Link>
         <Link href="/contact" className={buttonVariants({ variant: "outline" })}>
-          Contact us
+          Contact Us
         </Link>
       </div>
     </main>

@@ -152,10 +152,10 @@ export function LocationPicker({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={useMyLocation}>
-          Use my location
+          Use My Location
         </Button>
         <Button type="button" variant="ghost" onClick={clearPin} disabled={!lat && !lng}>
-          Clear pin
+          Clear Pin
         </Button>
       </div>
       <div

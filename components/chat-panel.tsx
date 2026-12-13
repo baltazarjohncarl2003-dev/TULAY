@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeftIcon, FileTextIcon, HandshakeIcon, MessageSquareIcon, SendIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, FileTextIcon, HandshakeIcon, InfoIcon, MessageSquareIcon, SendIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Notice } from "@/components/common";
 import { AgreementCard } from "@/components/agreement-card";
@@ -43,7 +43,7 @@ import {
   refreshInbox,
   refreshThread,
 } from "@/lib/chats";
-import { date, php } from "@/lib/format";
+import { date, dateTime, php, qty, unitWord } from "@/lib/format";
 import { type ChatOffer, isProposal, offerStatus, openOffer } from "@/lib/offers";
 import type { PaymentMethod } from "@/lib/payments/types";
 import { createClient } from "@/lib/supabase/client";
@@ -535,7 +535,7 @@ function ChatListPane({
               ? "No conversations yet. Use Message supplier or Ask for a Quote on any supplier to start one."
               : side === "supplier"
                 ? "No conversations yet. Buyers message you from your storefront or from a quote request."
-                : "No chats yet. Use Message supplier or Request a Quote on any supplier to start one."}
+                : "No chats yet. Use Message supplier or Ask for a Quote on any supplier to start one."}
         </p>
       )}
 
@@ -555,7 +555,7 @@ function ChatListPane({
               }
             }}
           >
-            {loadingMore ? "Loading…" : "Show older chats"}
+            {loadingMore ? "Loading…" : "Show Older Chats"}
           </Button>
         </div>
       )}
@@ -563,7 +563,7 @@ function ChatListPane({
       {seeAllHref && (
         <div className="shrink-0 border-t p-3 text-center">
           <Link href={seeAllHref} onClick={() => onClose?.()} className="text-sm font-medium text-primary hover:underline">
-            See all in Messages
+            See All in Messages
           </Link>
         </div>
       )}
@@ -629,9 +629,9 @@ function ChatThreadPane({
     if (open && open.actorId === data.viewerId) {
       toast.error("Your offer is still open. Withdraw it first to change it.");
     } else if (open) {
-      setOfferForm({ relatedOfferId: open.id, heading: "Counter offer", initial: offerInitialFrom(open) });
+      setOfferForm({ relatedOfferId: open.id, heading: "Make a Counteroffer", initial: offerInitialFrom(open) });
     } else {
-      setOfferForm({ relatedOfferId: null, heading: "Set an offer", initial: newOfferInitial(chat) });
+      setOfferForm({ relatedOfferId: null, heading: "Make an Offer", initial: newOfferInitial(chat) });
     }
   }
 
@@ -730,7 +730,7 @@ function ChatThreadPane({
         onReject={isOpen && !mine ? () => void answer(o, "reject") : undefined}
         onCounter={
           isOpen && !mine
-            ? () => setOfferForm({ relatedOfferId: o.id, heading: "Counter offer", initial: offerInitialFrom(o) })
+            ? () => setOfferForm({ relatedOfferId: o.id, heading: "Make a Counteroffer", initial: offerInitialFrom(o) })
             : undefined
         }
         onWithdraw={isOpen && mine ? () => void answer(o, "withdraw") : undefined}
@@ -775,20 +775,25 @@ function ChatThreadPane({
             type="button"
             size="icon"
             variant="outline"
-            aria-label="Set an offer"
-            title="Set an offer"
+            aria-label="Make an Offer"
+            title="Make an Offer"
             onClick={startOffer}
           >
             <HandshakeIcon aria-hidden />
           </Button>
         )}
-        {chat.href && (
+        {chat.href && (chat.kind === "rfq" || chat.side === "buyer") && (
           <Link
             href={chat.href}
             onClick={() => onClose?.()}
-            className={cn("hidden shrink-0 text-sm font-medium text-primary hover:underline sm:inline", linkClassName)}
+            className={cn(
+              "inline-flex shrink-0 items-center rounded-md p-1 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
+              linkClassName,
+            )}
           >
-            {chat.kind === "rfq" ? "View Quote Request" : chat.side === "buyer" ? "View Supplier" : ""}
+            {/* Phones get an icon so the header still fits; the text stays as its accessible name. */}
+            <InfoIcon aria-hidden className="size-5 sm:hidden" />
+            <span className="sr-only sm:not-sr-only">{chat.kind === "rfq" ? "View Quote Request" : "View Supplier"}</span>
           </Link>
         )}
       </header>
@@ -840,7 +845,7 @@ function ChatThreadPane({
                 disabled={sel.olderPending}
                 onClick={showOlder}
               >
-                {sel.olderPending ? "Loading…" : "Show older messages"}
+                {sel.olderPending ? "Loading…" : "Show Older Messages"}
               </Button>
             )}
             {chat.messages.length ? (
@@ -937,7 +942,7 @@ function ChatDetails({ chat, viewerId }: { chat: Chat; viewerId: string }) {
             <dd>{latest.productName}</dd>
             <dt className="text-muted-foreground">Quantity</dt>
             <dd>
-              {latest.quantity.toLocaleString("en-PH")} {latest.unit}
+              {qty(latest.quantity)} {unitWord(latest.quantity, latest.unit)}
             </dd>
             {latest.targetPriceCentavos !== null && (
               <>
@@ -970,10 +975,10 @@ function ChatDetails({ chat, viewerId }: { chat: Chat; viewerId: string }) {
                   {actorName(chat, o, viewerId)} {PROPOSAL_VERB[o.action] ?? ANSWER_VERB[o.action]} · revision {o.revision}
                 </span>
                 <span className="text-muted-foreground">
-                  {php(o.unitPriceCentavos)} × {o.quantity.toLocaleString("en-PH")} {o.unit} · total {php(o.totalCentavos)}
+                  {php(o.unitPriceCentavos)} × {qty(o.quantity)} {unitWord(o.quantity, o.unit)} · total {php(o.totalCentavos)}
                 </span>
                 <time dateTime={o.createdAt} className="text-xs text-muted-foreground">
-                  {date(o.createdAt)} {clock(o.createdAt)}
+                  {dateTime(o.createdAt)}
                 </time>
               </li>
             ))}

@@ -9,7 +9,7 @@ export default function AdminError({ error, reset }: { error: Error & { digest?:
       <h1 className="text-title tracking-tight">This page could not load</h1>
       <p className="text-sm text-muted-foreground">Check your connection and try again. If it keeps happening, tell a super admin.</p>
       {error.digest && <p className="text-xs text-muted-foreground">Reference: {error.digest}</p>}
-      <Button onClick={() => reset()}>Try again</Button>
+      <Button onClick={() => reset()}>Try Again</Button>
     </div>
   );
 }

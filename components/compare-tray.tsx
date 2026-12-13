@@ -17,9 +17,13 @@ export function CompareTray() {
       <span>
         {ids.length} of {COMPARE_MAX} selected
       </span>
-      <Link href={`/compare?ids=${ids.map(encodeURIComponent).join(",")}`} className="font-medium text-primary hover:underline">
-        Compare
-      </Link>
+      {ids.length < 2 ? (
+        <span className="text-muted-foreground">Pick 1 more to compare</span>
+      ) : (
+        <Link href={`/compare?ids=${ids.map(encodeURIComponent).join(",")}`} className="font-medium text-primary hover:underline">
+          Compare
+        </Link>
+      )}
       <button type="button" onClick={clear} className="text-muted-foreground hover:underline">
         Clear
       </button>

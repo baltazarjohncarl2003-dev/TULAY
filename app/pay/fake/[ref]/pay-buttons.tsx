@@ -13,10 +13,10 @@ export function PayButtons({ providerRef }: { providerRef: string }) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
       <Button className="flex-1" disabled={pending} onClick={() => run(() => simulateFakePayment(providerRef, "paid"), "Payment recorded", toOrders)}>
-        Pay now (simulate success)
+        Pay Now (Simulate Success)
       </Button>
       <Button variant="outline" className="flex-1" disabled={pending} onClick={() => run(() => simulateFakePayment(providerRef, "failed"), "Failed payment recorded", toOrders)}>
-        Simulate a failed payment
+        Simulate a Failed Payment
       </Button>
     </div>
   );

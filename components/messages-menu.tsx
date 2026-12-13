@@ -24,6 +24,36 @@ const ChatPanel = dynamic(() => import("@/components/chat-panel").then((m) => m.
 
 const noop = () => () => {};
 
+// Below md the panel covers the whole screen, so it acts as a modal dialog there (Tailwind md = 48rem).
+const PHONE_QUERY = "(width < 48rem)";
+const subscribePhone = (cb: () => void) => {
+  const m = window.matchMedia(PHONE_QUERY);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab and Shift+Tab inside `panel`. */
+function trapTab(e: KeyboardEvent, panel: HTMLElement) {
+  const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+  if (!items.length) {
+    e.preventDefault();
+    panel.focus();
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  const inside = active instanceof Node && panel.contains(active);
+  if (e.shiftKey && (!inside || active === first || active === panel)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (!inside || active === last)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 /**
  * Messages button with a dropdown panel. Dispatch OPEN_CHAT_EVENT on window to open it (optionally on one supplier).
  * With `side` (a workspace), it lists and counts only that side's chats.
@@ -46,6 +76,7 @@ export function MessagesMenu({
   const [target, setTarget] = useState<OpenChatDetail | null>(null);
   // False on the server and during hydration, so the portal only renders in the browser.
   const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -128,6 +159,7 @@ export function MessagesMenu({
     if (!open) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") close();
+      else if (e.key === "Tab" && panelRef.current && window.matchMedia(PHONE_QUERY).matches) trapTab(e, panelRef.current);
     }
     function onPointerDown(e: PointerEvent) {
       const t = e.target;
@@ -183,6 +215,7 @@ export function MessagesMenu({
           <div
             ref={panelRef}
             role="dialog"
+            aria-modal={phone || undefined}
             aria-label="Messages"
             tabIndex={-1}
             className="fixed z-50 inset-0 bg-background flex flex-col md:inset-auto md:top-[var(--menu-top,5rem)] md:right-[var(--menu-right,1rem)] md:h-[min(42rem,calc(100dvh-var(--menu-top,5rem)-1rem))] md:w-[24rem] md:rounded-xl md:border md:shadow-xl overflow-hidden outline-none"

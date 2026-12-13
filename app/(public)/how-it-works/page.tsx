@@ -5,12 +5,12 @@ import { buttonVariants } from "@/components/ui/button";
 export const metadata = { title: "How It Works" };
 
 const STEPS = [
-  { title: "Explore possibilities", body: "Browse published products from approved suppliers." },
-  { title: "Describe the details", body: "Submit quantities, specifications, dates and delivery location." },
-  { title: "Get matched", body: "Eligible, approved and opted-in suppliers receive invitations." },
-  { title: "Compare & negotiate", body: "Review actual quotations, transparent known costs and commercial terms." },
-  { title: "Select your supplier", body: "Accept a quote, or add ready-made products to your cart and check out. Pay online through PayMongo." },
-  { title: "Receive and review", body: "Lalamove delivers. If something is wrong, report it within the return window of the item and BUYSON reviews the claim." },
+  { title: "Explore Possibilities", body: "Browse published products from verified suppliers." },
+  { title: "Describe the Details", body: "Post a quote request (RFQ) with quantities, specifications, dates and delivery location." },
+  { title: "Get Matched", body: "Eligible, approved and opted-in suppliers receive invitations." },
+  { title: "Compare & Negotiate", body: "Review actual quotes, transparent known costs and commercial terms." },
+  { title: "Select Your Supplier", body: "Accept a quote, or add ready-made products to your cart and check out. Pay online through PayMongo." },
+  { title: "Receive and Review", body: "Lalamove delivers. If something is wrong, report it within the return window of the item and BUYSON reviews the claim." },
 ];
 
 export default function HowItWorksPage() {
@@ -45,10 +45,10 @@ export default function HowItWorksPage() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href="/marketplace" className={buttonVariants()}>
-          Explore products
+          Explore Products
         </Link>
         <Link href="/register?role=supplier" className={buttonVariants({ variant: "outline" })}>
-          Become a supplier
+          Start Selling
         </Link>
       </div>
     </main>

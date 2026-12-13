@@ -22,12 +22,11 @@ export default async function RequestsPage({
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6">
       <PageHeader
-        eyebrow="Buyer requests"
-        title="What buyers need"
-        description="Open requests from businesses across the Philippines. Verified suppliers can ask to quote; buyer names and budgets stay private."
+        title="Buyer Requests"
+        description="Open quote requests from businesses across the Philippines. Verified suppliers can ask to quote; buyer names and budgets stay private."
         actions={
           <Link href="/buyer/rfqs/new" className={buttonVariants({ size: "sm" })}>
-            Post a request
+            Request Quotations
           </Link>
         }
       />
@@ -36,10 +35,10 @@ export default async function RequestsPage({
         <EmptyState title="No open requests right now.">
           <div className="flex flex-wrap justify-center gap-2">
             <Link href="/buyer/rfqs/new" className={buttonVariants({ size: "sm" })}>
-              Post a request
+              Request Quotations
             </Link>
             <Link href="/marketplace" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Browse products
+              Browse Products
             </Link>
           </div>
         </EmptyState>

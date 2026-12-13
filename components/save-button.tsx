@@ -17,13 +17,14 @@ export function SaveButton({
 }) {
   const { isSaved, toggle } = useSavedItems();
   const saved = isSaved(kind, id);
+  // Stable name with aria-pressed; the tooltip says what a click does next.
   const text = `Save ${label}`;
   return (
     <button
       type="button"
       aria-pressed={saved}
       aria-label={text}
-      title={text}
+      title={saved ? `Remove ${label} from saved items` : text}
       onClick={() => toggle(kind, id)}
       className={cn(
         "inline-flex size-8 shrink-0 items-center justify-center rounded-full border bg-card/90 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",

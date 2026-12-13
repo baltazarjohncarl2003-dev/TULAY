@@ -12,14 +12,14 @@ export function ResetPasswordForm() {
   return (
     <Card>
       <CardHeader className="gap-2">
-        <h1 className="text-title tracking-tight">Set a new password.</h1>
+        <h1 className="text-title tracking-tight">Set a New Password</h1>
         <CardDescription>You&apos;ll use it the next time you sign in.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
           <NewPasswordFields errors={form.errors} />
           <Button type="submit" className="w-full" disabled={form.pending}>
-            Save new password
+            Save New Password
           </Button>
         </form>
       </CardContent>

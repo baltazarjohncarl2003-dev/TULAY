@@ -39,6 +39,7 @@ async function Waybills({ searchParams }: Search) {
 
   return (
     <>
+      <h1 className="sr-only">Waybills</h1>
       <p className="text-sm text-muted-foreground print:hidden">
         {orders.length} waybill{orders.length === 1 ? "" : "s"}. Print on A6 labels (File, Print). Each label goes on its own parcel.
       </p>

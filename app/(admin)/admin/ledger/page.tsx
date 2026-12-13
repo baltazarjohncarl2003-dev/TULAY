@@ -61,10 +61,17 @@ export default async function AdminLedgerPage({ searchParams }: { searchParams: 
         ))}
       </div>
 
-      <ListFilters params={params} statuses={LEDGER_ACCOUNTS} placeholder="Order ref, supplier or memo" />
+      <ListFilters
+        params={params}
+        statuses={LEDGER_ACCOUNTS}
+        placeholder="Order ref, supplier or memo"
+        filterLabel="Filter by account"
+        allLabel="All accounts"
+        optionLabel={(a) => ACCOUNT_NAME[a] ?? a}
+      />
 
       {entries.rows.length === 0 ? (
-        <EmptyState title={params.q || params.status ? "No entries match." : "No ledger entries yet."} />
+        <EmptyState title={params.q || params.status ? "No entries match these filters." : "No ledger entries yet."} />
       ) : (
         <div className="overflow-x-auto">
           <Table>

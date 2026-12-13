@@ -15,7 +15,7 @@ test.skip(({ isMobile }) => isMobile, "One run is enough; the phone layout is co
 test("a product RFQ opens the supplier's private chat and posts a card", async ({ page }) => {
   await signIn(page, "buyer2@tulay.test");
   await page.goto(PRODUCT);
-  await page.getByRole("link", { name: "Request a Quote" }).click();
+  await page.getByRole("link", { name: "Ask for a Quote" }).click();
 
   await expect(page).toHaveURL(/\/buyer\/messages\?supplier=/, { timeout: 60_000 });
   // Scoped to the RFQ form: the router keeps the product page (with its own Quantity field) hidden for Back.

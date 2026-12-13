@@ -219,6 +219,7 @@ export function AiChatSidebar({
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const openerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -233,6 +234,18 @@ export function AiChatSidebar({
     if (!drawerOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeDrawer();
+      // Focus trap: Tab and Shift+Tab wrap inside the open drawer instead of reaching the page behind it.
+      const dialog = dialogRef.current;
+      if (event.key !== "Tab" || !dialog) return;
+      const items = [...dialog.querySelectorAll<HTMLElement>("button:not([disabled]), input, a[href]")];
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = dialog.contains(document.activeElement);
+      if (!inside || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -281,6 +294,7 @@ export function AiChatSidebar({
             <>
               <div className="fixed inset-0 z-50 bg-black/40" onPointerDown={closeDrawer} />
               <div
+                ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Chat history"

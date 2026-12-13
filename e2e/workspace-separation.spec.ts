@@ -47,7 +47,7 @@ test("each hub links only to its own pages until the user switches", async ({ pa
   const text = `Separation check ${Date.now()}`;
   await page.goto("/suppliers");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Message Kahon Packaging Co." }).first().click();
+  await page.getByRole("button", { name: "Message Supplier: Kahon Packaging Co." }).first().click();
   await page.getByRole("textbox", { name: "Message" }).fill(text);
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(text, { exact: true })).toBeVisible();

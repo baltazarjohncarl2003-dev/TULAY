@@ -37,12 +37,12 @@ async function RegisterOptions({ searchParams }: Search) {
   const buyer = (
     <OptionCard key="buyer" active={role === "buyer"} Icon={ShoppingBagIcon} title="Buyer" blurb="Find products, compare supplier quotes and manage requests.">
       <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>Post requests for quotation</li>
+        <li>Post quote requests to many suppliers</li>
         <li>Compare quotes side by side</li>
         <li>Message suppliers</li>
       </ul>
       <Link href={`/login?new=1&role=buyer${keepNext}`} className={cn(buttonVariants(), "mt-auto")}>
-        Create buyer account
+        Create Buyer Account
       </Link>
     </OptionCard>
   );
@@ -61,7 +61,7 @@ async function RegisterOptions({ searchParams }: Search) {
         </ul>
       </div>
       <Link href={`/login?new=1&role=supplier${keepNext}`} className={cn(buttonVariants(), "mt-auto")}>
-        Create supplier account
+        Create Supplier Account
       </Link>
     </OptionCard>
   );
@@ -77,11 +77,11 @@ async function RegisterOptions({ searchParams }: Search) {
       <div className="grid gap-4 md:grid-cols-2">{supplierFirst ? [supplier, buyer] : [buyer, supplier]}</div>
       <p className="text-sm">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={`/login${keepNext ? `?${keepNext.slice(1)}` : ""}`} className="font-medium text-primary underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>
-      <Notice>One account can buy and sell. Start as either; you can switch any time from your hub.</Notice>
+      <Notice>One account can buy and sell. Start as either; you can switch between the Buyer workspace and the Seller workspace any time.</Notice>
     </main>
   );
 }

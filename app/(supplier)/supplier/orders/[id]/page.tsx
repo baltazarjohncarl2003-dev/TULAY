@@ -10,6 +10,7 @@ import { orderPayableNets, payoutEligibleAt, payoutsForOrder, youReceive } from 
 import { mySupplierId } from "@/lib/data/supplier";
 import { date, label, php, qty } from "@/lib/format";
 import { getCourier } from "@/lib/shipping";
+import { carrierLabel } from "@/lib/shipping/couriers";
 import { FulfilmentActions, HandoverCard } from "./fulfilment-actions";
 import { ProofUpload } from "./proof-upload";
 
@@ -257,7 +258,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
         <>
           <h2 className="mb-3 text-lg font-semibold">Tracking</h2>
           <div className="mb-4 flex flex-col divide-y rounded-lg border bg-card px-4 text-sm">
-            <Row k="Carrier" v={order.shipment.carrier} />
+            <Row k="Courier" v={carrierLabel(order.shipment.carrier, order.shipment.carrierName)} />
             <Row k="Tracking ref" v={order.shipment.trackingRef} />
             <Row k="Status" v={<StatusPill status={order.shipment.status} />} />
             {order.shipment.priceCentavos !== null && <Row k="Courier price" v={php(order.shipment.priceCentavos)} />}

@@ -12,14 +12,11 @@ import { Input } from "@/components/ui/input";
 import { type CartQuote, cancelCheckout, quoteCartShipping, removeCartItem, startCheckout, updateCartItem } from "@/lib/actions/orders";
 import type { OpenCheckout } from "@/lib/data/orders";
 import { dateTime, php, qty, unitWord } from "@/lib/format";
+import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS } from "@/lib/payment-display";
 import type { Address, CartLine, PaymentMethod } from "@/lib/types";
 
-const METHODS: { value: PaymentMethod; label: string }[] = [
-  { value: "qrph", label: "QR Ph (scan with any bank or e-wallet app)" },
-  { value: "card", label: "Card" },
-  { value: "ewallet", label: "GCash / Maya (e-wallet)" },
-  { value: "online_banking", label: "Online banking" },
-];
+// One wording and order for payment methods on every page (lib/payment-display.ts).
+const METHODS = PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_METHOD_LABEL[value] }));
 
 /** Values from getCheckoutOptions() (admin settings). codMaxOrderCentavos 0 = COD off. */
 export type CheckoutOptions = {

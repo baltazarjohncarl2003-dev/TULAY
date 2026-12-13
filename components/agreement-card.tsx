@@ -13,23 +13,15 @@ import {
   isComplete,
   RETURN_CLASS_LABEL,
 } from "@/lib/agreements";
-import { php } from "@/lib/format";
+import { php, qty, unitWord } from "@/lib/format";
 import type { ChatOffer } from "@/lib/offers";
 import { percentLabel } from "@/lib/offers";
 import type { PaymentMethod } from "@/lib/payments/types";
+import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, paymentMethodSchema } from "@/lib/payment-display";
 import type { Address, ReturnClass, ShipTo } from "@/lib/types";
 import { ORDER_STATUS_LABEL } from "@/lib/order-display";
 import { cn } from "@/lib/utils";
 
-const METHOD_LABEL: Record<PaymentMethod, string> = {
-  qrph: "QR Ph (scan with any bank or e-wallet app)",
-  card: "Card",
-  ewallet: "GCash / Maya (e-wallet)",
-  online_banking: "Online banking",
-};
-const methodSchema = z.custom<PaymentMethod>(
-  (v) => typeof v === "string" && v in METHOD_LABEL,
-);
 const returnClassSchema = z.custom<ReturnClass>(
   (v) => typeof v === "string" && v in RETURN_CLASS_LABEL,
 );
@@ -135,13 +127,13 @@ export function AgreementCard({
       value={method}
       disabled={busy}
       onChange={(e) => {
-        const m = methodSchema.safeParse(e.target.value);
+        const m = paymentMethodSchema.safeParse(e.target.value);
         if (m.success) setMethod(m.data);
       }}
     >
-      {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((m) => (
+      {PAYMENT_METHODS.map((m) => (
         <option key={m} value={m}>
-          {METHOD_LABEL[m]}
+          {PAYMENT_METHOD_LABEL[m]}
         </option>
       ))}
     </NativeSelect>
@@ -171,7 +163,7 @@ export function AgreementCard({
             ? `${accept.productName} · ${accept.productType}`
             : accept.productName}
         </Row>
-        <Row label="Quantity × price">{`${accept.quantity} ${accept.unit} × ${php(accept.unitPriceCentavos)}`}</Row>
+        <Row label="Quantity × price">{`${qty(accept.quantity)} ${unitWord(accept.quantity, accept.unit)} × ${php(accept.unitPriceCentavos)}`}</Row>
         <Row label="Shipping">{php(accept.shippingFeeCentavos)}</Row>
         <Row label="Total" className="text-base font-bold">
           {php(accept.totalCentavos)}
@@ -220,7 +212,7 @@ export function AgreementCard({
                 disabled={busy}
                 onClick={() => onSetAddress(addressId)}
               >
-                Use this address
+                Use This Address
               </Button>
             </div>
           ) : (
@@ -269,7 +261,7 @@ export function AgreementCard({
               disabled={busy}
               onClick={() => onSetReturnClass(cls)}
             >
-              Save
+              Save Return Class
             </Button>
           </div>
         )}
@@ -318,7 +310,7 @@ export function AgreementCard({
                 disabled={busy}
                 onClick={() => onConfirm(agreement.id)}
               >
-                I agree to these terms and confirm
+                I Agree to These Terms and Confirm
               </Button>
               <p className="text-xs text-muted-foreground">
                 Any change makes a new version that both of you confirm again.
@@ -395,7 +387,7 @@ export function AgreementCard({
                     disabled={busy}
                     onClick={() => onPayBalance(order.id, method)}
                   >
-                    Pay balance
+                    Pay Balance
                   </Button>
                 </>
               ) : (
@@ -405,7 +397,7 @@ export function AgreementCard({
                   disabled={busy}
                   onClick={() => onRequestBalance(order.id)}
                 >
-                  Remind buyer to pay the balance
+                  Remind Buyer to Pay the Balance
                 </Button>
               )}
             </>

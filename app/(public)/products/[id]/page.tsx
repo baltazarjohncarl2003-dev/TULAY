@@ -13,28 +13,29 @@ import { CATEGORIES, categoryName } from "@/lib/categories";
 import { getProduct, newestListings, searchProducts } from "@/lib/data/catalog";
 import { claimSettings, supplierReviews } from "@/lib/data/claims";
 import type { Product, Supplier } from "@/lib/types";
-import { label, php, qty } from "@/lib/format";
+import { label, php, qty, unitWord } from "@/lib/format";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const RETURN_COPY: Record<Product["returnClass"], string> = {
-  standard: "Standard returns: report issues within the admin-set window after delivery.",
-  custom: "Custom-made: no change-of-mind returns once the proof is approved. Defects can be reported.",
-  final_sale: "Final sale: no returns except items not as described.",
-};
+const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 function ratingText(r: { average: number; count: number }) {
   return `★ ${r.average.toFixed(1)} · ${r.count} ${r.count === 1 ? "review" : "reviews"} from verified buyers`;
 }
 
-/** Return terms line. The restocking fee is the supplier's ask, capped by the platform (basis points). */
+/**
+ * One return line per class, worded as on /returns, with the report windows from platform settings.
+ * The restocking fee is the supplier's ask, capped by the platform (basis points).
+ */
 function returnTerms(p: Product, s: Supplier, c: Awaited<ReturnType<typeof claimSettings>>) {
-  if (p.returnClass === "custom") return `Made to order: report print defects within ${c.defectDays} days.`;
-  if (p.returnClass === "final_sale") return `Final sale: report transit damage within ${c.damageDays} days.`;
+  if (p.returnClass === "custom")
+    return `Custom-made: no change-of-mind returns once you approve the proof. Report print defects within ${days(c.defectDays)}.`;
+  if (p.returnClass === "final_sale")
+    return `Final sale: not returnable, except where the law gives you a remedy for defective goods. Report transit damage within ${days(c.damageDays)}.`;
   const bps = Math.min(s.restockingFeeBps ?? 0, c.restockingFeeMaxBps);
-  if (bps <= 0) return `Change-of-mind returns within ${c.returnDays} days`;
+  if (bps <= 0) return `Standard: change-of-mind returns within ${days(c.returnDays)}.`;
   const pct = `${Math.trunc(bps / 100)}${bps % 100 ? `.${String(bps % 100).padStart(2, "0")}` : ""}`;
-  return `Change-of-mind returns within ${c.returnDays} days; restocking fee ${pct}%`;
+  return `Standard: change-of-mind returns within ${days(c.returnDays)}; restocking fee ${pct}%.`;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -88,6 +89,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const similar = related.hits.filter((h) => !shown.has(h.product.id)).slice(0, 4);
   const extraImages = p.imageUrls?.slice(1) ?? [];
   const rfqHref = `/messages?supplier=${p.supplierId}&product=${p.id}`;
+  // Same rule as AddToCart: it shows only for a live listing with a listed or volume price.
+  const buyable = p.status === "approved" && (p.indicativePriceCentavos !== null || (p.priceTiers?.length ?? 0) > 0);
   const crumbs = [...new Set([topSlug, p.categorySlug])];
 
   return (
@@ -146,11 +149,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <dl className="divide-y rounded-lg border px-3 [&_div]:py-2">
               <Row k="Category" v={categoryName(p.categorySlug)} />
               <Row k="Listing type" v={label(p.listingType)} />
-              <Row k="Minimum order" v={`${qty(p.moq)} ${p.unit}`} />
-              <Row k="Lead time" v={p.leadDays === null ? "To confirm" : `${p.leadDays} days`} />
-              <Row k="Returns" v={RETURN_COPY[p.returnClass]} />
+              <Row k="Minimum order (MOQ)" v={`${qty(p.moq)} ${unitWord(p.moq, p.unit)}`} />
+              <Row k="Lead time" v={p.leadDays === null ? "To confirm" : days(p.leadDays)} />
+              <Row k="Returns" v={returnTerms(p, s, claims)} />
             </dl>
-            <p className="mt-2 text-sm">{returnTerms(p, s, claims)}</p>
           </section>
         </div>
 
@@ -158,25 +160,25 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <div>
             <p className="price text-2xl">
               {p.indicativePriceCentavos === null ? (
-                "Ask for price"
+                "Price on request"
               ) : (
                 <>
                   {php(p.indicativePriceCentavos)}
-                  <span className="text-sm font-normal text-muted-foreground"> / {p.unit}</span>
+                  <span className="text-sm font-normal text-muted-foreground"> / {unitWord(1, p.unit)}</span>
                 </>
               )}
             </p>
             <p className="text-xs text-muted-foreground">
-              Indicative price. Final price comes in the supplier&apos;s quote.
+              {buyable ? "Buy at the listed price, or ask for a quote for custom terms." : "Ask the supplier for a quote."}
             </p>
             <p className="mt-1 text-sm">
-              Min. order: {qty(p.moq)} {p.unit}
+              MOQ: {qty(p.moq)} {unitWord(p.moq, p.unit)}
             </p>
             {p.priceTiers?.length ? (
               <div className="mt-3 flex flex-col gap-1">
                 <p className="text-card-title">Volume Pricing</p>
                 <dl className="divide-y rounded-lg border px-3 [&_div]:py-1">
-                  <Row k={`${qty(p.moq)}+ ${p.unit}`} v={p.indicativePriceCentavos === null ? "Quote only" : php(p.indicativePriceCentavos)} />
+                  <Row k={`${qty(p.moq)}+ ${p.unit}`} v={p.indicativePriceCentavos === null ? "Price on request" : php(p.indicativePriceCentavos)} />
                   {p.priceTiers.map((t) => (
                     <Row key={t.minQty} k={`${qty(t.minQty)}+ ${p.unit}`} v={php(t.unitPriceCentavos)} />
                   ))}
@@ -187,7 +189,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <AddToCart product={p} />
           <div className="flex flex-col gap-2">
             <Link href={rfqHref} className={buttonVariants()}>
-              Request a Quote
+              Ask for a Quote
             </Link>
           </div>
           {s && (
@@ -202,11 +204,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 {s.city}, {s.province}
               </span>
               {s.yearsOperating !== null && (
-                <span className="text-muted-foreground">{s.yearsOperating} yrs in business (self-reported)</span>
+                <span className="text-muted-foreground">
+                  {s.yearsOperating} {s.yearsOperating === 1 ? "year" : "years"} in business (self-reported)
+                </span>
               )}
             </div>
           )}
-          <Link href={`/contact?topic=general&reference=${p.id}`} className={cn("text-xs text-muted-foreground hover:underline")}>
+          <Link href={`/contact?topic=general&reference=${encodeURIComponent(`Listing ${p.id}`)}`} className={cn("text-xs text-muted-foreground hover:underline")}>
             Report this listing
           </Link>
         </aside>

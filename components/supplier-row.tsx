@@ -6,7 +6,7 @@ import { MessageSupplierButton } from "@/components/message-supplier-button";
 import { SaveButton } from "@/components/save-button";
 import { buttonVariants } from "@/components/ui/button";
 import { categoryName } from "@/lib/categories";
-import { php, qty } from "@/lib/format";
+import { php, qty, unitWord } from "@/lib/format";
 import type { ListingTile } from "@/lib/data/catalog";
 import type { Supplier } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -33,7 +33,7 @@ export function SupplierRow({ supplier, products }: { supplier: Supplier; produc
               {s.status === "approved" && <ApprovedBadge />}
               {s.yearsOperating !== null && (
                 <span>
-                  {s.yearsOperating} yrs in business <span className="italic">(self-reported)</span>
+                  {s.yearsOperating} {s.yearsOperating === 1 ? "year" : "years"} in business <span className="italic">(self-reported)</span>
                 </span>
               )}
             </p>
@@ -65,12 +65,12 @@ export function SupplierRow({ supplier, products }: { supplier: Supplier; produc
               <dd>{categoryName(s.categorySlug)}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Typical lead time</dt>
-              <dd>{s.leadDays} days</dd>
+              <dt className="text-muted-foreground">Lead time</dt>
+              <dd>{s.leadDays} {s.leadDays === 1 ? "day" : "days"}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">MOQ from</dt>
-              <dd>{qty(s.moq)}</dd>
+              <dt className="text-muted-foreground">Minimum order (MOQ)</dt>
+              <dd>From {qty(s.moq)}</dd>
             </div>
           </dl>
           <p className="line-clamp-3 text-muted-foreground">{s.description}</p>
@@ -105,7 +105,7 @@ export function SupplierRow({ supplier, products }: { supplier: Supplier; produc
                     {p.indicativePriceCentavos === null ? "Price on request" : php(p.indicativePriceCentavos)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Min. order: {qty(p.moq)} {p.unit}
+                    MOQ: {qty(p.moq)} {unitWord(p.moq, p.unit)}
                   </span>
                 </Link>
               ))}

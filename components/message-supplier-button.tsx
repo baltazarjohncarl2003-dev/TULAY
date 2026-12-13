@@ -20,7 +20,7 @@ export function MessageSupplierButton({
   return (
     <button
       type="button"
-      aria-label={`Message ${supplierName}`}
+      aria-label={`Message Supplier: ${supplierName}`}
       className={cn(buttonVariants({ variant: "outline", size: "sm" }), className)}
       onClick={() => {
         const opened = !window.dispatchEvent(
@@ -35,7 +35,7 @@ export function MessageSupplierButton({
       }}
     >
       <MessageSquareIcon aria-hidden="true" />
-      Message supplier
+      Message Supplier
     </button>
   );
 }

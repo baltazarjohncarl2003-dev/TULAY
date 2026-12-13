@@ -44,6 +44,7 @@ export function DecideClaim({ claimId, claimableCentavos }: { claimId: string; c
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
   const [summary, setSummary] = useState<{ outcome: string; amount: string; ret: boolean } | null>(null);
+  const [picked, setPicked] = useState("");
   const { errors, onSubmit, pending } = useServerForm(
     schema,
     // A checked box arrives as "on"; the server expects a boolean.
@@ -81,31 +82,34 @@ export function DecideClaim({ claimId, claimableCentavos }: { claimId: string; c
   return (
     <section className="mb-6 flex flex-col gap-4 rounded-lg border p-4">
       <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">Decide this claim</h2>
+        <h2 className="font-semibold">Decide This Claim</h2>
         <p className="text-sm text-muted-foreground">
           Your decision is sent to the buyer and the supplier. Declining is final on BUYSON.
         </p>
       </div>
 
       <form ref={formRef} onSubmit={beforeSubmit} noValidate className="flex flex-col gap-4">
-        <fieldset className="flex flex-col gap-2 text-sm">
+        <fieldset className="flex flex-col gap-2 text-sm" aria-describedby={errors.outcome?.[0] ? "outcome-error" : undefined}>
           <legend className="mb-1 font-medium">Outcome</legend>
           {OUTCOMES.map((o) => (
             <label key={o.value} className="flex items-center gap-2">
-              <input type="radio" name="outcome" value={o.value} className="size-4" />
+              <input type="radio" name="outcome" value={o.value} className="size-4" onChange={() => setPicked(o.value)} />
               {o.text}
             </label>
           ))}
           {errors.outcome?.[0] && (
-            <p className="text-xs text-destructive" role="alert">
+            <p id="outcome-error" className="text-xs text-destructive" role="alert">
               {errors.outcome[0]}
             </p>
           )}
         </fieldset>
 
-        <Field label="Refund amount (pesos)" name="refund" errors={errors} hint={`Up to ${php(claimableCentavos)} can still be refunded on this order`}>
-          <Input id="refund" name="refund" inputMode="decimal" placeholder="0.00" />
-        </Field>
+        {/* Hidden, not removed, for other outcomes: the field still submits (empty) so the schema sees it. */}
+        <div hidden={picked !== "" && picked !== "refund"}>
+          <Field label="Refund amount (₱)" name="refund" errors={errors} hint={`Up to ${php(claimableCentavos)} can still be refunded on this order`}>
+            <Input id="refund" name="refund" inputMode="decimal" placeholder="0.00" />
+          </Field>
+        </div>
 
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="returnRequired" className="size-4" />
@@ -118,7 +122,7 @@ export function DecideClaim({ claimId, claimableCentavos }: { claimId: string; c
 
         <div>
           <Button type="submit" disabled={pending}>
-            Submit decision
+            Submit Decision
           </Button>
         </div>
       </form>
@@ -141,7 +145,7 @@ export function DecideClaim({ claimId, claimableCentavos }: { claimId: string; c
               Go back
             </Button>
             <Button type="button" disabled={pending} onClick={confirm}>
-              Confirm {outcomeText.toLowerCase()}
+              Confirm {outcomeText}
             </Button>
           </DialogFooter>
         </DialogContent>

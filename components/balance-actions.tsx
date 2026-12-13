@@ -1,22 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { NativeSelect } from "@/components/form";
+import { Field, NativeSelect } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { payShippingDifference, requestBalance, startBalanceCheckout } from "@/lib/actions/orders";
 import type { ActionResult } from "@/lib/action-result";
 import { php } from "@/lib/format";
+import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, paymentMethodSchema } from "@/lib/payment-display";
+import type { PaymentMethod } from "@/lib/payments/types";
 
 const NETWORK_ERROR = "Could not reach the server. Check your connection and try again.";
-
-const METHODS = [
-  { value: "qrph", label: "QR Ph (scan with any bank or e-wallet app)" },
-  { value: "card", label: "Card" },
-  { value: "ewallet", label: "GCash / Maya (e-wallet)" },
-  { value: "online_banking", label: "Online banking" },
-] as const;
-type Method = (typeof METHODS)[number]["value"];
 
 /** Buyer: pays the balance of a split order, or (kind "shipping") the delivery top-up. The server validates the method and creates the checkout. */
 export function PayBalanceButton({
@@ -28,7 +22,8 @@ export function PayBalanceButton({
   balanceCentavos: number;
   kind?: "balance" | "shipping";
 }) {
-  const [method, setMethod] = useState<Method>("qrph");
+  const [method, setMethod] = useState<PaymentMethod>("qrph");
+  const selectId = useId();
   const [sending, setSending] = useState(false);
   const busy = useRef(false);
   // Reused on retry so the server does not create a second checkout; cleared only after a successful start.
@@ -58,20 +53,25 @@ export function PayBalanceButton({
 
   return (
     <div className="flex flex-col gap-3">
-      <NativeSelect
-        aria-label="Payment method"
-        value={method}
-        disabled={sending}
-        onChange={(e) => setMethod(e.target.value as Method)}
-      >
-        {METHODS.map((m) => (
-          <option key={m.value} value={m.value}>
-            {m.label}
-          </option>
-        ))}
-      </NativeSelect>
+      <Field label="Payment method" name={selectId}>
+        <NativeSelect
+          id={selectId}
+          value={method}
+          disabled={sending}
+          onChange={(e) => {
+            const m = paymentMethodSchema.safeParse(e.target.value);
+            if (m.success) setMethod(m.data);
+          }}
+        >
+          {PAYMENT_METHODS.map((m) => (
+            <option key={m} value={m}>
+              {PAYMENT_METHOD_LABEL[m]}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
       <Button type="button" onClick={onPay} disabled={sending}>
-        {kind === "shipping" ? "Pay delivery difference" : "Pay balance"} {php(balanceCentavos)}
+        {kind === "shipping" ? "Pay Delivery Difference" : "Pay Balance"} {php(balanceCentavos)}
       </Button>
     </div>
   );
@@ -100,7 +100,7 @@ export function RequestBalanceButton({ orderId }: { orderId: string }) {
 
   return (
     <Button type="button" variant="outline" onClick={onRemind} disabled={sending}>
-      Remind buyer to pay the balance
+      Remind Buyer to Pay the Balance
     </Button>
   );
 }

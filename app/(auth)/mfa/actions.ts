@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { type ActionResult, parseInput } from "@/lib/action-result";
 import { getSessionUser, lastHomeFor } from "@/lib/auth";
+import { safeNextPath } from "@/lib/next-path";
 import { createClient } from "@/lib/supabase/server";
 import { mfaVerifySchema } from "@/lib/validation/forms";
 
@@ -43,5 +44,6 @@ export async function verifyTotp(raw: Record<string, unknown>): Promise<ActionRe
   }
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: input.data.factorId, code: input.data.code });
   if (error) return { ok: false, error: "That code is wrong or has expired." };
-  redirect(await lastHomeFor(user.role));
+  // The deep link the user started from, if it is a safe local path; otherwise their home.
+  redirect(safeNextPath(typeof raw.next === "string" ? raw.next : null) ?? (await lastHomeFor(user.role)));
 }

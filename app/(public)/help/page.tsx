@@ -16,19 +16,19 @@ import { buttonVariants } from "@/components/ui/button";
 export const metadata = { title: "Help Centre" };
 
 const TOPICS: { href: string; title: string; Icon: LucideIcon; body?: string }[] = [
-  { href: "/how-it-works", title: "How BUYSON works", Icon: RouteIcon },
-  { href: "/buyer/rfqs/new", title: "Post a request for quotation", Icon: FileTextIcon },
-  { href: "/buyer/orders", title: "Orders and tracking", Icon: PackageIcon },
-  { href: "/returns", title: "Returns and refunds", Icon: RotateCcwIcon },
+  { href: "/how-it-works", title: "How BUYSON Works", Icon: RouteIcon },
+  { href: "/buyer/rfqs/new", title: "Request Quotations", Icon: FileTextIcon },
+  { href: "/buyer/orders", title: "Purchases and Tracking", Icon: PackageIcon },
+  { href: "/returns", title: "Returns and Refunds", Icon: RotateCcwIcon },
   {
     href: "/how-it-works",
-    title: "Payment methods",
+    title: "Payment Methods",
     Icon: CreditCardIcon,
     body: "QR Ph is the default; cards, GCash/Maya e-wallets and online banking are also accepted, processed by PayMongo.",
   },
   { href: "/sell", title: "Selling on BUYSON", Icon: StoreIcon },
-  { href: "/privacy", title: "Privacy and your data", Icon: ShieldCheckIcon },
-  { href: "/terms", title: "Terms and conditions", Icon: ScrollTextIcon },
+  { href: "/privacy", title: "Privacy and Your Data", Icon: ShieldCheckIcon },
+  { href: "/terms", title: "Terms and Conditions", Icon: ScrollTextIcon },
 ];
 
 export default function HelpPage() {
@@ -36,7 +36,7 @@ export default function HelpPage() {
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6">
       <PageHeader
         eyebrow="Help Centre"
-        title="How can we help?"
+        title="How Can We Help?"
         description="Find answers about sourcing, orders, payments, returns and selling on BUYSON."
       />
 
@@ -59,12 +59,12 @@ export default function HelpPage() {
 
       <section aria-labelledby="help-still-need-title" className="mt-8 flex flex-col gap-3 rounded-lg border bg-card p-6">
         <h2 id="help-still-need-title" className="text-heading">
-          Still need help?
+          Still Need Help?
         </h2>
         <p className="text-sm text-muted-foreground">Send us a message through our contact page.</p>
         <div>
           <Link href="/contact" className={buttonVariants()}>
-            Contact us
+            Contact Us
           </Link>
         </div>
       </section>

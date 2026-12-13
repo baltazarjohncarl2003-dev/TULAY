@@ -1,6 +1,6 @@
 "use client";
 
-import { ScaleIcon } from "lucide-react";
+import { CheckIcon, ScaleIcon } from "lucide-react";
 import { toast } from "sonner";
 import { SaveButton } from "@/components/save-button";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,8 @@ export function ProductActions({ id, title }: { id: string; title: string }) {
           if (compare.toggle(id).full) toast(`You can compare up to ${COMPARE_MAX} products`);
         }}
       >
-        <ScaleIcon aria-hidden="true" />
-        {comparing ? "Added to compare" : "Compare"}
+        {comparing ? <CheckIcon aria-hidden="true" /> : <ScaleIcon aria-hidden="true" />}
+        Compare
       </Button>
     </div>
   );

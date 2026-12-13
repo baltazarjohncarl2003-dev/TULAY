@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { releasePayout } from "@/lib/actions/orders";
-import { php } from "@/lib/format";
+import { date, php } from "@/lib/format";
 
 export function ReleasePayout({
   payoutId,
@@ -15,6 +15,8 @@ export function ReleasePayout({
   amountCentavos,
   orderRefs,
   warnings,
+  scheduledAt,
+  early,
 }: {
   payoutId: string;
   payoutRef: string;
@@ -22,10 +24,18 @@ export function ReleasePayout({
   amountCentavos: number;
   orderRefs: string[];
   warnings: string[];
+  scheduledAt: string | null;
+  /** Worked out on the server: the scheduled date is still in the future. */
+  early: boolean;
 }) {
   const { run, pending } = useServerAction();
   const [open, setOpen] = useState(false);
   const [reference, setReference] = useState("");
+
+  // Early release is an open owner question (docs/ui-audit/feature-decisions.md Q1): warn, do not block.
+  const allWarnings = early && scheduledAt
+    ? [`Scheduled for ${date(scheduledAt)}. Releasing it now pays the supplier before the hold after delivery ends, while the buyer can still report a problem.`, ...warnings]
+    : warnings;
 
   function confirm() {
     run(() => releasePayout(payoutId, reference.trim()), "Payout released", () => setOpen(false));
@@ -34,20 +44,20 @@ export function ReleasePayout({
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        Mark released
+        Mark Released
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Mark payout released</DialogTitle>
+            <DialogTitle>Mark payout {payoutRef} released?</DialogTitle>
             <DialogDescription>
               Records that {php(amountCentavos)} ({payoutRef}) was sent to {supplierName}.
             </DialogDescription>
           </DialogHeader>
-          {warnings.length > 0 && (
+          {allWarnings.length > 0 && (
             <ul className="flex flex-col gap-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="alert">
-              {warnings.map((w) => (
+              {allWarnings.map((w) => (
                 <li key={w}>{w}</li>
               ))}
               <li>
@@ -64,7 +74,7 @@ export function ReleasePayout({
               Cancel
             </Button>
             <Button type="button" disabled={pending} onClick={confirm}>
-              Mark released
+              Mark Released
             </Button>
           </DialogFooter>
         </DialogContent>

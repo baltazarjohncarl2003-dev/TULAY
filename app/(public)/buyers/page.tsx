@@ -13,7 +13,7 @@ import {
 import { CategoryIcon } from "@/components/category-icon";
 import { SupplierCard } from "@/components/supplier-card";
 import { buttonVariants } from "@/components/ui/button";
-import { LAUNCH_CATEGORIES } from "@/lib/categories";
+import { liveCategories } from "@/lib/categories";
 import { getCatalogOverview, listSuppliers } from "@/lib/data/catalog";
 import { getNumberSettings } from "@/lib/data/settings";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
@@ -41,7 +41,7 @@ const STEPS = [
   {
     title: "Compare Quotes",
     Icon: GitCompareIcon,
-    body: "Compare prices and terms from approved suppliers, or post a request for quotation.",
+    body: "Compare prices and terms from verified suppliers, or post a quote request (RFQ) to many suppliers at once.",
   },
   {
     title: "Pay Securely",
@@ -61,8 +61,10 @@ const CARD = "flex flex-col gap-3 rounded-lg border bg-card p-6";
 const ICON = "flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary";
 
 export default async function BuyersPage() {
-  const [suppliers, { tilesBySupplier }] = await Promise.all([listSuppliers(), getCatalogOverview()]);
+  const [suppliers, { tilesBySupplier, categoryCounts }] = await Promise.all([listSuppliers(), getCatalogOverview()]);
   const featured = suppliers.filter((s) => tilesBySupplier[s.id]?.length).slice(0, 4);
+  // Only top categories with live listings, as on the home page and /categories.
+  const categories = liveCategories(categoryCounts).filter((c) => c.parentSlug === null);
 
   return (
     <main className="flex flex-1 flex-col">
@@ -81,7 +83,7 @@ export default async function BuyersPage() {
               Start Sourcing
             </Link>
             <Link href="/buyer/rfqs/new" className={buttonVariants({ variant: "outline", size: "lg" })}>
-              Post a Request for Quotation
+              Request Quotations
             </Link>
           </div>
         </div>
@@ -109,26 +111,28 @@ export default async function BuyersPage() {
         </div>
       </section>
 
-      <section aria-labelledby="featured-categories-title">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-12">
-          <h2 id="featured-categories-title" className="text-heading">
-            Featured Categories
-          </h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {LAUNCH_CATEGORIES.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={`/marketplace?category=${c.slug}`}
-                  className="flex items-center gap-3 rounded-lg border bg-card p-4 transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  <CategoryIcon slug={c.slug} className="size-6" />
-                  <span className="min-w-0 text-card-title">{c.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {categories.length > 0 && (
+        <section aria-labelledby="featured-categories-title">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-12">
+            <h2 id="featured-categories-title" className="text-heading">
+              Featured Categories
+            </h2>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {categories.map((c) => (
+                <li key={c.slug}>
+                  <Link
+                    href={`/marketplace?category=${c.slug}`}
+                    className="flex items-center gap-3 rounded-lg border bg-card p-4 transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <CategoryIcon slug={c.slug} className="size-6" />
+                    <span className="min-w-0 text-card-title">{c.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {featured.length > 0 && (
         <section aria-labelledby="featured-suppliers-title">
@@ -196,11 +200,11 @@ export default async function BuyersPage() {
               Need Something Specific?
             </h2>
             <p className="text-body opacity-90">
-              Post a request for quotation and matching suppliers can send you their quotes.
+              Post a quote request and matching suppliers can send you their quotes.
             </p>
           </div>
           <Link href="/buyer/rfqs/new" className={buttonVariants({ size: "lg" })}>
-            Post a Request for Quotation
+            Request Quotations
           </Link>
         </div>
       </section>

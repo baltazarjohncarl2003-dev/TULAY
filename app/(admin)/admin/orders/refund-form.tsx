@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { adminRefund } from "@/lib/actions/orders";
-import { php } from "@/lib/format";
+import { centavosToInput, php } from "@/lib/format";
 
 // Browser check for feedback only; adminRefund validates again and the database caps the amount.
 const schema = z.object({
@@ -17,17 +17,14 @@ const schema = z.object({
   idempotencyKey: z.string().uuid(),
 });
 
-/** Pesos text from integer centavos, without floats. */
-function pesosText(c: number) {
-  return `${Math.trunc(c / 100)}.${String(c % 100).padStart(2, "0")}`;
-}
-
 export function RefundForm({
   orderId,
+  orderRef,
   refundableCentavos,
   idempotencyKey,
 }: {
   orderId: string;
+  orderRef: string;
   refundableCentavos: number;
   idempotencyKey: string;
 }) {
@@ -47,19 +44,22 @@ export function RefundForm({
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        Refund
+        Refund<span className="sr-only"> {orderRef}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Refund order</DialogTitle>
-            <DialogDescription>Up to {php(refundableCentavos)} can still be refunded.</DialogDescription>
+            <DialogTitle>Refund order {orderRef}</DialogTitle>
+            <DialogDescription>
+              The refund goes back to the buyer through the payment gateway and cannot be undone. Up to {php(refundableCentavos)} can
+              still be refunded.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
             <input type="hidden" name="idempotencyKey" value={key} readOnly />
-            <Field label="Amount (pesos)" name="amount" errors={errors} hint="For example 1250.00">
-              <Input id="amount" name="amount" inputMode="decimal" defaultValue={pesosText(refundableCentavos)} />
+            <Field label="Amount (₱)" name="amount" errors={errors} hint="For example 1250.00">
+              <Input id="amount" name="amount" inputMode="decimal" defaultValue={centavosToInput(refundableCentavos)} />
             </Field>
             <Field label="Reason" name="reason" errors={errors}>
               <Textarea id="reason" name="reason" maxLength={500} rows={3} />
@@ -69,7 +69,7 @@ export function RefundForm({
                 Cancel
               </Button>
               <Button type="submit" disabled={pending}>
-                Send refund
+                Send Refund
               </Button>
             </DialogFooter>
           </form>

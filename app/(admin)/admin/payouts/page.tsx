@@ -10,6 +10,11 @@ import { ReleasePayout } from "./release-payout";
 
 export const metadata = { title: "Payouts" };
 
+/** Reads the clock; call only after the page's data awaits (request time). */
+function isFuture(iso: string | null) {
+  return iso !== null && Date.parse(iso) > Date.now();
+}
+
 export default async function AdminPayoutsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireRole("admin");
   const header = <PageHeader eyebrow="Finance" title="Payouts" description="What each supplier is paid for delivered orders." />;
@@ -37,7 +42,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
       <ListFilters params={params} statuses={PAYOUT_STATUSES} placeholder="Payout ref or supplier" />
 
       {payouts.rows.length === 0 ? (
-        <EmptyState title={params.q || params.status ? "No payouts match." : "No payouts scheduled yet."} />
+        <EmptyState title={params.q || params.status ? "No payouts match these filters." : "No payouts scheduled yet."} />
       ) : (
         <div className="overflow-x-auto">
           <Table>
@@ -88,6 +93,8 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
                         amountCentavos={p.amountCentavos}
                         orderRefs={p.orders.map((o) => o.ref)}
                         warnings={p.warnings}
+                        scheduledAt={p.scheduledAt}
+                        early={isFuture(p.scheduledAt)}
                       />
                     )}
                   </TableCell>

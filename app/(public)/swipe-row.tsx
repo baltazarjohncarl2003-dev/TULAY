@@ -10,7 +10,8 @@ export function SwipeRow({ label, children }: { label: string; children: React.R
   const scroll = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: "smooth" });
 
   return (
-    <div className="relative flex min-w-0">
+    // contain: the strip never widens the page (320 px reflow); below md, where the arrows are hidden, clip any overflow too.
+    <div className="relative flex min-w-0 [contain:inline-size] max-md:overflow-x-clip">
       <ul
         ref={ref}
         aria-label={label}

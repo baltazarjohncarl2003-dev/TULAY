@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
-import { EmptyState, Notice, Row, StatusPill } from "@/components/common";
+import { EmptyState, Notice, PageHeader, Row, StatusPill } from "@/components/common";
 import { ClaimThread } from "@/components/claim-thread";
 import Link from "next/link";
 import { canAdmin, requireRole } from "@/lib/auth";
+import { CLAIM_TYPE_LABEL, claimStatusLabel } from "@/lib/claim-display";
 import { claimableLeft } from "@/lib/data/admin-money";
 import { getClaim } from "@/lib/data/claims";
 import { getOrder, signedOrderFileUrls } from "@/lib/data/orders";
-import { date, label, php } from "@/lib/format";
+import { date, php, qty, sentence, unitWord } from "@/lib/format";
+import { NeedsRole } from "../../orders/list-controls";
 import { DecideClaim } from "./decide-claim";
 
 export const metadata = { title: "Claim Details" };
@@ -14,9 +16,21 @@ export const metadata = { title: "Claim Details" };
 // Centavos shown only when there is an amount.
 const amount = (c: number) => (c > 0 ? php(c) : null);
 
+const CLOSED = ["resolved", "declined", "cancelled"];
+
 export default async function AdminClaimPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [user, claim] = await Promise.all([requireRole("admin"), getClaim(id)]);
+  const user = await requireRole("admin");
+  // Claims are readable by finance and support only (RLS); others would get "not found" for a real claim.
+  if (!canAdmin(user, "finance", "support")) {
+    return (
+      <>
+        <PageHeader eyebrow="After-sales" title="Claim" />
+        <NeedsRole role="finance or support" />
+      </>
+    );
+  }
+  const claim = await getClaim(id);
   if (!claim) notFound();
 
   const [order, files, claimable] = await Promise.all([
@@ -37,10 +51,15 @@ export default async function AdminClaimPage({ params }: { params: Promise<{ id:
           <span className="text-xs font-semibold tracking-wide text-primary uppercase">After-sales</span>
           <h1 className="text-title tracking-tight">{claim.ref}</h1>
           <p className="text-sm text-muted-foreground">
-            {label(claim.type)} claim on order {claim.orderRef} from {claim.supplierName}
+            {CLAIM_TYPE_LABEL[claim.type]} claim on order {claim.orderRef} from {claim.supplierName}
           </p>
         </div>
-        <StatusPill status={claim.status} />
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusPill status={claim.status} label={claimStatusLabel(claim.status)} />
+          <Link href="/admin/claims" className="text-sm text-primary hover:underline">
+            Back to claims
+          </Link>
+        </div>
       </header>
 
       {claim.status === "escalated" &&
@@ -83,7 +102,7 @@ export default async function AdminClaimPage({ params }: { params: Promise<{ id:
                     )}
                   </span>
                   <span className="text-muted-foreground">
-                    {i.quantity} × {php(i.unitPriceCentavos)} = {php(i.lineTotalCentavos)}
+                    {qty(i.quantity)} {unitWord(i.quantity, i.unit)} × {php(i.unitPriceCentavos)} = {php(i.lineTotalCentavos)}
                   </span>
                 </li>
               ))}
@@ -117,30 +136,30 @@ export default async function AdminClaimPage({ params }: { params: Promise<{ id:
         </section>
 
         <section className="flex flex-col gap-2 rounded-lg border p-4">
-          <h2 className="font-semibold">Supplier response</h2>
+          <h2 className="font-semibold">Supplier Response</h2>
           <p className="text-sm whitespace-pre-line">{claim.responseNote || "No response yet."}</p>
         </section>
 
         <section className="flex flex-col gap-2 rounded-lg border p-4">
           <h2 className="font-semibold">Outcome</h2>
-          <Row k="Remedy" v={claim.remedy ? label(claim.remedy) : null} />
+          <Row k="Remedy" v={claim.remedy ? sentence(claim.remedy) : null} />
           <Row k="Agreed refund" v={amount(claim.refundCentavos)} />
           <Row k="Restocking fee" v={amount(claim.restockingFeeCentavos)} />
           <Row
             k="Refunded online"
-            v={claim.onlineRefund ? `${php(claim.onlineRefund.amountCentavos)} (${label(claim.onlineRefund.status)})` : null}
+            v={claim.onlineRefund ? `${php(claim.onlineRefund.amountCentavos)} (${sentence(claim.onlineRefund.status)})` : null}
           />
           <Row
             k="Paid back by supplier"
             v={amount(claim.manualRefundCentavos) ? `${php(claim.manualRefundCentavos)}${claim.manualRefundRef ? ` · ${claim.manualRefundRef}` : ""}` : null}
           />
-          <Row k="Return required" v={claim.returnRequired ? (claim.returnPayer ? `Yes, paid by ${claim.returnPayer}` : "Yes") : "No"} />
-          <Row k="RA number" v={claim.raNumber} />
+          <Row k="Return required" v={claim.returnRequired ? (claim.returnPayer ? `Yes, the ${claim.returnPayer} pays the return shipping` : "Yes") : "No"} />
+          <Row k="Return authorization (RA) number" v={claim.raNumber} />
           <Row k="Return tracking" v={claim.returnTrackingRef || null} />
           <Row k="Return received" v={claim.returnReceivedAt ? date(claim.returnReceivedAt) : null} />
           {claim.decisionNote && (
             <>
-              <h3 className="mt-3 text-sm font-medium">Decision note</h3>
+              <h3 className="mt-3 text-sm font-medium">Decision Note</h3>
               <p className="text-sm whitespace-pre-line">{claim.decisionNote}</p>
             </>
           )}
@@ -155,7 +174,7 @@ export default async function AdminClaimPage({ params }: { params: Promise<{ id:
               {claim.history.map((h) => (
                 <li key={`${h.createdAt}-${h.toStatus}`} className="flex flex-col gap-0.5 border-l-2 pl-3">
                   <span className="font-medium">
-                    {label(h.toStatus)} · <span className="text-muted-foreground">{date(h.createdAt)}</span>
+                    {claimStatusLabel(h.toStatus)} · <span className="text-muted-foreground">{date(h.createdAt)}</span>
                   </span>
                   {h.note && <span className="text-muted-foreground">{h.note}</span>}
                 </li>
@@ -170,6 +189,9 @@ export default async function AdminClaimPage({ params }: { params: Promise<{ id:
           claimId={claim.id}
           messages={claim.messages}
           viewerId={user.id}
+          viewer="admin"
+          // Only support may post (finance reads); closed claims take no new messages.
+          closed={CLOSED.includes(claim.status) || !canAdmin(user, "support")}
           names={{ [claim.buyerId]: buyerName, [claim.supplierOwnerId]: claim.supplierName }}
         />
       </div>

@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { canAdmin, requireRole } from "@/lib/auth";
 import { USER_TABS, listAdminUsers } from "@/lib/data/admin";
 import { parseListParams } from "@/lib/data/admin-money";
-import { date, label } from "@/lib/format";
+import { date, sentence } from "@/lib/format";
 import { NeedsRole, Pager } from "../orders/list-controls";
 import { StatusTabs } from "../suppliers/status-tabs";
 import { UserActions } from "./user-actions";
@@ -42,14 +42,14 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
       <StatusTabs tabs={TABS} status={params.status} q={params.q} placeholder="Email, name, business or account id" />
 
       {result.rows.length === 0 ? (
-        <EmptyState title={params.q || params.status ? "No accounts match." : "No accounts yet."} />
+        <EmptyState title={params.q || params.status ? "No accounts match these filters." : "No accounts yet."} />
       ) : (
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Account</TableHead>
-                <TableHead>Role</TableHead>
+                <TableHead>Account type</TableHead>
                 <TableHead>Business</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Joined</TableHead>
@@ -66,8 +66,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     </div>
                   </TableCell>
                   <TableCell>
-                    {label(u.role)}
-                    {u.subRoles.length > 0 && <span className="block text-xs text-muted-foreground">{u.subRoles.map(label).join(", ")}</span>}
+                    {u.role === "admin" ? "Admin" : "Marketplace"}
+                    {u.subRoles.length > 0 && <span className="block text-xs text-muted-foreground">{u.subRoles.map(sentence).join(", ")}</span>}
                   </TableCell>
                   <TableCell>{u.businesses.join(", ") || "—"}</TableCell>
                   <TableCell>
@@ -85,6 +85,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                         isAdmin={u.role === "admin"}
                         subRoles={u.subRoles}
                         canManageRoles={canManageRoles}
+                        // The database lets only a super admin change an admin account.
+                        canChangeStatus={u.role !== "admin" || canManageRoles}
                       />
                     )}
                   </TableCell>

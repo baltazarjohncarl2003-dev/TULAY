@@ -25,13 +25,46 @@ export function notificationCategory(link: string): NotificationCategory {
   return "system";
 }
 
-const TABS: { id: "all" | NotificationCategory; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "orders", label: "Orders" },
-  { id: "deals", label: "Quotes & Requests" },
-  { id: "claims", label: "Claims" },
-  { id: "system", label: "System" },
-];
+type Tab = "all" | NotificationCategory;
+type Words = { tabs: Record<Tab, string>; empty: Record<Tab, string>; hint: string };
+
+// Buyer, seller and admin words for the same categories (docs/ui-audit/terminology.md).
+const WORDS: Record<Side | "admin", Words> = {
+  buyer: {
+    tabs: { all: "All", orders: "Purchases", deals: "Quote Requests", claims: "Problem Reports", system: "System" },
+    empty: {
+      all: "No notifications yet",
+      orders: "No purchase updates",
+      deals: "No quote request updates",
+      claims: "No problem report updates",
+      system: "No system notices",
+    },
+    hint: "Updates on your purchases, quote requests and problem reports show up here.",
+  },
+  supplier: {
+    tabs: { all: "All", orders: "Sales Orders", deals: "Quote Requests", claims: "Problem Reports", system: "System" },
+    empty: {
+      all: "No notifications yet",
+      orders: "No sales order updates",
+      deals: "No quote request updates",
+      claims: "No problem report updates",
+      system: "No system notices",
+    },
+    hint: "Updates on your sales orders, quote requests, payouts and problem reports show up here.",
+  },
+  admin: {
+    tabs: { all: "All", orders: "Orders", deals: "Quote Requests", claims: "Claims", system: "System" },
+    empty: {
+      all: "No notifications yet",
+      orders: "No order updates",
+      deals: "No quote request updates",
+      claims: "No claim updates",
+      system: "No system notices",
+    },
+    hint: "Updates on orders, quote requests and claims show up here.",
+  },
+};
+const TAB_ORDER: Tab[] = ["all", "orders", "deals", "claims", "system"];
 
 const ICONS: Record<NotificationCategory, LucideIcon> = {
   orders: PackageIcon,
@@ -40,20 +73,13 @@ const ICONS: Record<NotificationCategory, LucideIcon> = {
   system: BellIcon,
 };
 
-const EMPTY: Record<"all" | NotificationCategory, string> = {
-  all: "No notifications yet",
-  orders: "No order updates",
-  deals: "No quote or request updates",
-  claims: "No claim updates",
-  system: "No system notices",
-};
-
 /** Notifications grouped into category tabs. Viewing it marks everything read once, then refreshes the header count. */
 export function NotificationsList({ notifications, side }: { notifications: Notification[]; side: Side | null }) {
   const router = useRouter();
   // Remember what was unread on arrival so the "New" marks survive the refresh after marking read.
   const [unread] = useState(() => new Set(notifications.filter((n) => !n.readAt).map((n) => n.id)));
-  const [tab, setTab] = useState<"all" | NotificationCategory>("all");
+  const [tab, setTab] = useState<Tab>("all");
+  const words = WORDS[side ?? "admin"];
 
   useEffect(() => {
     if (unread.size === 0) return;
@@ -70,28 +96,28 @@ export function NotificationsList({ notifications, side }: { notifications: Noti
     <div className="flex flex-col gap-4">
       {/* Filter buttons (aria-pressed), not an ARIA tab widget: no arrow-key or tabpanel contract to keep. */}
       <div role="group" aria-label="Filter notifications" className="flex gap-1 overflow-x-auto border-b">
-        {TABS.map((t) => {
-          const count = t.id === "all" ? notifications.length : notifications.filter((n) => categoryOf(n) === t.id).length;
-          const active = tab === t.id;
+        {TAB_ORDER.map((id) => {
+          const count = id === "all" ? notifications.length : notifications.filter((n) => categoryOf(n) === id).length;
+          const active = tab === id;
           return (
             <button
-              key={t.id}
+              key={id}
               type="button"
               aria-pressed={active}
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(id)}
               className={cn(
                 "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap",
                 active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {t.label} ({count})
+              {words.tabs[id]} ({count})
             </button>
           );
         })}
       </div>
 
       {visible.length === 0 ? (
-        <EmptyState title={EMPTY[tab]}>{tab === "all" && "Updates on your orders, quotes and claims show up here."}</EmptyState>
+        <EmptyState title={words.empty[tab]}>{tab === "all" && words.hint}</EmptyState>
       ) : (
         <ul className="flex flex-col divide-y rounded-lg border">
           {visible.map((n) => {

@@ -11,7 +11,7 @@ const PAGE = 20;
 
 // shortcut: the feed holds only the 60 newest products, revealed 20 at a time; the marketplace pages the rest
 // on the server. Add server-side pages here only if the home page needs more than 60.
-/** Endless "Recommended" grid: loads more as you scroll, with a button for keyboard users and no-scroll cases. */
+/** Endless "New Listings" grid: loads more as you scroll, with a button for keyboard users and no-scroll cases. */
 export function ProductFeed({ products, suppliers, total }: { products: Product[]; suppliers: Supplier[]; total: number }) {
   const [shown, setShown] = useState(PAGE);
   const sentinel = useRef<HTMLDivElement>(null);

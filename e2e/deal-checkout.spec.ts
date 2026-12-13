@@ -28,8 +28,8 @@ test("an agreed offer is paid as downpayment, then balance", async ({ browser })
   await buyer.goto(`/buyer/messages?supplier=${SUPPLIER}`);
   await buyer.getByRole("textbox", { name: "Message" }).fill("Hi, 50 printed shirts please.");
   await buyer.getByRole("button", { name: "Send message" }).click();
-  await buyer.getByRole("button", { name: "Set an offer" }).click();
-  const form = buyer.locator("form", { has: buyer.getByRole("heading", { name: "Set an offer" }) });
+  await buyer.getByRole("button", { name: "Make an Offer" }).click();
+  const form = buyer.locator("form", { has: buyer.getByRole("heading", { name: "Make an Offer" }) });
   await form.getByLabel("Product", { exact: true }).fill("Printed Shirt");
   await form.getByLabel("Price per unit (₱)").fill("125");
   await form.getByLabel("Quantity").fill("50");

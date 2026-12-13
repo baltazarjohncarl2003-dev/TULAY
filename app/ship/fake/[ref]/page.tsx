@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Notice, Row, StatusPill } from "@/components/common";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { canPlayCourier } from "@/lib/auth";
 import { php } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +35,7 @@ async function CourierBody({ params }: { params: Promise<{ ref: string }> }) {
     <Card className="w-full max-w-lg">
       <CardHeader>
         <p className="text-sm font-bold tracking-tight text-primary">BUYSON</p>
-        <CardTitle>Test courier page</CardTitle>
+        <h1 className="font-heading text-base leading-snug font-medium">Test Courier Page</h1>
         <CardDescription>Move the parcel through each step to test tracking.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -47,7 +47,8 @@ async function CourierBody({ params }: { params: Promise<{ ref: string }> }) {
           <Row k="Order" v={shipment.orders?.ref ?? "—"} />
           <Row k="Tracking ref" v={shipment.tracking_ref} />
           <Row k="Status" v={<StatusPill status={shipment.status} />} />
-          <Row k="COD to collect" v={shipment.cod_amount_centavos > 0 ? php(shipment.cod_amount_centavos) : "None"} />
+          {/* COD is off; only an older cash-on-delivery shipment has an amount to collect. */}
+          {shipment.cod_amount_centavos > 0 && <Row k="Cash to collect" v={php(shipment.cod_amount_centavos)} />}
         </div>
 
         <CourierButtons trackingRef={shipment.tracking_ref} status={shipment.status} />

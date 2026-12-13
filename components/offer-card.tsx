@@ -1,6 +1,6 @@
 import { CheckCircle2Icon, HandshakeIcon, Undo2Icon, XCircleIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { dateTime, php } from "@/lib/format";
+import { dateTime, php, qty, unitWord } from "@/lib/format";
 import { type ChatOffer, type OfferStatus, percentLabel } from "@/lib/offers";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +68,7 @@ export function OfferCardView({
           {offer.productType ? `${offer.productName} · ${offer.productType}` : offer.productName}
         </Row>
         <Row label="Price per unit">{`${php(offer.unitPriceCentavos)} per ${offer.unit}`}</Row>
-        <Row label="Quantity">{`${offer.quantity.toLocaleString("en-PH")} ${offer.unit}`}</Row>
+        <Row label="Quantity">{`${qty(offer.quantity)} ${unitWord(offer.quantity, offer.unit)}`}</Row>
         <Row label="Subtotal">{php(offer.subtotalCentavos)}</Row>
         <Row label="Shipping">{php(offer.shippingFeeCentavos)}</Row>
       </dl>
@@ -79,7 +79,7 @@ export function OfferCardView({
         <Row label="Total" className="text-base font-bold">{php(offer.totalCentavos)}</Row>
         <Row label="Downpayment">{`${percentLabel(offer.downpaymentBps)} · ${php(offer.downpaymentCentavos)}`}</Row>
         <Row label="Balance">{php(offer.totalCentavos - offer.downpaymentCentavos)}</Row>
-        <Row label="Lead time">{`${offer.leadDays} days`}</Row>
+        <Row label="Lead time">{`${offer.leadDays} ${offer.leadDays === 1 ? "day" : "days"}`}</Row>
         {!!offer.specs && <Row label="Specifications" className="whitespace-pre-line">{offer.specs}</Row>}
         {!!offer.paymentTerms && <Row label="Payment terms">{offer.paymentTerms}</Row>}
         {!!offer.conditions && <Row label="Conditions" className="whitespace-pre-line">{offer.conditions}</Row>}
@@ -90,12 +90,12 @@ export function OfferCardView({
         <div className="mt-4 flex flex-wrap gap-2">
           {onAccept && (
             <Button size="sm" disabled={busy} onClick={onAccept}>
-              Accept offer
+              Accept Offer
             </Button>
           )}
           {onCounter && (
             <Button size="sm" variant="outline" disabled={busy} onClick={onCounter}>
-              Counter offer
+              Counteroffer
             </Button>
           )}
           {onReject && (
@@ -118,7 +118,7 @@ export function OfferCardView({
 export function OfferAnswerView({ answer, title }: { answer: ChatOffer; title: string }) {
   const accepted = answer.action === "accept";
   const Icon = accepted ? CheckCircle2Icon : answer.action === "reject" ? XCircleIcon : Undo2Icon;
-  const priceLine = `${php(answer.unitPriceCentavos)} per ${answer.unit} × ${answer.quantity.toLocaleString("en-PH")} ${answer.unit}`;
+  const priceLine = `${php(answer.unitPriceCentavos)} per ${answer.unit} × ${qty(answer.quantity)} ${unitWord(answer.quantity, answer.unit)}`;
 
   return (
     <article
