@@ -293,6 +293,8 @@ function useChatSelection(
   // The open chat's messages and offers; the list only carries summaries. One chat at a time.
   const [loaded, setLoaded] = useState<{ chatId: string; thread: ChatThread } | null>(null);
   const [olderPending, setOlderPending] = useState(false);
+  // Quick retries while a chat has not loaded at all (the list refresh that also retries can be far off).
+  const [retry, setRetry] = useState({ chatId: "", n: 0 });
   const olderBusy = useRef(false);
 
   const isDraft = !!draft && draft.id === openId;
@@ -304,12 +306,24 @@ function useChatSelection(
   const loading = !!open && !isDraft && !thread;
 
   // Loads the open chat's newest page, and again whenever the list refreshes (poll, realtime, after a send).
+  const retryN = retry.chatId === openKey ? retry.n : 0;
+  const loadedId = useRef<string | null>(null);
+  useEffect(() => {
+    loadedId.current = loaded?.chatId ?? null;
+  }, [loaded]);
   useEffect(() => {
     if (!openKey || isDraft) return;
     let stale = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const again = () => {
+      // Only while nothing is shown yet for this chat; afterwards the next list refresh retries.
+      if (stale || retryN >= 3 || loadedId.current === openKey) return;
+      timer = setTimeout(() => setRetry({ chatId: openKey, n: retryN + 1 }), 1500);
+    };
     fetchChatThread(openKey)
       .then((fresh) => {
-        if (stale || !fresh) return;
+        if (stale) return;
+        if (!fresh) return again();
         setLoaded((cur) =>
           cur?.chatId === openKey
             ? { chatId: openKey, thread: refreshThread(cur.thread, fresh) }
@@ -317,12 +331,14 @@ function useChatSelection(
         );
       })
       .catch(() => {
-        // Keep what is shown; the next refresh retries.
+        // Keep what is shown; retry soon if this chat has not loaded yet.
+        again();
       });
     return () => {
       stale = true;
+      clearTimeout(timer);
     };
-  }, [openKey, isDraft, data.loadedAt]);
+  }, [openKey, isDraft, data.loadedAt, retryN]);
 
   const loadOlder = useCallback(async () => {
     const chatId = loaded?.chatId;
