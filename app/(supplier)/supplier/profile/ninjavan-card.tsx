@@ -19,7 +19,7 @@ export function NinjaVanCard({ pickup, vehicles }: { pickup: PickupSettings | nu
       </p>
 
       <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <p className="text-sm font-medium sm:col-span-2">Pickup address</p>
+        <p className="text-sm font-medium sm:col-span-2">Pickup Address</p>
         <Field label="Sender name" name="senderName" errors={errors}>
           <Input id="senderName" name="senderName" maxLength={100} defaultValue={pickup?.sender_name ?? ""} />
         </Field>
@@ -35,11 +35,12 @@ export function NinjaVanCard({ pickup, vehicles }: { pickup: PickupSettings | nu
         <Field label="Barangay (optional)" name="barangay" errors={errors}>
           <Input id="barangay" name="barangay" maxLength={100} defaultValue={pickup?.barangay ?? ""} />
         </Field>
-        <Field label="City" name="city" errors={errors}>
-          <Input id="city" name="city" maxLength={100} defaultValue={pickup?.city ?? ""} />
+        {/* Field ids come from `name`; the Store Profile form above already uses city/province, so these get their own ids. */}
+        <Field label="City" name="pickupCity" errors={{ pickupCity: errors.city }}>
+          <Input id="pickupCity" name="city" maxLength={100} defaultValue={pickup?.city ?? ""} />
         </Field>
-        <Field label="Province" name="province" errors={errors}>
-          <Input id="province" name="province" maxLength={100} defaultValue={pickup?.province ?? ""} />
+        <Field label="Province" name="pickupProvince" errors={{ pickupProvince: errors.province }}>
+          <Input id="pickupProvince" name="province" maxLength={100} defaultValue={pickup?.province ?? ""} />
         </Field>
         <Field label="Postal code (optional)" name="postalCode" errors={errors}>
           <Input id="postalCode" name="postalCode" inputMode="numeric" maxLength={4} defaultValue={pickup?.postal_code ?? ""} />
@@ -80,7 +81,7 @@ export function NinjaVanCard({ pickup, vehicles }: { pickup: PickupSettings | nu
         )}
         <div className="flex items-end sm:col-span-2">
           <Button type="submit" disabled={pending}>
-            Save pickup settings
+            Save Pickup Settings
           </Button>
         </div>
       </form>

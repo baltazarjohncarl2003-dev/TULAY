@@ -48,7 +48,7 @@ export function ProductOptions({
 }) {
   return (
     <section className="flex flex-col gap-4 rounded-lg border p-4">
-      <h3 className="font-medium">Options and stock</h3>
+      <h3 className="font-medium">Options and Stock</h3>
       <OptionsEditor productId={productId} variants={variants} canList={canList} />
       <StockEditor productId={productId} variants={variants} stock={stock} canList={canList} />
     </section>
@@ -104,7 +104,7 @@ function OptionsEditor({
             onChange={(e) => setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, name: e.target.value } : x)))}
           />
           <Input
-            aria-label={`Option ${i + 1} price change (PHP)`}
+            aria-label={`Option ${i + 1} price change (₱)`}
             inputMode="decimal"
             placeholder="0.00"
             value={r.priceDelta}
@@ -139,10 +139,10 @@ function OptionsEditor({
             setNextKey(nextKey + 1);
           }}
         >
-          <PlusIcon /> Add option
+          <PlusIcon /> Add Option
         </Button>
         <Button type="button" size="sm" disabled={pending || !canList} onClick={save}>
-          Save options
+          Save Options
         </Button>
       </div>
     </div>
@@ -225,7 +225,7 @@ function StockInput({
           onChange={(e) => setValue(e.target.value)}
         />
         <Button type="button" size="sm" variant="outline" disabled={pending || !canList} onClick={save}>
-          Save stock
+          Save Stock
         </Button>
       </div>
       {error && (

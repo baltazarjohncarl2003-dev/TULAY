@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { RequestBalanceButton } from "@/components/balance-actions";
+import Link from "next/link";
 import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
+import { OrderPills } from "@/components/order-status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { manualRefundsByOrder } from "@/lib/data/claims";
 import { getOrder, payoutDelayDays, signedOrderFileUrls } from "@/lib/data/orders";
@@ -11,7 +13,7 @@ import { getCourier } from "@/lib/shipping";
 import { FulfilmentActions, HandoverCard } from "./fulfilment-actions";
 import { ProofUpload } from "./proof-upload";
 
-export const metadata = { title: "Order Details" };
+export const metadata = { title: "Sales Order" };
 
 // The courier that can book from BUYSON. The fake one throws in production; the page must still render there.
 function bookableCourier() {
@@ -42,10 +44,11 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
   const manualRefunded = manual[order.id] ?? 0;
   const receive = youReceive(order, manualRefunded, nets[order.id]);
   const eligibleAt = payoutEligibleAt(order, delay);
-  const cod = order.paymentOption === "cod";
   const balance = order.totalCentavos - order.paidOnlineCentavos;
   const balanceUnpaid =
     order.paymentOption === "split" && balance > 0 && order.status !== "pending_payment" && order.status !== "cancelled";
+  // Until BUYSON books the courier, the buyer's delivery fee is still counted in; the booked price comes off at booking.
+  const receiveIsEstimate = order.fulfilmentMode === "courier" && !order.shipment && order.status !== "cancelled";
   const latestProof = order.proofs.at(-1);
   const canSendProof =
     (order.status === "paid" || order.status === "confirmed") && !order.proofApprovedAt && latestProof?.status !== "sent";
@@ -57,11 +60,14 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
 
   return (
     <>
+      <Link href="/supplier/orders" className="mb-2 inline-block text-sm text-primary underline underline-offset-4">
+        <span aria-hidden="true">← </span>Sales Orders
+      </Link>
       <PageHeader
-        eyebrow="Order"
-        title={order.ref}
-        description={`${cod ? "Confirmed (COD)" : "Paid"} ${date(order.paidAt)}`}
-        actions={<StatusPill status={order.status} />}
+        eyebrow="Sales Orders"
+        title={`Sales Order ${order.ref}`}
+        description={`Ordered ${date(order.createdAt)}${order.paidAt ? ` · first payment ${date(order.paidAt)}` : ""}`}
+        actions={<OrderPills order={order} />}
       />
 
       {balanceUnpaid && (
@@ -97,9 +103,14 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
           />
           <Row k="Payment gateway fee (paid by you)" v={php(order.gatewayFeeCentavos)} />
           <Row k="Refunds paid online" v={php(refunded)} />
-          {manualRefunded > 0 && <Row k="Paid back directly (COD)" v={php(manualRefunded)} />}
+          {manualRefunded > 0 && <Row k="Paid back directly by you" v={php(manualRefunded)} />}
           <div className="mt-2 border-t pt-2">
-            <Row k="You receive" v={receive === null ? "—" : php(receive)} />
+            <Row k={receiveIsEstimate ? "You receive (estimate)" : "You receive"} v={receive === null ? "—" : php(receive)} />
+            {receiveIsEstimate && (
+              <p className="text-xs text-muted-foreground">
+                Includes the delivery fee the buyer paid. When the courier pickup is booked, the booked courier price is taken off.
+              </p>
+            )}
           </div>
           <div className="mt-2 border-t pt-2">
             <Row k="Delivered" v={date(order.deliveredAt)} />
@@ -117,7 +128,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
 
       <section className="mb-6 rounded-lg border bg-card p-4">
         <h2 className="mb-2 font-semibold">Delivery</h2>
-        <Row k="Mode" v={label(order.fulfilmentMode)} />
+        <Row k="Method" v={label(order.fulfilmentMode)} />
         <Row k="Deliver to" v={addressLine} />
         {order.paymentOption === "cod" && (
           <>
@@ -186,7 +197,8 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
                       </div>
                       {urls[p.storagePath] && (
                         <a href={urls[p.storagePath]} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-                          Open proof
+                          Open Proof v{p.version}
+                          <span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       )}
                       {p.note && <span>Your note: {p.note}</span>}

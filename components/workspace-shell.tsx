@@ -99,7 +99,7 @@ function accountMenuProps(role: Role, user: SessionUser | null) {
   const links = [...ACCOUNT_LINKS[role]];
   // Only a verified store has a public page.
   if (role === "supplier" && user?.supplier?.status === "verified") {
-    links.splice(2, 0, { href: `/suppliers/${user.supplier.id}`, label: "View Storefront", newTab: true });
+    links.splice(2, 0, { href: `/suppliers/${user.supplier.id}?preview=1`, label: "Preview Store", newTab: true });
   }
   return {
     name: role === "supplier" && store ? store : person,
@@ -236,6 +236,22 @@ export function WorkspaceShell({ role, children }: { role: Role; children: React
             </span>
           </Link>
           <WorkspaceLabel role={role} />
+          {role === "supplier" && (
+            // Seller search covers this store only, never the marketplace (phones reach it under Overview).
+            <form action="/supplier/search" method="get" role="search" aria-label="Your store" className="ml-2 hidden max-w-sm flex-1 lg:flex">
+              <label htmlFor="store-search" className="sr-only">
+                Search your products, sales orders and quote requests
+              </label>
+              <input
+                id="store-search"
+                name="q"
+                type="search"
+                maxLength={80}
+                placeholder="Search your store"
+                className="h-9 w-full rounded-full border bg-background px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </form>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
             {role !== "admin" && (
               <Suspense fallback={null}>

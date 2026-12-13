@@ -1,6 +1,5 @@
 "use client";
 
-import { Notice } from "@/components/common";
 import { Field, useServerForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +13,7 @@ export function DiscoveryForm({
   keywords,
   maxQuantity,
 }: {
-  /** Only approved suppliers may change matching preferences (kept from the demo form). */
+  /** Only verified sellers may change matching preferences; the page shows why (sellerGate). */
   approved: boolean;
   autoInvites: boolean;
   deliveryAreas: string;
@@ -25,10 +24,6 @@ export function DiscoveryForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5 rounded-lg border bg-card p-4 sm:p-6">
-      {!approved && (
-        <Notice tone="warn">Your supplier business profile must be approved first.</Notice>
-      )}
-
       {/* A disabled fieldset disables every control inside it, including the submit button. */}
       <fieldset disabled={!approved} className="flex flex-col gap-5">
         <label className="flex items-center gap-2 text-sm font-medium">
@@ -38,11 +33,11 @@ export function DiscoveryForm({
             defaultChecked={autoInvites}
             className="size-4 accent-primary"
           />
-          Enable automatic RFQ invitations
+          Invite me to matching quote requests automatically
         </label>
         <p className="text-sm text-muted-foreground">
-          When BUYSON approves a request, it automatically invites only suppliers who turned this on and whose category
-          matches.
+          When BUYSON approves a quote request, it automatically invites only sellers who turned this on and whose
+          category matches.
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -89,13 +84,13 @@ export function DiscoveryForm({
         </div>
 
         <p className="text-sm text-muted-foreground">
-          We only invite your business for approved product listings in matching categories, appropriate MOQs, and
-          declared delivery locations. You can decline any RFQ.
+          We only invite your business for approved product listings in matching categories, a suitable minimum order
+          (MOQ) and your declared delivery locations. You can decline any invitation.
         </p>
 
         <div>
           <Button type="submit" disabled={pending}>
-            Save automatic matching preferences
+            Save Matching Preferences
           </Button>
         </div>
       </fieldset>

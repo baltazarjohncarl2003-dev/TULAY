@@ -8,7 +8,7 @@ export default async function SupplierNotificationsPage() {
   const notifications = await listMyNotifications("supplier");
   return (
     <>
-      <PageHeader title="Notifications" description="Your latest 50 updates, newest first. Opening this page marks them read." />
+      <PageHeader eyebrow="Messages" title="Notifications" description="Your latest 50 updates, newest first. Opening this page marks them read." />
       <NotificationsList notifications={notifications} side="supplier" />
     </>
   );

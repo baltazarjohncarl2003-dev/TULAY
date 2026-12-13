@@ -43,12 +43,13 @@ export function AccountForm({
 }) {
   const { errors, onSubmit, pending } = useServerForm(accountSectionSchemas[section], (raw) => saveProfile(raw, section), "Profile saved");
   const buyer = role === "buyer";
+  const seller = role === "supplier";
   const completion = profileCompletion(profile, buyer ? BUYER_COMPLETION_FIELDS : COMPLETION_FIELDS);
   const personal = section !== "business";
   const business = section !== "personal";
   // "personal" and "business" are the buyer pages; "all" is the seller and admin page (Stage D wording).
   const copy = {
-    all: { title: "Personal and business details", submit: "Save profile" },
+    all: { title: "Personal and Business Details", submit: "Save Profile" },
     personal: { title: "Personal Details", submit: "Save Details" },
     business: { title: "Business Details", submit: "Save Business Details" },
   }[section];
@@ -64,13 +65,16 @@ export function AccountForm({
           {buyer && (
             <p className="text-xs text-muted-foreground">If you also sell on BUYSON, this picture is your store logo too.</p>
           )}
+          {seller && (
+            <p className="text-xs text-muted-foreground">This picture is also your store logo: changing it replaces the logo on your storefront.</p>
+          )}
           <h2 className="text-lg font-semibold">{heading}</h2>
           <p className="text-sm break-all text-muted-foreground">{profile.email}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {/* One account buys and sells, so buyers get no account-type pill. */}
             {!buyer && (
-              <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground capitalize">
-                {role}
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+                {seller ? "Seller" : "Admin"}
               </span>
             )}
             <StatusPill status={profile.status} />
@@ -95,9 +99,9 @@ export function AccountForm({
               <p className="mt-1 text-muted-foreground">Add: {completion.missing.join(", ")}</p>
             )}
           </div>
-          {role === "supplier" && (
+          {seller && (
             <Link href="/supplier/profile" className={buttonVariants({ variant: "outline" })}>
-              Edit storefront profile
+              Edit Store Profile
             </Link>
           )}
           {role === "buyer" && section === "personal" && (
@@ -119,6 +123,16 @@ export function AccountForm({
           <CardDescription>
             {section === "business" ? (
               "Suppliers you order from or select for a quote request see your business name and location so they can quote and fulfil the order."
+            ) : seller ? (
+              <>
+                Your details as the account holder. Buyers see your store as set on your Store Profile, not these details.
+                When you buy on BUYSON, suppliers you order from or select for a quote request see your name, business
+                name, email and mobile number so they can fulfil the order. Nobody else sees them. See our{" "}
+                <Link href="/privacy" className="text-primary underline">
+                  privacy notice
+                </Link>
+                .
+              </>
             ) : (
               <>
                 Suppliers you order from or select {buyer ? "for a quote request" : "in an RFQ"} see your name, business name, email and mobile number so they
@@ -149,8 +163,13 @@ export function AccountForm({
               </Field>
             )}
             {business && (
-              <Field label={buyer ? "Business name" : "Business / store name"} name="businessName" errors={errors}>
-                <Input id="businessName" name="businessName" placeholder="Optional for individual buyers" defaultValue={profile.businessName} />
+              <Field
+                label={buyer || seller ? "Business name" : "Business / store name"}
+                name="businessName"
+                errors={errors}
+                hint={seller ? "Used when you buy. Your store's name is the trading name on your Store Profile." : undefined}
+              >
+                <Input id="businessName" name="businessName" placeholder={seller ? undefined : "Optional for individual buyers"} defaultValue={profile.businessName} />
               </Field>
             )}
             {business && (
@@ -175,7 +194,7 @@ export function AccountForm({
             )}
             {business && (
               <Field label="About your business (optional)" name="about" errors={errors} className="sm:col-span-2">
-                <Textarea id="about" name="about" placeholder="Describe your business and sourcing interests" defaultValue={profile.about} />
+                <Textarea id="about" name="about" placeholder={seller ? "Describe your business" : "Describe your business and sourcing interests"} defaultValue={profile.about} />
               </Field>
             )}
             <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">

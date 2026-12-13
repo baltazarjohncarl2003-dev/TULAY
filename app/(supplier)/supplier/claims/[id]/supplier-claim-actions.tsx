@@ -1,11 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Field, useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,13 +47,11 @@ const replacementSchema = z.object({ note: z.string().trim().max(500, "Keep the 
 
 type Errors = Record<string, string[] | undefined>;
 
-/** Result of an action that accepted the claim although the online refund still has to be retried (see respondClaim). */
-const ACCEPTED_PENDING = "Claim accepted.";
-
 /** Shows only the step the claim is waiting on. The database checks every step again. */
 export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: Claim; claimableLeftCentavos?: number }) {
-  const router = useRouter();
   const { run, pending } = useServerAction();
+  // The validated acceptance waiting for the seller to confirm it in the dialog.
+  const [toAccept, setToAccept] = useState<z.output<typeof acceptSchema> | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   /** Validates on the client for instant inline errors; `names` maps schema keys to field ids. */
   function check<S extends z.ZodType>(schema: S, value: unknown, names: Record<string, string> = {}) {
@@ -82,29 +81,21 @@ export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: 
     function onAccept(e: React.FormEvent<HTMLFormElement>) {
       e.preventDefault();
       const v = check(acceptSchema, { remedy, refund, returnRequired: mustReturn || askBack, note: acceptNote }, { note: "accept-note" });
-      if (!v) return;
-      run(async () => {
-        const res = await respondClaim(id, { accept: true, ...v });
-        if (!res.ok && res.error.startsWith(ACCEPTED_PENDING)) {
-          // Accepted, only the refund is delayed: a warning, not an error. run() treats undefined as handled.
-          toast.warning(res.error);
-          router.refresh();
-          return undefined as never;
-        }
-        return res;
-      }, "Claim accepted");
+      if (v) setToAccept(v);
     }
+    // An unsettled refund comes back as success with a notice (respondClaim), shown as a warning.
+    const accept = (v: z.output<typeof acceptSchema>) => run(() => respondClaim(id, { accept: true, ...v }), "Problem report accepted");
     function onReject(e: React.FormEvent<HTMLFormElement>) {
       e.preventDefault();
       const v = check(rejectSchema, { note: rejectNote }, { note: "reject-note" });
       if (!v) return;
-      run(() => respondClaim(id, { accept: false, note: v.note }), "Claim rejected");
+      run(() => respondClaim(id, { accept: false, note: v.note }), "Problem report rejected");
     }
     return (
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Accept the claim</CardTitle>
+            <CardTitle>Accept This Problem Report</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={onAccept} noValidate className="flex flex-col gap-3">
@@ -127,7 +118,7 @@ export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: 
               </fieldset>
               {remedy === "refund" && (
                 <Field
-                  label="Refund amount (PHP)"
+                  label="Refund amount (₱)"
                   name="refund"
                   errors={errors}
                   hint={claimableLeftCentavos === undefined ? "Up to what is still refundable on this order." : `Up to ${php(claimableLeftCentavos)}`}
@@ -152,12 +143,45 @@ export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: 
                 Accept
               </Button>
             </form>
+            <Dialog open={toAccept !== null} onOpenChange={(o) => !o && setToAccept(null)}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Accept problem report {claim.ref}?</DialogTitle>
+                  <DialogDescription render={<div />}>
+                    {toAccept?.remedy === "refund" ? (
+                      <p>
+                        The buyer gets a refund of <strong>{php(toCentavos(toAccept.refund) ?? 0)}</strong>
+                        {claim.type === "return" ? ", less your restocking fee if you set one," : ""}
+                        {toAccept.returnRequired ? " once you confirm the item came back." : " now."} A refund cannot be undone.
+                      </p>
+                    ) : (
+                      <p>You agree to send the buyer a replacement{toAccept?.returnRequired ? " after the item comes back" : ""}.</p>
+                    )}
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setToAccept(null)}>
+                    Not Yet
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => {
+                      if (toAccept) accept(toAccept);
+                      setToAccept(null);
+                    }}
+                  >
+                    Accept
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Reject the claim</CardTitle>
+            <CardTitle>Reject This Problem Report</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={onReject} noValidate className="flex flex-col gap-3">
@@ -193,14 +217,21 @@ export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: 
                 <Input id="tracking" name="tracking" value={trackingRef} onChange={(e) => setTrackingRef(e.target.value)} />
               </Field>
               <Button type="submit" disabled={pending} className="w-fit">
-                Save tracking reference
+                Save Tracking Reference
               </Button>
             </form>
           )}
           <div>
-            <Button disabled={pending} onClick={() => run(() => confirmReturnReceived(id), "Return marked as received")}>
-              Item received
-            </Button>
+            <ConfirmButton
+              label="Item Received"
+              title={`Did the item for ${claim.ref} come back?`}
+              confirmLabel="Item Received"
+              cancelLabel="Not Yet"
+              pending={pending}
+              onConfirm={() => run(() => confirmReturnReceived(id), "Return marked as received")}
+            >
+              Confirm only once you have the item. If the buyer is owed a refund, it is sent next and cannot be undone.
+            </ConfirmButton>
           </div>
         </CardContent>
       </Card>
@@ -217,7 +248,7 @@ export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Pay the buyer back</CardTitle>
+          <CardTitle>Pay the Buyer Back</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p className="text-sm">
@@ -228,7 +259,7 @@ export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: 
               <Input id="reference" name="reference" value={reference} onChange={(e) => setReference(e.target.value)} />
             </Field>
             <Button type="submit" disabled={pending} className="w-fit">
-              Paid back directly
+              Record Refund Sent
             </Button>
           </form>
         </CardContent>
@@ -254,7 +285,7 @@ export function SupplierClaimActions({ claim, claimableLeftCentavos }: { claim: 
               <Textarea id="replacement-note" name="replacement-note" value={replacementNote} onChange={(e) => setReplacementNote(e.target.value)} />
             </Field>
             <Button type="submit" disabled={pending} className="w-fit">
-              Replacement sent
+              Mark Replacement Sent
             </Button>
           </form>
         </CardContent>

@@ -1,25 +1,29 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Field, NativeSelect } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { addDocument } from "@/lib/actions/supplier";
+import { titleCase } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { SUPPLIER_DOCUMENT_KINDS, SUPPLIER_DOCUMENT_MAX_BYTES, SUPPLIER_DOCUMENT_TYPES } from "@/lib/validation/forms";
 
 const EXTENSIONS: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 
-export function DocumentUpload({ supplierId }: { supplierId: string }) {
+type DocumentKind = keyof typeof SUPPLIER_DOCUMENT_KINDS;
+
+/** `defaultKind`: the first required document still missing, so the usual next upload is preselected. */
+export function DocumentUpload({ supplierId, defaultKind }: { supplierId: string; defaultKind: DocumentKind }) {
   const router = useRouter();
+  const [kind, setKind] = useState<DocumentKind>(defaultKind);
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const kind = String(fd.get("kind"));
     const file = fd.get("file");
     // An empty file input still yields a File with size 0, so treat that as "none chosen".
     if (!(file instanceof File) || file.size === 0) {
@@ -59,7 +63,7 @@ export function DocumentUpload({ supplierId }: { supplierId: string }) {
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <Field label="Document type" name="kind">
-        <NativeSelect id="kind" name="kind">
+        <NativeSelect id="kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value as DocumentKind)}>
           {Object.entries(SUPPLIER_DOCUMENT_KINDS).map(([value, text]) => (
             <option key={value} value={value}>
               {text}
@@ -77,7 +81,7 @@ export function DocumentUpload({ supplierId }: { supplierId: string }) {
         />
       </Field>
       <Button type="submit" disabled={pending}>
-        Upload
+        Upload {titleCase(SUPPLIER_DOCUMENT_KINDS[kind])}
       </Button>
     </form>
   );

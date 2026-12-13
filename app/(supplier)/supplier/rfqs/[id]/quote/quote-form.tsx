@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/common";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Field, NativeSelect, useServerForm } from "@/components/form";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { submitQuote } from "@/lib/actions/deals";
@@ -37,16 +38,19 @@ export function QuoteForm({
   rfq,
   latest,
   idempotencyKey,
+  cancelHref,
 }: {
   rfq: Rfq;
   latest: Quote | undefined;
   idempotencyKey: string;
+  /** The quote request page this form was opened from. */
+  cancelHref: string;
 }) {
   const router = useRouter();
   const { errors, onSubmit, pending } = useServerForm(
     quoteSchema,
     (raw) => submitQuote(rfq.id, raw),
-    "Quotation submitted",
+    latest ? "Revised quote sent" : "Quote sent",
     () => router.push("/supplier/rfqs/" + rfq.id),
   );
   const [today] = useState(todayIso);
@@ -65,7 +69,7 @@ export function QuoteForm({
           <Input id="quantity" name="quantity" type="number" min={1} defaultValue={latest?.quantity ?? rfq.quantity} />
         </Field>
 
-        <Field label="Unit price (PHP)" name="unitPrice" errors={errors}>
+        <Field label="Unit price (₱)" name="unitPrice" errors={errors}>
           <Input
             id="unitPrice"
             name="unitPrice"
@@ -75,7 +79,7 @@ export function QuoteForm({
           />
         </Field>
 
-        <Field label="Setup fee (PHP)" name="setupFee" errors={errors}>
+        <Field label="Setup fee (₱)" name="setupFee" errors={errors}>
           <Input
             id="setupFee"
             name="setupFee"
@@ -85,7 +89,7 @@ export function QuoteForm({
           />
         </Field>
 
-        <Field label="Shipping fee (PHP)" name="shippingFee" errors={errors}>
+        <Field label="Shipping fee (₱)" name="shippingFee" errors={errors}>
           <Input
             id="shippingFee"
             name="shippingFee"
@@ -95,7 +99,7 @@ export function QuoteForm({
           />
         </Field>
 
-        <Field label="Applicable tax amount (PHP)" name="tax" errors={errors}>
+        <Field label="Applicable tax amount (₱)" name="tax" errors={errors}>
           <Input
             id="tax"
             name="tax"
@@ -175,7 +179,7 @@ export function QuoteForm({
                 name="tierUnitPrice"
                 inputMode="decimal"
                 placeholder="0.00"
-                aria-label={`Tier ${i + 1} unit price (PHP)`}
+                aria-label={`Tier ${i + 1} unit price (₱)`}
                 value={t.unitPrice}
                 onChange={(e) => setTiers((rows) => rows.map((r) => (r.key === t.key ? { ...r, unitPrice: e.target.value } : r)))}
               />
@@ -201,7 +205,7 @@ export function QuoteForm({
                 setNextKey(nextKey + 1);
               }}
             >
-              <PlusIcon /> Add tier
+              <PlusIcon /> Add Tier
             </Button>
           </div>
           {tierErrors.map((m) => (
@@ -217,13 +221,16 @@ export function QuoteForm({
       </div>
 
       <Notice>
-        {"Known total = quantity × unit price + the fees you fill in. Blank fees show as 'not provided', not zero."}
+        Estimated total = quantity × unit price + the fees you fill in. Blank fees show as “not provided”, not zero.
       </Notice>
 
-      <div>
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}>
-          Submit quotation version
+          {latest ? "Send Revised Quote" : "Send Quote"}
         </Button>
+        <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
+          Cancel
+        </Link>
       </div>
     </form>
   );

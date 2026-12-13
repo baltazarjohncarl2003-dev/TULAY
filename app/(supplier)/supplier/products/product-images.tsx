@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useTransition } from "react";
 import { toast } from "sonner";
+import { ConfirmButton } from "@/components/confirm-button";
 import { useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,11 +18,14 @@ const BUCKET_MARKER = "/product-media/";
 export function ProductImages({
   supplierId,
   productId,
+  productTitle,
   imageUrls,
   canList,
 }: {
   supplierId: string;
   productId: string;
+  /** Names the listing in the image alt text and the removal dialog. */
+  productTitle: string;
   imageUrls: string[];
   /** False for suspended or unverified suppliers: the database refuses every change. */
   canList: boolean;
@@ -69,20 +73,23 @@ export function ProductImages({
     <div className="flex flex-col gap-3">
       {imageUrls.length > 0 && (
         <ul className="flex flex-wrap gap-3">
-          {imageUrls.map((url) => (
+          {imageUrls.map((url, i) => (
             <li key={url} className="flex flex-col gap-1">
               <div className="relative size-20 overflow-hidden rounded-md border">
-                <Image src={url} alt="" fill unoptimized sizes="5rem" className="object-cover" />
+                <Image src={url} alt={`${productTitle}, image ${i + 1}`} fill unoptimized sizes="5rem" className="object-cover" />
               </div>
-              <Button
-                type="button"
+              <ConfirmButton
+                label={`Remove Image ${i + 1}`}
+                title={`Remove image ${i + 1}?`}
+                confirmLabel="Remove Image"
                 variant="outline"
                 size="sm"
-                disabled={removing || !canList}
-                onClick={() => run(() => removeProductMedia(url.split(BUCKET_MARKER)[1] ?? ""), "Image removed")}
+                disabled={!canList}
+                pending={removing}
+                onConfirm={() => run(() => removeProductMedia(url.split(BUCKET_MARKER)[1] ?? ""), "Image removed")}
               >
-                Remove
-              </Button>
+                This image is deleted from “{productTitle}” at once and cannot be restored. You can upload it again later.
+              </ConfirmButton>
             </li>
           ))}
         </ul>
@@ -100,7 +107,7 @@ export function ProductImages({
           />
         </div>
         <Button type="submit" disabled={pending || !canList}>
-          Upload image
+          Upload Image
         </Button>
       </form>
     </div>

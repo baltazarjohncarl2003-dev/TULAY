@@ -136,7 +136,7 @@ export async function respondClaim(claimId: string, raw: Record<string, unknown>
   const settled = await settleIfRefund(claimId);
   // The claim is accepted and stays refund_pending; finance re-sends the gateway refund. Not a failure for the supplier.
   if (!settled.ok && d.accept) {
-    return { ok: false, error: "Claim accepted. The refund could not be sent yet; BUYSON finance will retry it." };
+    return { ok: true, notice: "Problem report accepted. The refund could not be sent yet; BUYSON will retry it." };
   }
   return settled;
 }
@@ -146,7 +146,9 @@ export async function confirmReturnReceived(claimId: string): Promise<ActionResu
   const supabase = await createClient();
   const { error } = await supabase.rpc("confirm_return_received", { p_claim_id: claimId });
   if (error) return dbError(error);
-  return settleIfRefund(claimId);
+  // The return is recorded either way; a refund that did not go out yet is retried by BUYSON, not a failure here.
+  const settled = await settleIfRefund(claimId);
+  return settled.ok ? settled : { ok: true, notice: "Return recorded. The refund could not be sent yet; BUYSON will retry it." };
 }
 
 /** Supplier: the cash-on-delivery part was paid back directly (GCash / bank transfer reference). */

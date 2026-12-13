@@ -53,7 +53,7 @@ export function RestockingFee({ currentBps, capBps }: { currentBps: number; capB
         <Input id="percent" name="percent" inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} />
       </Field>
       <Button type="submit" disabled={pending} className="w-fit">
-        Save restocking fee
+        Save Restocking Fee
       </Button>
     </form>
   );

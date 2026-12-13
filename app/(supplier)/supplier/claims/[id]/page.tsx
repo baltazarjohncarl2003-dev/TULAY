@@ -1,16 +1,18 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader, Row, StatusPill } from "@/components/common";
 import { ClaimThread } from "@/components/claim-thread";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/lib/auth";
+import { CLAIM_TYPE_LABEL, claimStatusLabel } from "@/lib/claim-display";
 import { getClaim, manualRefundsByOrder } from "@/lib/data/claims";
 import { getOrder, signedOrderFileUrls } from "@/lib/data/orders";
 import { claimableLeft } from "@/lib/data/payouts";
 import { mySupplierId } from "@/lib/data/supplier";
-import { date, sentence, php } from "@/lib/format";
+import { date, dateTime, sentence, php } from "@/lib/format";
 import { SupplierClaimActions } from "./supplier-claim-actions";
 
-export const metadata = { title: "Claim Details" };
+export const metadata = { title: "Problem Report" };
 
 export default async function SupplierClaimPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,24 +32,42 @@ export default async function SupplierClaimPage({ params }: { params: Promise<{ 
 
   return (
     <>
+      <Link href="/supplier/claims" className="mb-3 inline-block text-sm text-primary hover:underline">
+        <span aria-hidden="true">← </span>Problems & Returns
+      </Link>
       <PageHeader
-        eyebrow="Claim"
-        title={claim.ref}
-        description={`Order ${claim.orderRef} · opened ${date(claim.createdAt)}`}
-        actions={<StatusPill status={claim.status} />}
+        eyebrow="Sales Orders"
+        title={`Problem Report ${claim.ref}`}
+        description={
+          <>
+            Sales order{" "}
+            <Link href={`/supplier/orders/${claim.orderId}`} className="text-primary underline">
+              {claim.orderRef}
+            </Link>{" "}
+            · opened {date(claim.createdAt)}
+          </>
+        }
+        actions={<StatusPill status={claim.status} label={claimStatusLabel(claim.status)} />}
       />
 
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Claim</CardTitle>
+            <CardTitle>Problem Report</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col">
-            <Row k="Type" v={sentence(claim.type)} />
-            <Row k="Items" v={claim.itemIds.length === 0 ? "Whole order" : items.map((i) => i.title).join(", ") || `${claim.itemIds.length} item(s)`} />
+            <Row k="Type" v={CLAIM_TYPE_LABEL[claim.type]} />
+            <Row
+              k="Items"
+              v={
+                claim.itemIds.length === 0
+                  ? "Whole order"
+                  : items.map((i) => i.title).join(", ") || `${claim.itemIds.length} ${claim.itemIds.length === 1 ? "item" : "items"}`
+              }
+            />
             <Row k="Item must come back" v={claim.returnRequired ? "Yes" : "No"} />
             {claim.returnPayer && <Row k="Return paid by" v={sentence(claim.returnPayer)} />}
-            {claim.raNumber && <Row k="RA number" v={claim.raNumber} />}
+            {claim.raNumber && <Row k="Return authorization (RA) number" v={claim.raNumber} />}
             {claim.returnTrackingRef && <Row k="Return tracking" v={claim.returnTrackingRef} />}
             {claim.returnReceivedAt && <Row k="Item received" v={date(claim.returnReceivedAt)} />}
           </CardContent>
@@ -55,7 +75,7 @@ export default async function SupplierClaimPage({ params }: { params: Promise<{ 
 
         <Card>
           <CardHeader>
-            <CardTitle>Description from the buyer</CardTitle>
+            <CardTitle>Description From the Buyer</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <p className="text-sm whitespace-pre-wrap">{claim.description}</p>
@@ -118,8 +138,8 @@ export default async function SupplierClaimPage({ params }: { params: Promise<{ 
             {claim.history.map((h, i) => (
               <li key={`${h.createdAt}-${i}`} className="flex flex-col gap-1 border-l-2 pl-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill status={h.toStatus} />
-                  <span className="text-muted-foreground">{date(h.createdAt)}</span>
+                  <StatusPill status={h.toStatus} label={claimStatusLabel(h.toStatus)} />
+                  <span className="text-muted-foreground">{dateTime(h.createdAt)}</span>
                 </div>
                 {h.note && <p className="text-muted-foreground">{h.note}</p>}
               </li>

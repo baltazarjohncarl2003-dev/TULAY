@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { EmptyState, PageHeader, StatusPill } from "@/components/common";
+import { EmptyState, Notice, PageHeader, StatusPill } from "@/components/common";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSessionUser } from "@/lib/auth";
+import { CLAIM_TYPE_LABEL, claimStatusLabel } from "@/lib/claim-display";
 import { claimSettings, listClaims } from "@/lib/data/claims";
-import { date, sentence } from "@/lib/format";
+import { date } from "@/lib/format";
+import { sellerGate } from "@/lib/seller-status";
 import { createClient } from "@/lib/supabase/server";
 import { RestockingFee } from "./restocking-fee";
 
-export const metadata = { title: "Claims" };
+export const metadata = { title: "Problems & Returns" };
 
 /** Basis points as a percent text with integer math only ("250" -> "2.5"). */
 function percentText(bps: number): string {
@@ -31,33 +34,56 @@ export default async function SupplierClaimsPage() {
       : { data: null, error: null },
   ]);
   if (error) throw new Error(error.message);
+  const gate = sellerGate(user.supplier?.status ?? "none");
+  const capBps = settings.restockingFeeMaxBps;
 
   return (
     <>
       <PageHeader
-        eyebrow="Supplier"
-        title="Claims"
-        description="Claims on your orders. Answer each open claim within the response time shown."
+        eyebrow="Sales Orders"
+        title="Problems & Returns"
+        description="Problems buyers report on your orders. Answer each open report within the response time shown."
       />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Restocking fee</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            {`Charged only on change-of-mind returns. BUYSON's cap is ${percentText(settings.restockingFeeMaxBps)}% (0% = restocking fees are off).`}
-          </p>
-          <RestockingFee currentBps={supplier?.restocking_fee_bps ?? 0} capBps={settings.restockingFeeMaxBps} />
-        </CardContent>
-      </Card>
+      {gate ? (
+        <div className="mb-6">
+          <Notice tone="warn">
+            <div className="flex flex-col items-start gap-2">
+              <p>
+                <strong>{gate.title}.</strong> {gate.text}
+              </p>
+              <Link href={gate.action.href} className={buttonVariants({ size: "sm" })}>
+                {gate.action.label}
+              </Link>
+            </div>
+          </Notice>
+        </div>
+      ) : (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Restocking Fee</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {capBps === 0 ? (
+              <p className="text-sm text-muted-foreground">Restocking fees are off on BUYSON for now.</p>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {`Charged only on change-of-mind returns. BUYSON's cap is ${percentText(capBps)}%.`}
+                </p>
+                <RestockingFee currentBps={supplier?.restocking_fee_bps ?? 0} capBps={capBps} />
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {claims.length ? (
         <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Claim</TableHead>
+                <TableHead>Report</TableHead>
                 <TableHead>Order</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Status</TableHead>
@@ -72,11 +98,15 @@ export default async function SupplierClaimsPage() {
                       {c.ref}
                     </Link>
                   </TableCell>
-                  <TableCell>{c.orderRef}</TableCell>
-                  <TableCell>{sentence(c.type)}</TableCell>
+                  <TableCell>
+                    <Link href={`/supplier/orders/${c.orderId}`} className="text-primary underline">
+                      {c.orderRef}
+                    </Link>
+                  </TableCell>
+                  <TableCell>{CLAIM_TYPE_LABEL[c.type]}</TableCell>
                   <TableCell>
                     <div className="flex flex-col items-start gap-1">
-                      <StatusPill status={c.status} />
+                      <StatusPill status={c.status} label={claimStatusLabel(c.status)} />
                       {c.status === "open" && (
                         <span className="text-xs text-muted-foreground">Answer within {settings.responseDays} days</span>
                       )}
@@ -89,7 +119,7 @@ export default async function SupplierClaimsPage() {
           </Table>
         </div>
       ) : (
-        <EmptyState title="No claims">Claims on your orders appear here.</EmptyState>
+        <EmptyState title="No problem reports yet">When a buyer reports a problem with one of your orders, it appears here.</EmptyState>
       )}
     </>
   );

@@ -79,7 +79,7 @@ export function ProofUpload({ orderId }: { orderId: string }) {
         <Input id="note" name="note" type="text" />
       </Field>
       <Button type="submit" disabled={pending} className="w-fit">
-        Send proof
+        Send Proof
       </Button>
     </form>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { EmptyState, PageHeader, StatusPill } from "@/components/common";
+import { EmptyState, PageHeader } from "@/components/common";
+import { OrderPills } from "@/components/order-status";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { manualRefundsByOrder } from "@/lib/data/claims";
@@ -15,12 +16,15 @@ import type { Order } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BulkBook } from "./bulk-book";
 
-export const metadata = { title: "Orders" };
+export const metadata = { title: "Sales Orders" };
 
 // Courier orders BUYSON can book now: no tracking yet, and paid stock orders or custom orders in production.
+// Leaves out orders already being booked and orders waiting for the buyer to pay a delivery difference.
 const readyToBook = (o: Order) =>
   o.fulfilmentMode === "courier" &&
   !o.shipment &&
+  o.courierBookingClaimedAt === null &&
+  o.shippingDueCentavos === 0 &&
   (o.status === "in_production" || ((o.status === "paid" || o.status === "confirmed") && !o.custom));
 
 // The courier that can book from BUYSON. The fake one throws in production; the page must still render there.
@@ -33,8 +37,8 @@ function bookableCourier() {
 }
 
 const TABS = [
-  { key: "action", label: "Needs action" },
-  { key: "open", label: "In progress" },
+  { key: "action", label: "Needs Action" },
+  { key: "open", label: "In Progress" },
   { key: "closed", label: "Closed" },
   { key: "all", label: "All" },
 ] as const;
@@ -66,8 +70,8 @@ export default async function SupplierOrdersPage({
   return (
     <>
       <PageHeader
-        eyebrow="Supplier"
-        title="Orders"
+        eyebrow="Sales Orders"
+        title="Sales Orders"
         description="Orders to your business. Buyer contact details appear on each order once it is paid or confirmed."
       />
 
@@ -89,7 +93,8 @@ export default async function SupplierOrdersPage({
         ))}
       </nav>
 
-      {courier && (
+      {/* Only a store can have orders to book; an account that never applied sees no booking panel. */}
+      {courier && supplierId && (
         <BulkBook courierLabel={carrierLabel(courier)} orders={open.filter(readyToBook).map((o) => ({ id: o.id, ref: o.ref }))} />
       )}
 
@@ -125,7 +130,7 @@ export default async function SupplierOrdersPage({
                       <TableCell>{php(o.totalCentavos)}</TableCell>
                       <TableCell>{receive === null ? "—" : php(receive)}</TableCell>
                       <TableCell>
-                        <StatusPill status={o.status} />
+                        <OrderPills order={o} />
                       </TableCell>
                       <TableCell className={step?.action ? "font-medium" : "text-muted-foreground"}>{step?.label ?? "—"}</TableCell>
                       <TableCell className="font-mono text-xs">{o.shipment?.trackingRef ?? "—"}</TableCell>
@@ -142,8 +147,10 @@ export default async function SupplierOrdersPage({
           {paged && paged.pages > 1 && <Pager data={paged} params={params} extra={{ view: tab }} />}
         </>
       ) : (
-        <EmptyState title={tab === "action" ? "Nothing needs your action." : "No orders here."}>
-          <p>Orders appear here once a buyer has paid or confirmed cash on delivery.</p>
+        <EmptyState
+          title={tab === "all" ? "No sales orders yet" : tab === "action" ? "Nothing needs your action" : "No sales orders match this filter"}
+        >
+          <p>Orders appear here once a buyer pays.</p>
         </EmptyState>
       )}
     </>

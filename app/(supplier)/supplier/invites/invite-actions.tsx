@@ -1,10 +1,13 @@
 "use client";
 
+import { ConfirmButton } from "@/components/confirm-button";
 import { useServerAction } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { respondInvite } from "@/lib/actions/deals";
 
-/** Accept / decline while the invitation is open. The page already shows the status pill otherwise. */
+/**
+ * Decline while the invitation is open. There is no separate Accept: sending a quote accepts the invitation
+ * (submit_quote), so the page offers "Start a Quote" instead (F-SEL-003).
+ */
 export function InviteActions({
   rfqId,
   status,
@@ -18,20 +21,18 @@ export function InviteActions({
   canRespond?: boolean;
 }) {
   const { run, pending } = useServerAction();
-  if (status !== "invited" || closed) return null;
+  if (status !== "invited" || closed || !canRespond) return null;
   return (
-    <>
-      <Button size="sm" disabled={pending || !canRespond} onClick={() => run(() => respondInvite(rfqId, true), "Invitation accepted")}>
-        Accept
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={pending || !canRespond}
-        onClick={() => run(() => respondInvite(rfqId, false), "Invitation declined")}
-      >
-        Decline
-      </Button>
-    </>
+    <ConfirmButton
+      label="Decline"
+      title="Decline This Invitation?"
+      confirmLabel="Decline Invitation"
+      cancelLabel="Keep Invitation"
+      variant="outline"
+      pending={pending}
+      onConfirm={() => run(() => respondInvite(rfqId, false), "Invitation declined")}
+    >
+      <p>You will not be able to quote on this request or message the buyer about it. This cannot be undone.</p>
+    </ConfirmButton>
   );
 }

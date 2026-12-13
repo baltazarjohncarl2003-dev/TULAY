@@ -6,6 +6,7 @@ import { ProductCard } from "@/components/product-card";
 import { ApprovedBadge, BUSINESS_TYPE_LABEL, SupplierLogo } from "@/components/supplier-card";
 import { buttonVariants } from "@/components/ui/button";
 import { categoryName } from "@/lib/categories";
+import { getSessionUser } from "@/lib/auth";
 import { getStorefront, STOREFRONT_PAGE_SIZE } from "@/lib/data/catalog";
 import { supplierReviews } from "@/lib/data/claims";
 import { date, qty } from "@/lib/format";
@@ -30,9 +31,9 @@ export default async function SupplierPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{ page?: string | string[]; preview?: string }>;
 }) {
-  const [{ id }, { page: raw }] = await Promise.all([params, searchParams]);
+  const [{ id }, { page: raw, preview: previewParam }] = await Promise.all([params, searchParams]);
   const n = Number(Array.isArray(raw) ? raw[0] : raw);
   const page = Number.isSafeInteger(n) && n > 1 ? n : 1;
   const found = await getStorefront(id, page);
@@ -43,9 +44,17 @@ export default async function SupplierPage({
   const pageHref = (to: number) => (to > 1 ? `/suppliers/${s.id}?page=${to}#products` : `/suppliers/${s.id}#products`);
   const reviews = await supplierReviews(s.id);
   const location = [s.city, s.province].filter(Boolean).join(", ");
+  // "Preview Store" from the seller workspace: only the store's own account sees the preview banner.
+  const preview = previewParam === "1" && (await getSessionUser())?.supplier?.id === s.id;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
+      {preview && (
+        <Notice tone="info">
+          <strong>Preview of your store.</strong> This is your public store page as buyers see it. Close this tab to go back to your
+          Seller workspace.
+        </Notice>
+      )}
       <header className="flex flex-col gap-4 rounded-lg bg-ink p-6 text-ink-foreground sm:flex-row sm:items-center">
         <SupplierLogo supplier={s} className="size-20 rounded-lg" iconClassName="size-10" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -58,9 +67,13 @@ export default async function SupplierPage({
           <p className="text-sm">{location}</p>
         </div>
         <div className="flex flex-col gap-2 sm:w-44">
-          <Link href={`/messages?supplier=${s.id}&rfq=1`} className={cn(buttonVariants(), "bg-white text-ink hover:bg-white/90")}>
-            Request a Quote
-          </Link>
+          {preview ? (
+            <p className="text-sm">Buyers see a Request a Quote button here.</p>
+          ) : (
+            <Link href={`/messages?supplier=${s.id}&rfq=1`} className={cn(buttonVariants(), "bg-white text-ink hover:bg-white/90")}>
+              Request a Quote
+            </Link>
+          )}
         </div>
       </header>
 

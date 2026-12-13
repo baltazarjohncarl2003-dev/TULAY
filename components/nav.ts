@@ -63,7 +63,13 @@ export const BUYER_NAV: NavGroup[] = [
 ];
 
 export const SELLER_NAV: NavGroup[] = [
-  { label: "Overview", items: [{ href: "/supplier", label: "Overview" }] },
+  {
+    label: "Overview",
+    items: [
+      { href: "/supplier", label: "Overview" },
+      { href: "/supplier/search", label: "Search" },
+    ],
+  },
   { label: "Products", items: [{ href: "/supplier/products", label: "Products" }] },
   {
     label: "Sales Orders",

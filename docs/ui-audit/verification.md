@@ -35,3 +35,16 @@ Same environment as Stage B.
 | Independent review | read-only reviewer agent (Fable) on the money display changes | no money-path defect; fixed: pending refunds no longer read "Refunded", a cancelled order that was charged and not refunded reads "Paid, not refunded", the Pay link and the unpaid pill show no per-order amount (one checkout can pay several suppliers' orders), the cart's over-stock check warns instead of blocking (the shown stock counts the buyer's own held checkout), COD wording, net refund floored at zero as in `settle_claim` |
 
 Not verified in a browser: the confirm-delivery dialog, the claim page notices, the Home layout at 320 px, and keyboard/screen-reader passes (Stage F).
+
+## Stage D — seller workspace (2026-12-13, uncommitted work on top of c85b7e0)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Types / lint | `npm run typecheck`, `npm run lint` | pass |
+| Unit tests | `npm test` | 425 pass. New: lib/seller-status.test.ts (one status-aware "can't sell yet" wording), lib/data/seller-search.test.ts (`%`/`_` are literal) |
+| Full browser suite, first run | `supabase db reset`, `npx playwright test` | 51 passed, 3 failed, 28 skipped: the two seller dashboard screenshots (the Overview was redesigned) and the new seller search test, whose "mailer" query correctly found PrintHaus's own "Printed coffee mailer boxes" request; the test now searches "magnetic" (another store's product only) |
+| Full browser suite, second run (after review fixes) | same | **stopped by Claude Code at test 82 of 82 because the machine ran low on memory**. Up to then the only failures were the two seller dashboard screenshots. Their new images (from this fresh-database run) were reviewed and kept as the references. The full suite has not yet completed on the committed state. |
+| Targeted re-run | `npx playwright test e2e/seller-workspace.spec.ts e2e/workspace-shells.spec.ts` | 19 passed, 3 deliberate skips |
+| Independent review | read-only reviewer agent (Fable) | no blocker (no double booking, no cross-store search leak, no "ok" for an uncommitted claim step). Fixed: "Check Delivery Price Again" can book, so it now confirms; "Mark Delivered" text says the buyer confirms and the payout countdown starts then; the accept dialog mentions the restocking fee on change-of-mind returns; `sellerGate("pending")` no longer tells a seller who submitted everything to upload; bulk booking leaves out orders already being booked or waiting for a top-up; booking dialogs say a small rise comes out of the payout; restricted wording; no "Start Selling to Quote" inside the seller workspace; messages notice for a not-yet-started chat; Store Profile "Preview Store" link |
+
+Not verified in a browser: booking and claim confirmation dialogs (the seed has no order ready to book or open claim), keyboard/screen-reader passes (Stage F).

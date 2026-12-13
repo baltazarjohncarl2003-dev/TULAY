@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EmptyState, Notice, PageHeader } from "@/components/common";
 import { listReviews } from "@/lib/data/claims";
 import { date } from "@/lib/format";
@@ -10,6 +11,15 @@ function stars(rating: number) {
   return "★".repeat(n) + "☆".repeat(5 - n);
 }
 
+/** Star glyphs with a text alternative for screen readers (F-SEL-020). */
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span role="img" aria-label={`${rating} out of 5 stars`} className="text-amber-500">
+      {stars(rating)}
+    </span>
+  );
+}
+
 export default async function SupplierReviewsPage() {
   const reviews = await listReviews("supplier");
   const visible = reviews.filter((r) => !r.hidden);
@@ -20,7 +30,7 @@ export default async function SupplierReviewsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Supplier"
+        eyebrow="Business"
         title="Reviews"
         description="Buyer reviews of your business. You can reply once to each review."
       />
@@ -29,7 +39,10 @@ export default async function SupplierReviewsPage() {
         <h2 className="text-sm text-muted-foreground">Average rating</h2>
         {average ? (
           <p className="text-2xl font-semibold">
-            <span className="text-amber-500">{stars(Number(average))}</span> {average} ({visible.length}{" "}
+            <span aria-hidden="true" className="text-amber-500">
+              {stars(Number(average))}
+            </span>{" "}
+            {average} out of 5 ({visible.length}{" "}
             {visible.length === 1 ? "review" : "reviews"})
           </p>
         ) : (
@@ -42,8 +55,13 @@ export default async function SupplierReviewsPage() {
           {reviews.map((r) => (
             <li key={r.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="text-amber-500">{stars(r.rating)}</span>
-                <span className="text-muted-foreground">{date(r.createdAt)}</span>
+                <Stars rating={r.rating} />
+                <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
+                  {date(r.createdAt)}
+                  <Link href={`/supplier/orders/${r.orderId}`} className="text-primary underline">
+                    View Sales Order
+                  </Link>
+                </span>
               </div>
               {r.hidden && <Notice tone="warn">Hidden by BUYSON: {r.hiddenReason}</Notice>}
               <p className="text-sm whitespace-pre-line">{r.body}</p>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { EmptyState, Notice, StatusPill } from "@/components/common";
@@ -12,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { createProduct, deleteProduct, submitProduct, updateProduct } from "@/lib/actions/catalog";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import type { Category, Product } from "@/lib/types";
-import { php, qty } from "@/lib/format";
+import { centavosToInput, php, qty } from "@/lib/format";
 import { MAX_PRICE_TIERS, productSchema } from "@/lib/validation/forms";
 import { ProductImages } from "./product-images";
 import { ProductOptions } from "./product-options";
@@ -23,10 +22,6 @@ const RETURN_CLASSES = [
   { value: "custom", label: "Custom / made to order" },
   { value: "final_sale", label: "Final sale" },
 ] as const;
-
-/** Centavos to a peso text field value. Blank stays blank, so "not provided" is never shown as 0. */
-const tierPesos = (c: number) => `${Math.trunc(c / 100)}.${String(c % 100).padStart(2, "0")}`;
-const pesos = (c: number | null | undefined) => (c == null ? "" : tierPesos(c));
 
 type TierRow = { key: number; minQty: string; unitPrice: string };
 
@@ -51,26 +46,14 @@ export function ProductForm({
 
   return (
     <>
-      {supplierId === null ? (
-        <div className="mb-10">
-          <Notice>
-            Apply as a supplier first.{" "}
-            <Link href="/supplier/profile" className="text-primary underline">
-              Go to your company profile
-            </Link>
-          </Notice>
-        </div>
-      ) : !canList ? (
-        <div className="mb-6">
-          <Notice tone="warn">Your supplier profile must be approved before you can submit public product listings.</Notice>
-        </div>
-      ) : editing || adding || products.length === 0 ? (
+      {/* A seller who is not verified gets the page's status notice (sellerGate) instead of a form that would fail. */}
+      {canList && (editing || adding || products.length === 0) ? (
         <section className="mb-10 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">{editing ? "Edit product" : "Add a product"}</h2>
+            <h2 className="text-lg font-semibold">{editing ? "Edit Product" : "Add a Product"}</h2>
             {products.length > 0 && (
               <Button variant="outline" size="sm" onClick={() => { setEditingId(null); setAdding(false); }}>
-                Close form
+                Close Form
               </Button>
             )}
           </div>
@@ -80,9 +63,9 @@ export function ProductForm({
       ) : null}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Your listings</h2>
+        <h2 className="text-lg font-semibold">Your Listings</h2>
         {canList && products.length > 0 && !adding && !editing && (
-          <Button size="sm" onClick={() => setAdding(true)}><PlusIcon /> Add a product</Button>
+          <Button size="sm" onClick={() => setAdding(true)}><PlusIcon /> Add a Product</Button>
         )}
       </div>
       {supplierId && products.length ? (
@@ -128,7 +111,7 @@ function ProductRow({
             MOQ {qty(p.moq)} {p.unit} · {p.indicativePriceCentavos === null ? "Quote only" : php(p.indicativePriceCentavos)}
           </p>
         </div>
-        <StatusPill status={p.status} />
+        <StatusPill status={p.status} label={p.status === "pending" ? "Pending review" : undefined} />
       </div>
       {p.status === "rejected" && p.reviewNote && <Notice tone="warn">Reason from BUYSON: {p.reviewNote}</Notice>}
       <div className="flex flex-wrap gap-2">
@@ -138,8 +121,11 @@ function ProductRow({
         {(p.status === "draft" || p.status === "rejected") && <SubmitButton productId={p.id} disabled={!canList} />}
         <DeleteListingButton product={p} />
       </div>
-      <ProductImages supplierId={supplierId} productId={p.id} imageUrls={p.imageUrls ?? []} canList={canList} />
-      <ProductOptions productId={p.id} variants={p.variants ?? []} stock={p.stock ?? null} canList={canList} />
+      <ProductImages supplierId={supplierId} productId={p.id} productTitle={p.title} imageUrls={p.imageUrls ?? []} canList={canList} />
+      {/* A service has no options or stock to track. */}
+      {p.listingType !== "service" && (
+        <ProductOptions productId={p.id} variants={p.variants ?? []} stock={p.stock ?? null} canList={canList} />
+      )}
     </div>
   );
 }
@@ -150,7 +136,7 @@ function DeleteListingButton({ product }: { product: Product }) {
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }}>
       <DialogTrigger render={<Button variant="destructive" size="sm" />}>
-        <Trash2Icon /> Delete listing
+        <Trash2Icon /> Delete Listing
       </DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogTitle>Delete this listing?</DialogTitle>
@@ -164,7 +150,7 @@ function DeleteListingButton({ product }: { product: Product }) {
             "Listing deleted",
             () => setOpen(false),
           )}>
-            {pending ? "Deleting…" : "Delete listing"}
+            {pending ? "Deleting…" : "Delete Listing"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -180,7 +166,7 @@ function SubmitButton({ productId, disabled }: { productId: string; disabled: bo
       disabled={disabled || pending}
       onClick={() => run(() => submitProduct(productId), "Submitted for review")}
     >
-      Submit for review
+      Submit for Review
     </Button>
   );
 }
@@ -190,7 +176,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
     (product?.priceTiers ?? []).map((t, i) => ({
       key: i,
       minQty: String(t.minQty),
-      unitPrice: tierPesos(t.unitPriceCentavos),
+      unitPrice: centavosToInput(t.unitPriceCentavos),
     })),
   );
   const [nextKey, setNextKey] = useState(tiers.length);
@@ -201,7 +187,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
       : createProduct,
     product ? "Listing saved" : "Draft saved. Add images, then submit for review.",
   );
-  const indicative = pesos(product?.indicativePriceCentavos);
+  const indicative = centavosToInput(product?.indicativePriceCentavos);
   const tierErrors = [...(errors.tierMinQty ?? []), ...(errors.tierUnitPrice ?? [])];
 
   return (
@@ -263,7 +249,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
         </Field>
 
         <Field
-          label="Indicative price per unit (PHP, optional)"
+          label="Indicative price per unit (₱, optional)"
           name="indicativePrice"
           errors={errors}
           hint="Leave blank for quote-only"
@@ -305,7 +291,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
                 name="tierUnitPrice"
                 inputMode="decimal"
                 placeholder="0.00"
-                aria-label={`Tier ${i + 1} unit price (PHP)`}
+                aria-label={`Tier ${i + 1} unit price (₱)`}
                 value={t.unitPrice}
                 onChange={(e) => setTiers((rows) => rows.map((r) => (r.key === t.key ? { ...r, unitPrice: e.target.value } : r)))}
               />
@@ -331,7 +317,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
                 setNextKey(nextKey + 1);
               }}
             >
-              <PlusIcon /> Add tier
+              <PlusIcon /> Add Tier
             </Button>
           </div>
           {tierErrors.map((m) => (
@@ -343,7 +329,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
 
         <div className="flex items-end sm:col-span-2">
           <Button type="submit" disabled={pending}>
-            {product ? "Save changes" : "Save draft"}
+            {product ? "Save Changes" : "Save Draft"}
           </Button>
         </div>
       </form>

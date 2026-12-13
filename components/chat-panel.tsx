@@ -441,7 +441,7 @@ function ChatListPane({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-2xl font-bold">{side === "buyer" ? "Conversations" : "Chats"}</h2>
+          <h2 className="text-2xl font-bold">{side ? "Conversations" : "Chats"}</h2>
           {onClose && (
             <Button type="button" variant="ghost" size="icon" aria-label="Close messages" onClick={onClose}>
               <XIcon aria-hidden />
@@ -517,7 +517,9 @@ function ChatListPane({
             ? "No chats match."
             : side === "buyer"
               ? "No conversations yet. Use Message supplier or Ask for a Quote on any supplier to start one."
-              : "No chats yet. Use Message supplier or Request a Quote on any supplier to start one."}
+              : side === "supplier"
+                ? "No conversations yet. Buyers message you from your storefront or from a quote request."
+                : "No chats yet. Use Message supplier or Request a Quote on any supplier to start one."}
         </p>
       )}
 
@@ -770,7 +772,7 @@ function ChatThreadPane({
             onClick={() => onClose?.()}
             className={cn("hidden shrink-0 text-sm font-medium text-primary hover:underline sm:inline", linkClassName)}
           >
-            {chat.kind === "rfq" ? (chat.side === "buyer" ? "View Quote Request" : "View request") : chat.side === "buyer" ? "View Supplier" : ""}
+            {chat.kind === "rfq" ? "View Quote Request" : chat.side === "buyer" ? "View Supplier" : ""}
           </Link>
         )}
       </header>
@@ -905,7 +907,7 @@ function ChatDetails({ chat, viewerId }: { chat: Chat; viewerId: string }) {
         <p className="text-xs text-muted-foreground">{chat.side === "buyer" ? "Supplier" : "Buyer"}</p>
         {chat.href && (
           <Link href={chat.href} className="font-medium text-primary hover:underline">
-            {chat.kind === "rfq" ? (chat.side === "buyer" ? "View Quote Request" : "View request") : chat.side === "buyer" ? "View Supplier" : ""}
+            {chat.kind === "rfq" ? "View Quote Request" : chat.side === "buyer" ? "View Supplier" : ""}
           </Link>
         )}
       </div>
@@ -938,7 +940,7 @@ function ChatDetails({ chat, viewerId }: { chat: Chat; viewerId: string }) {
           </dl>
         ) : (
           <p className="text-muted-foreground">
-            {chat.side === "buyer" ? "You have not asked for a quote in this chat yet." : "No request for quotation in this chat yet."}
+            {chat.side === "buyer" ? "You have not asked for a quote in this chat yet." : "The buyer has not asked for a quote in this chat yet."}
           </p>
         )}
       </section>

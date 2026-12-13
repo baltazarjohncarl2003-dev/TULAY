@@ -20,7 +20,8 @@ export function ProfileForm({ initial }: { initial: SupplierApplication | null }
   const { errors, onSubmit, pending } = useServerForm(
     verified ? storefrontProfileSchema : supplierProfileSchema,
     verified ? saveStorefrontProfile : submitApplication,
-    verified ? "Storefront profile saved" : initial ? "Application updated" : "Application submitted",
+    // Saving does not send the application for review: the page says what is still missing (F-SEL-009).
+    verified ? "Store profile saved" : initial?.status === "rejected" ? "Application resubmitted" : "Application saved",
   );
 
   return (
@@ -79,7 +80,7 @@ export function ProfileForm({ initial }: { initial: SupplierApplication | null }
 
       <div className="flex items-end sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {verified ? "Save storefront profile" : initial ? "Save and resubmit" : "Submit for review"}
+          {verified ? "Save Store Profile" : initial?.status === "rejected" ? "Save and Resubmit" : "Save Application"}
         </Button>
       </div>
     </form>

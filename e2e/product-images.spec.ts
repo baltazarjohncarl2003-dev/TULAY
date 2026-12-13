@@ -23,6 +23,7 @@ test("supplier adds and removes an image on a live listing", async ({ page }) =>
   await expect(row.getByRole("button", { name: "Remove" })).toHaveCount(removes + 1);
 
   await row.getByRole("button", { name: "Remove" }).last().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove Image" }).click(); // removing asks first
   await expect(page.getByText("Image removed")).toBeVisible({ timeout: 20_000 });
   await expect(row.getByRole("button", { name: "Remove" })).toHaveCount(removes);
   await expect(row.getByText("Approved", { exact: true })).toBeVisible(); // still live

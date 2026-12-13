@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Notice, PageHeader } from "@/components/common";
+import { buttonVariants } from "@/components/ui/button";
 import { getSessionUser } from "@/lib/auth";
+import { sellerGate } from "@/lib/seller-status";
 import { createClient } from "@/lib/supabase/server";
 import { DiscoveryForm } from "./discovery-form";
 
-export const metadata = { title: "Automatic Matching" };
+export const metadata = { title: "Matching Preferences" };
 
 export default async function SupplierAutoMatchingPage() {
   const user = await getSessionUser();
@@ -18,28 +20,34 @@ export default async function SupplierAutoMatchingPage() {
         .maybeSingle()
     : { data: null, error: null };
   if (error) throw new Error(error.message);
+  const gate = sellerGate(s?.status ?? "none");
 
   return (
     <>
       <PageHeader
-        eyebrow="Supplier automation"
-        title="Receive Matching Requests Automatically"
-        description="Control whether BUYSON may send you RFQs without an administrator manually assigning each one."
+        eyebrow="Business"
+        title="Matching Preferences"
+        description="Choose whether BUYSON may invite you to quote requests (RFQ) automatically, without an administrator assigning each one."
       />
-      {s ? (
+      {gate && (
+        <div className="mb-6">
+          <Notice tone="warn">
+            <p className="font-medium">{gate.title}</p>
+            <p>{gate.text}</p>
+            <Link href={gate.action.href} className={buttonVariants({ size: "sm", className: "mt-2" })}>
+              {gate.action.label}
+            </Link>
+          </Notice>
+        </div>
+      )}
+      {s && (
         <DiscoveryForm
-          approved={s.status === "verified"} // DB value; the UI calls this "approved"
+          approved={s.status === "verified"}
           autoInvites={s.auto_invites}
           deliveryAreas={s.delivery_areas.join(", ")}
           keywords={s.keywords}
           maxQuantity={s.max_quantity}
         />
-      ) : (
-        <Notice>
-          <Link href="/supplier/profile" className="text-primary underline">
-            Apply as a supplier first
-          </Link>
-        </Notice>
       )}
     </>
   );

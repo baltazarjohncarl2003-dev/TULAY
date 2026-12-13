@@ -33,7 +33,7 @@ Desktop sidebar, grouped. Mobile: bottom bar **Overview · Products · Orders ·
 
 | Group | Pages (existing route → display name) |
 | --- | --- |
-| **Overview** | `/supplier` Overview (tasks first: orders to act on, unanswered invitations, quotes expiring, listing problems; then figures with their period) |
+| **Overview** | `/supplier` Overview (tasks first: orders to act on, unanswered invitations, quotes expiring, listing problems; then figures with their period); `/supplier/search` Search (this store only; also in the header from 1024 px) |
 | **Products** | `/supplier/products` Products (add, edit, stock, archive) |
 | **Sales Orders** | `/supplier/orders` Sales Orders; `/supplier/orders/[id]` Sales Order {ref}; `/supplier/claims` Problems & Returns; `/supplier/claims/[id]`; `/ship/waybills` Waybills (print, from an order) |
 | **Quotes** | `/supplier/invites` Invitations; `/supplier/requests` Buyer Requests; `/supplier/quotes` Quotes Sent; `/supplier/rfqs/[id]` Quote Request {ref}; `/supplier/rfqs/[id]/quote` New Quote / Revise Quote |

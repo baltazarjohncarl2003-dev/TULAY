@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { bookShipments, type BulkBookResult } from "@/lib/actions/delivery";
 
-/** One click books every order that is ready to ship, then offers all their waybills in a new tab. */
+/** Books every order that is ready to ship after one confirmation naming them, then offers their waybills in a new tab. */
 export function BulkBook({ orders, courierLabel }: { orders: { id: string; ref: string }[]; courierLabel: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -49,9 +49,25 @@ export function BulkBook({ orders, courierLabel }: { orders: { id: string; ref: 
             </a>
           )}
           {orders.length > 0 && (
-            <Button disabled={pending} onClick={book}>
-              {pending ? "Booking..." : `Book ${orders.length} Pickup${orders.length === 1 ? "" : "s"}`}
-            </Button>
+            <ConfirmButton
+              label={pending ? "Booking…" : `Book ${orders.length} Pickup${orders.length === 1 ? "" : "s"}`}
+              title={`Book ${orders.length} ${courierLabel} pickup${orders.length === 1 ? "" : "s"}?`}
+              confirmLabel={`Book ${orders.length} Pickup${orders.length === 1 ? "" : "s"}`}
+              cancelLabel="Not Yet"
+              pending={pending}
+              onConfirm={book}
+            >
+              <p>BUYSON books a pickup on its courier account for each of these orders. Bookings cannot be undone from this page.</p>
+              <ul className="mt-2 list-disc pl-5">
+                {orders.map((o) => (
+                  <li key={o.id}>{o.ref}</li>
+                ))}
+              </ul>
+              <p className="mt-2">
+                Each delivery is priced again at booking. Where the price went up, the buyer is asked to pay the difference first and that
+                order is not booked yet. A rise too small to ask the buyer for comes out of your payout.
+              </p>
+            </ConfirmButton>
           )}
         </div>
       </div>

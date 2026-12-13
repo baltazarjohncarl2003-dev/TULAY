@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Field, NativeSelect, useServerAction, useServerForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,9 +87,7 @@ export function FulfilmentActions({ order, bookWith = null }: { order: Omit<Orde
             >
               Delivery Failed
             </Button>
-            <Button disabled={pending} onClick={() => run(() => markDelivered(id), "Marked delivered")}>
-              Mark Delivered
-            </Button>
+            <MarkDelivered orderRef={order.ref} pending={pending} onConfirm={() => run(() => markDelivered(id), "Marked delivered")} />
           </div>
           <p className="text-sm text-muted-foreground">If the parcel comes back to you, contact BUYSON support to record the return.</p>
         </div>
@@ -112,34 +111,60 @@ export function FulfilmentActions({ order, bookWith = null }: { order: Omit<Orde
   if (canStart) {
     return (
       <Button disabled={pending} onClick={() => run(() => startProduction(id), "Production started")}>
-        Start production
+        Start Production
       </Button>
     );
   }
 
   if (courier) {
     if (!ready) return null;
+    const courierName = bookWith === "ninjavan" ? "Ninja Van" : bookWith === "lalamove" ? "Lalamove" : "test courier";
+    // BUYSON's courier first (the usual path); the seller's own courier second.
     return (
       <div className="flex flex-col gap-4">
+        {bookWith &&
+          (order.shippingDueCentavos > 0 ? (
+            // Checking again books the pickup at once when nothing more is due, so it asks first like a booking.
+            <ConfirmButton
+              label="Check Delivery Price Again"
+              title={`Check the delivery price for ${order.ref} again?`}
+              confirmLabel="Check Price"
+              cancelLabel="Not Yet"
+              variant="outline"
+              pending={pending}
+              disabled={order.courierBookingClaimedAt !== null}
+              onConfirm={() => run(() => bookShipment(id), "Delivery price checked. The order shows the result.")}
+            >
+              BUYSON gets a new courier price. If the buyer owes nothing more, the pickup is booked right away; if the price is still
+              higher, the buyer is asked again to pay the difference.
+            </ConfirmButton>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <ConfirmButton
+                label={`Book ${courierName === "test courier" ? "Test Courier" : courierName} Pickup`}
+                title={`Book a ${courierName} pickup for ${order.ref}?`}
+                confirmLabel="Book Pickup"
+                cancelLabel="Not Yet"
+                pending={pending}
+                disabled={order.courierBookingClaimedAt !== null}
+                onConfirm={() => run(() => bookShipment(id), "Courier pickup booked")}
+              >
+                <p>BUYSON books the pickup on its courier account now. A booking cannot be undone from this page.</p>
+                <p className="mt-2">
+                  The delivery is priced again at booking: if the price went up, the buyer is asked to pay the difference first and the
+                  pickup is not booked yet; if it went down, the buyer gets the difference back. A rise too small to ask the buyer for comes
+                  out of your payout.
+                </p>
+              </ConfirmButton>
+              {order.courierBookingClaimedAt !== null && (
+                <p className="text-sm text-muted-foreground">A booking is in progress. If it does not finish, contact BUYSON support.</p>
+              )}
+            </div>
+          ))}
         <div>
-          <h3 className="mb-3 font-semibold">Enter Courier and Tracking Number</h3>
+          <h3 className="mb-3 font-semibold">{bookWith ? "Or Use Your Own Courier" : "Enter Courier and Tracking Number"}</h3>
           <ManualShipmentForm orderId={id} />
         </div>
-        {bookWith && (
-          <Button
-            variant="outline"
-            disabled={pending || order.courierBookingClaimedAt !== null}
-            onClick={() => run(() => bookShipment(id), "Courier pickup booked")}
-          >
-            {order.shippingDueCentavos > 0
-              ? "Check delivery price again"
-              : bookWith === "ninjavan"
-                ? "Book Ninja Van Pickup"
-                : bookWith === "lalamove"
-                  ? "Book Lalamove Pickup"
-                  : "Book Test Courier"}
-          </Button>
-        )}
       </div>
     );
   }
@@ -150,7 +175,7 @@ export function FulfilmentActions({ order, bookWith = null }: { order: Omit<Orde
         disabled={pending}
         onClick={() => run(() => markShipped(id), pickup ? "Marked ready for pickup" : "Marked as handed over")}
       >
-        {pickup ? "Mark ready for pickup" : "Mark as handed over"}
+        {pickup ? "Mark Ready for Pickup" : "Mark as Handed Over"}
       </Button>
     );
   }
@@ -159,14 +184,33 @@ export function FulfilmentActions({ order, bookWith = null }: { order: Omit<Orde
     if (order.deliveryClaimedAt) {
       return <p className="text-sm text-muted-foreground">Waiting for the buyer to confirm.</p>;
     }
-    return (
-      <Button disabled={pending} onClick={() => run(() => markDelivered(id), pickup ? "Marked picked up" : "Marked delivered")}>
-        {pickup ? "Mark picked up" : "Mark delivered"}
+    return pickup ? (
+      <Button disabled={pending} onClick={() => run(() => markDelivered(id), "Marked picked up")}>
+        Mark Picked Up
       </Button>
+    ) : (
+      <MarkDelivered orderRef={order.ref} pending={pending} onConfirm={() => run(() => markDelivered(id), "Marked delivered")} />
     );
   }
 
   return null;
+}
+
+/** Delivery starts the payout countdown and the buyer's problem-report window, so it asks first. */
+function MarkDelivered({ orderRef, pending, onConfirm }: { orderRef: string; pending: boolean; onConfirm: () => void }) {
+  return (
+    <ConfirmButton
+      label="Mark Delivered"
+      title={`Mark ${orderRef} as delivered?`}
+      confirmLabel="Mark Delivered"
+      cancelLabel="Not Yet"
+      pending={pending}
+      onConfirm={onConfirm}
+    >
+      Do this only when the buyer has the goods. The buyer is asked to confirm. Your payout countdown and the buyer&apos;s time to
+      report a problem start when they confirm, or automatically if they do not answer within the confirmation period.
+    </ConfirmButton>
+  );
 }
 
 /** What the supplier hands the courier: ship-to address, amount to collect, and the order ref to write on the parcel. Display only. */

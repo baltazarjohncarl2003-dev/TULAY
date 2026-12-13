@@ -52,7 +52,7 @@ test("the supplier sees the RFQ; another buyer does not", async ({ page }) => {
   await signIn(page, "supplier1@tulay.test");
   await page.goto("/supplier/messages");
   await page.getByRole("button", { name: /Bea Santos/ }).first().click();
-  await expect(page.getByRole("article", { name: "Request for quotation" }).filter({ hasText: NOTE })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Quote Request" }).filter({ hasText: NOTE })).toBeVisible();
 
   await page.context().clearCookies();
   await signIn(page, "buyer3@tulay.test");

@@ -5,11 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveShippingRates } from "@/lib/actions/supplier";
 import type { ShippingZone } from "@/lib/data/supplier";
-import { php } from "@/lib/format";
+import { centavosToInput, php } from "@/lib/format";
 import { shippingRatesSchema } from "@/lib/validation/forms";
-
-/** Centavos to a peso text field value. Blank stays blank, so "not provided" is never shown as 0. */
-const pesos = (c: number | undefined) => (c == null ? "" : `${Math.trunc(c / 100)}.${String(c % 100).padStart(2, "0")}`);
 
 export function ShippingRatesForm({
   rates,
@@ -33,12 +30,12 @@ export function ShippingRatesForm({
             name="metroManila"
             inputMode="decimal"
             placeholder="Platform fee"
-            defaultValue={pesos(rates.metro_manila)}
+            defaultValue={centavosToInput(rates.metro_manila)}
           />
         </Field>
 
         <Field label="Luzon" name="luzon" errors={errors}>
-          <Input id="luzon" name="luzon" inputMode="decimal" placeholder="Platform fee" defaultValue={pesos(rates.luzon)} />
+          <Input id="luzon" name="luzon" inputMode="decimal" placeholder="Platform fee" defaultValue={centavosToInput(rates.luzon)} />
         </Field>
 
         <Field label="Visayas" name="visayas" errors={errors}>
@@ -47,7 +44,7 @@ export function ShippingRatesForm({
             name="visayas"
             inputMode="decimal"
             placeholder="Platform fee"
-            defaultValue={pesos(rates.visayas)}
+            defaultValue={centavosToInput(rates.visayas)}
           />
         </Field>
 
@@ -57,7 +54,7 @@ export function ShippingRatesForm({
             name="mindanao"
             inputMode="decimal"
             placeholder="Platform fee"
-            defaultValue={pesos(rates.mindanao)}
+            defaultValue={centavosToInput(rates.mindanao)}
           />
         </Field>
       </div>

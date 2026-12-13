@@ -1,6 +1,6 @@
 import { FileTextIcon } from "lucide-react";
 import type { RfqCard } from "@/lib/chats";
-import { date, php } from "@/lib/format";
+import { date, php, qty, unitWord } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 function Row({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
@@ -14,8 +14,8 @@ function Row({ label, className, children }: { label: string; className?: string
 
 /** A structured RFQ inside a chat. Read-only: offers come in a later stage. Alignment is set by the parent. */
 export function RfqCardView({ rfq, mine }: { rfq: RfqCard; mine: boolean }) {
-  // Only the buyer sends these, so "mine" is the buyer's view; the seller's wording is unchanged.
-  const heading = mine ? "Request for a Quote" : "Request for quotation";
+  // Only the buyer sends these, so "mine" is the buyer's view and the other side is the seller.
+  const heading = mine ? "Request for a Quote" : "Quote Request";
   return (
     <article aria-label={heading} className="w-full max-w-sm rounded-xl border bg-card p-4 text-sm shadow-sm">
       <header className="mb-3 flex items-center gap-2">
@@ -27,7 +27,7 @@ export function RfqCardView({ rfq, mine }: { rfq: RfqCard; mine: boolean }) {
       <dl className="grid gap-2">
         <Row label="Product">{rfq.productName}</Row>
         {!!rfq.productType && <Row label="Type">{rfq.productType}</Row>}
-        <Row label="Quantity">{`${rfq.quantity.toLocaleString("en-PH")} ${rfq.unit}`}</Row>
+        <Row label="Quantity">{`${qty(rfq.quantity)} ${mine ? rfq.unit : unitWord(rfq.quantity, rfq.unit)}`}</Row>
         {rfq.targetPriceCentavos !== null && (
           <Row label="Target price">{`${php(rfq.targetPriceCentavos)} per ${rfq.unit}`}</Row>
         )}

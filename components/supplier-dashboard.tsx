@@ -11,7 +11,7 @@ import { listMyNotifications } from "@/lib/data/notifications";
 import { listOpenOrders, listPayouts } from "@/lib/data/orders";
 import { getNumberSettings } from "@/lib/data/settings";
 import { getMyApplication, nextStep } from "@/lib/data/supplier";
-import { date, dateTime, php, qty } from "@/lib/format";
+import { date, dateTime, php, qty, unitWord } from "@/lib/format";
 import {
   REQUIRED_DOCUMENTS,
   businessDaysBetween,
@@ -19,13 +19,16 @@ import {
   profileCompleteness,
 } from "@/lib/supplier-stats";
 import { latestQuotesOf } from "@/lib/quotes";
+import { sellerGate } from "@/lib/seller-status";
 import { SUPPLIER_DOCUMENT_KINDS } from "@/lib/validation/forms";
 
 const LISTING_STATUSES = [
-  { status: "approved", label: "Approved" },
-  { status: "pending", label: "Pending review" },
-  { status: "rejected", label: "Rejected" },
+  { status: "approved", label: "Approved products" },
+  { status: "pending", label: "Products pending review" },
+  { status: "rejected", label: "Products not approved" },
 ] as const;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export async function SupplierDashboard() {
   await connection();
@@ -45,6 +48,7 @@ export async function SupplierDashboard() {
     ),
   ]);
   const supplierId = deals.viewer.supplierId;
+  const gate = sellerGate(app?.status ?? "none");
 
   const missing = missingDocuments(app?.documents.map((d) => d.kind) ?? []);
   const completeness = profileCompleteness(app);
@@ -54,7 +58,7 @@ export async function SupplierDashboard() {
   const invites = deals.invites
     .filter((i) => i.supplierId === supplierId && i.status === "invited")
     .flatMap((i) => {
-      const rfq = deals.rfqs.find((r) => r.id === i.rfqId);
+      const rfq = deals.rfqs.find((r) => r.id === i.rfqId && (r.status === "invited" || r.status === "quoting"));
       // Counted from the day the invitation was sent, not the RFQ's draft date.
       return rfq ? [{ rfq, waiting: businessDaysBetween((i.createdAt ?? rfq.createdAt).slice(0, 10), today) }] : [];
     });
@@ -63,13 +67,8 @@ export async function SupplierDashboard() {
   const proofsToSend = toAct.filter((o) => nextStep(o)?.label.includes("proof"));
   const openClaims = claims.filter((c) => ["open", "awaiting_return", "refund_pending", "replacement_pending"].includes(c.status));
   const outOfStock = mine.products.filter((p) => p.status === "approved" && p.stock === 0);
+  const rejected = mine.products.filter((p) => p.status === "rejected");
   const scheduledTotal = payouts.filter((p) => p.status === "scheduled").reduce((sum, p) => sum + p.amount_centavos, 0);
-  const queue = [
-    { label: "Orders to act on", count: toAct.length, href: "/supplier/orders?view=action" },
-    { label: "Proofs to send", count: proofsToSend.length, href: "/supplier/orders?view=action" },
-    { label: "Open claims", count: openClaims.length, href: "/supplier/claims" },
-    { label: "Out of stock", count: outOfStock.length, href: "/supplier/products" },
-  ];
 
   // RFQ status, not selections: RLS hides a competitor's selection from this supplier.
   const latest = deals.rfqs.filter((r) => r.status === "quoting").flatMap((r) =>
@@ -79,92 +78,247 @@ export async function SupplierDashboard() {
   );
   const awaiting = latest.filter(({ quote }) => quote.validUntil >= today);
   const expired = latest.filter(({ quote }) => quote.validUntil < today);
+  // "Expiring soon" = the quote's last valid day, so no window is hardcoded.
+  const renew = [...expired, ...awaiting.filter(({ quote }) => quote.validUntil === today)];
+
+  // Only a counter with a matching filtered list links to it (F-SEL-034); the others name the list they are in.
+  const tasks = [
+    {
+      count: toAct.length,
+      text:
+        `${plural(toAct.length, "sales order needs", "sales orders need")} your next step` +
+        (proofsToSend.length ? `, including ${plural(proofsToSend.length, "proof", "proofs")} to send` : ""),
+      link: { href: "/supplier/orders?view=action", label: "Sales Orders: Needs Action" },
+    },
+    {
+      count: openClaims.length,
+      text: `${plural(openClaims.length, "problem report is", "problem reports are")} open`,
+      link: { href: "/supplier/claims", label: "Problems & Returns" },
+    },
+    {
+      count: outOfStock.length,
+      text: `${plural(outOfStock.length, "approved product is", "approved products are")} out of stock`,
+      link: { href: "/supplier/products", label: "Products" },
+    },
+    {
+      count: rejected.length,
+      text: `${plural(rejected.length, "product was", "products were")} not approved`,
+      link: { href: "/supplier/products", label: "Products" },
+    },
+  ].filter((t) => t.count > 0);
+  const nothingToDo = !tasks.length && !invites.length && !renew.length;
+
+  const figures = [
+    { label: "Open sales orders", value: qty(orders.length), note: "Not yet delivered or cancelled, as of now" },
+    { label: "Scheduled payouts", value: php(scheduledTotal), note: "Scheduled, not yet released, as of now" },
+    { label: "Quotes awaiting buyers", value: qty(awaiting.length), note: "Still valid, on open quote requests" },
+    ...LISTING_STATUSES.map(({ status, label }) => ({
+      label,
+      value: qty(mine.products.filter((p) => p.status === status).length),
+      note: "As of now",
+    })),
+  ];
 
   return (
     <>
       <PageHeader
-        eyebrow="Seller workspace"
-        title={app?.businessName ?? "Set up your business"}
+        title="Overview"
+        description={app?.businessName}
         actions={
           <Link href="/supplier/profile" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Manage profile
+            Store Profile
           </Link>
         }
       />
 
       <div className="flex flex-col gap-6">
-        {!app ? (
-          <Card className="border-primary">
-            <CardHeader>
-              <CardTitle>Apply to sell on BUYSON</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col items-start gap-3 text-sm">
-              <p>Tell us about your company and upload your documents. BUYSON reviews every application before you can quote.</p>
-              <Link href="/supplier/profile" className={buttonVariants({ size: "sm" })}>
-                Start application
-              </Link>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center gap-2">
-                Approval status <StatusPill status={app.status} />
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <Row k="Submitted" v={date(app.submittedAt)} />
-              {showReason && <Notice tone="warn">Reason: {reason}</Notice>}
-              <h3 className="pt-1 text-sm font-medium">Documents</h3>
+        <Card>
+          <CardHeader>
+            <CardTitle>Needs Your Attention</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {nothingToDo && <p className="text-sm text-muted-foreground">Nothing needs your attention right now.</p>}
+
+            {tasks.length > 0 && (
               <ul className="flex flex-col divide-y">
-                {REQUIRED_DOCUMENTS.map((kind) => {
-                  const isMissing = missing.includes(kind);
-                  return (
-                    <li key={kind} className="flex items-center justify-between gap-2 py-2 text-sm">
-                      <span>{SUPPLIER_DOCUMENT_KINDS[kind]}</span>
-                      {isMissing ? (
-                        <span className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
-                          <TriangleAlert aria-hidden className="size-4" /> Missing
-                          <Link href="/supplier/profile" className="text-primary underline">
-                            Upload
-                          </Link>
+                {tasks.map((t) => (
+                  <li key={t.text} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span>{t.text}</span>
+                    <Link href={t.link.href} className="text-primary underline">
+                      {t.link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {invites.length > 0 && (
+              <section className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium">Invitations Not Answered</h3>
+                <ul className="flex flex-col divide-y">
+                  {invites.map(({ rfq, waiting }) => (
+                    <li key={rfq.id} className="flex flex-col gap-1 py-3 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          <strong className="font-medium">{rfq.ref}</strong> · {rfq.product} · {qty(rfq.quantity)}{" "}
+                          {unitWord(rfq.quantity, rfq.unit)}
                         </span>
-                      ) : (
-                        <span className="flex items-center gap-1 font-medium text-success">
-                          <Check aria-hidden className="size-4" /> Uploaded
+                        {/* A seller who cannot quote yet opens the request instead of a form that would fail. */}
+                        <Link
+                          href={gate ? `/supplier/rfqs/${rfq.id}` : `/supplier/rfqs/${rfq.id}/quote`}
+                          className={buttonVariants({ variant: "outline", size: "sm" })}
+                        >
+                          {gate ? "View Quote Request" : "Start a Quote"}
+                        </Link>
+                      </div>
+                      <span className="text-muted-foreground">
+                        Waiting {waiting} business day{waiting === 1 ? "" : "s"}
+                      </span>
+                      {replyHours !== null && waiting >= 1 && (
+                        <span className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
+                          <TriangleAlert aria-hidden className="size-4" />
+                          Reply within {replyHours} business hours to keep receiving leads
                         </span>
                       )}
                     </li>
-                  );
-                })}
-              </ul>
-              {app.status !== "verified" && <p className="text-xs text-muted-foreground">You can quote only after approval.</p>}
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {renew.length > 0 && (
+              <section className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium">Quotes to Renew</h3>
+                <ul className="flex flex-col divide-y">
+                  {renew.map(({ rfq, quote }) => (
+                    <li key={quote.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                      <span className="flex flex-wrap items-center gap-1">
+                        <strong className="font-medium">{quote.ref}</strong> on {rfq.ref} ·{" "}
+                        {quote.validUntil < today ? (
+                          <>
+                            <StatusPill status="expired" label="Expired" /> since {date(quote.validUntil)}
+                          </>
+                        ) : (
+                          "last valid day is today"
+                        )}
+                      </span>
+                      <Link href={`/supplier/rfqs/${rfq.id}/quote`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                        Revise Quote
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </CardContent>
+        </Card>
+
+        {gate && (
+          <Card className={app ? undefined : "border-primary"}>
+            <CardHeader>
+              <CardTitle className="flex flex-wrap items-center gap-2">
+                Application Status {app && <StatusPill status={app.status} />}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <Notice tone={app ? "warn" : "info"}>
+                <strong className="font-medium">{gate.title}.</strong> {gate.text}
+              </Notice>
+              <div>
+                <Link href={gate.action.href} className={buttonVariants({ size: "sm" })}>
+                  {gate.action.label}
+                </Link>
+              </div>
+              {app && (
+                <>
+                  <Row k="Submitted" v={date(app.submittedAt)} />
+                  {showReason && <Notice tone="warn">Reason: {reason}</Notice>}
+                  <h3 className="pt-1 text-sm font-medium">Documents</h3>
+                  <ul className="flex flex-col divide-y">
+                    {REQUIRED_DOCUMENTS.map((kind) => {
+                      const isMissing = missing.includes(kind);
+                      return (
+                        <li key={kind} className="flex items-center justify-between gap-2 py-2 text-sm">
+                          <span>{SUPPLIER_DOCUMENT_KINDS[kind]}</span>
+                          {isMissing ? (
+                            <span className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
+                              <TriangleAlert aria-hidden className="size-4" /> Missing
+                              <Link href="/supplier/profile" className="text-primary underline">
+                                Upload
+                              </Link>
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 font-medium text-success">
+                              <Check aria-hidden className="size-4" /> Uploaded
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
             </CardContent>
           </Card>
         )}
 
         <Card>
           <CardHeader>
-            <CardTitle>Work queue</CardTitle>
+            <CardTitle>Store Figures</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {queue.map((q) => (
-                <Link key={q.label} href={q.href} className="rounded-lg border p-3 hover:bg-muted/50">
-                  <span className="block text-2xl font-bold">{q.count}</span>
-                  <span className="text-sm text-muted-foreground">{q.label}</span>
-                </Link>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {figures.map((f) => (
+                <div key={f.label} className="flex flex-col rounded-lg border p-3">
+                  <dt className="order-2 text-sm">{f.label}</dt>
+                  <dd className="order-1 text-2xl font-bold">{f.value}</dd>
+                  <dd className="order-3 text-xs text-muted-foreground">{f.note}</dd>
+                </div>
               ))}
-            </div>
-            <Link href="/supplier/payouts" className="text-sm text-primary underline">
-              Scheduled payouts: {php(scheduledTotal)}
-            </Link>
+            </dl>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href="/supplier/orders" className="text-primary underline">
+                Sales Orders
+              </Link>
+              <Link href="/supplier/payouts" className="text-primary underline">
+                Payouts
+              </Link>
+              <Link href="/supplier/quotes" className="text-primary underline">
+                Quotes Sent
+              </Link>
+              <Link href="/supplier/products" className="text-primary underline">
+                Products
+              </Link>
+            </p>
           </CardContent>
         </Card>
 
+        {awaiting.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Quotes Awaiting Buyers</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="flex flex-col divide-y">
+                {awaiting.map(({ rfq, quote }) => (
+                  <li key={quote.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                    <span>
+                      <strong className="font-medium">{quote.ref}</strong> · Revision {quote.revision} ·{" "}
+                      {php(quote.unitPriceCentavos)} / {unitWord(1, rfq.unit)} · valid until {date(quote.validUntil)}
+                    </span>
+                    <Link href={`/supplier/rfqs/${rfq.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                      View Quote Request
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
-            <CardTitle>Recent updates</CardTitle>
+            <CardTitle>Recent Notifications</CardTitle>
           </CardHeader>
           <CardContent>
             {notifications.length ? (
@@ -187,110 +341,17 @@ export async function SupplierDashboard() {
                 ))}
               </ul>
             ) : (
-              <EmptyState title="No updates yet." />
+              <EmptyState title="No notifications yet." />
             )}
             <Link href="/supplier/notifications" className="mt-3 inline-block text-sm text-primary underline">
-              All notifications
+              All Notifications
             </Link>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>New RFQ invitations</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {invites.length ? (
-              <ul className="flex flex-col divide-y">
-                {invites.map(({ rfq, waiting }) => (
-                  <li key={rfq.id} className="flex flex-col gap-1 py-3 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span>
-                        <strong className="font-medium">{rfq.ref}</strong> · {rfq.product} · {qty(rfq.quantity)} {rfq.unit}
-                      </span>
-                      <Link
-                        href={`/supplier/rfqs/${rfq.id}/quote`}
-                        className={buttonVariants({ variant: "outline", size: "sm" })}
-                      >
-                        Review &amp; quote
-                      </Link>
-                    </div>
-                    <span className="text-muted-foreground">
-                      Waiting {waiting} business day{waiting === 1 ? "" : "s"}
-                    </span>
-                    {replyHours !== null && waiting >= 1 && (
-                      <span className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
-                        <TriangleAlert aria-hidden className="size-4" />
-                        Reply within {replyHours} business hours to keep receiving leads
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState title="No new invitations." />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Quotes awaiting buyers</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {awaiting.length ? (
-              <ul className="flex flex-col divide-y">
-                {awaiting.map(({ rfq, quote }) => (
-                  <li key={quote.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                    <span>
-                      <strong className="font-medium">{quote.ref}</strong> · Revision {quote.revision} ·{" "}
-                      {php(quote.unitPriceCentavos)}/unit · valid until {date(quote.validUntil)}
-                    </span>
-                    <Link href={`/supplier/rfqs/${rfq.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                      View request
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState title="No quotes waiting on a buyer." />
-            )}
-            {expired.length > 0 && (
-              <ul className="mt-2 flex flex-col divide-y border-t">
-                {expired.map(({ rfq, quote }) => (
-                  <li key={quote.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                    <span>
-                      <strong className="font-medium">{quote.ref}</strong> · <StatusPill status="expired" /> since {date(quote.validUntil)}
-                    </span>
-                    <Link href={`/supplier/rfqs/${rfq.id}/quote`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                      Revise quote
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Listings</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <div className="grid grid-cols-3 gap-3">
-              {LISTING_STATUSES.map(({ status, label }) => (
-                <Link key={status} href="/supplier/products" className="rounded-lg border p-3 hover:bg-muted/50">
-                  <span className="block text-2xl font-bold">{mine.products.filter((p) => p.status === status).length}</span>
-                  <span className="text-sm text-muted-foreground">{label}</span>
-                </Link>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Profile completeness</CardTitle>
+            <CardTitle>Store Profile Completeness</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <label htmlFor="profile-progress" className="text-sm font-medium">
@@ -316,7 +377,6 @@ export async function SupplierDashboard() {
             </ul>
           </CardContent>
         </Card>
-
       </div>
     </>
   );

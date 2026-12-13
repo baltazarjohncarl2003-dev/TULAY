@@ -60,6 +60,6 @@ test("each hub links only to its own pages until the user switches", async ({ pa
   await expect(chatRow(page).first()).toBeVisible();
   await page.goto("/supplier/messages");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("heading", { name: "Chats" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Conversations" })).toBeVisible();
   await expect(chatRow(page)).toHaveCount(0);
 });
