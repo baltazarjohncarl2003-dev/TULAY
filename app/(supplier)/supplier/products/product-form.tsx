@@ -138,8 +138,8 @@ function ProductRow({
         {(p.status === "draft" || p.status === "rejected") && <SubmitButton productId={p.id} disabled={!canList} />}
         <DeleteListingButton product={p} />
       </div>
-      <ProductImages supplierId={supplierId} productId={p.id} status={p.status} imageUrls={p.imageUrls ?? []} canList={canList} />
-      <ProductOptions productId={p.id} status={p.status} variants={p.variants ?? []} stock={p.stock ?? null} canList={canList} />
+      <ProductImages supplierId={supplierId} productId={p.id} imageUrls={p.imageUrls ?? []} canList={canList} />
+      <ProductOptions productId={p.id} variants={p.variants ?? []} stock={p.stock ?? null} canList={canList} />
     </div>
   );
 }
@@ -206,11 +206,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
 
   return (
     <>
-      {product?.status === "approved" && (
-        <Notice tone="warn">
-          Saving changes sends this listing back to BUYSON review; it is hidden until approved again.
-        </Notice>
-      )}
+      {product?.status === "approved" && <Notice>This listing is live. Saved changes show to buyers at once.</Notice>}
       <form onSubmit={onSubmit} noValidate className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 sm:p-6">
         {!product && <input type="hidden" name="idempotencyKey" value={idempotencyKey} readOnly />}
 

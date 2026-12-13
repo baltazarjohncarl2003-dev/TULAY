@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('78530000-0000-4000-8000-000000000001', 'seller-management-owner@test.ph'),
@@ -12,7 +12,11 @@ values ('78530000-0000-4000-8000-000000000003', '78530000-0000-4000-8000-0000000
 
 insert into public.products (id, supplier_id, category_id, title, description, moq, unit, return_class, idempotency_key, status)
 values ('78530000-0000-4000-8000-000000000004', '78530000-0000-4000-8000-000000000003',
-  private.category_id('packaging'), 'Test listing', 'Test description', 10, 'pcs', 'standard', gen_random_uuid(), 'approved');
+  private.category_id('packaging'), 'Test listing', 'Test description', 10, 'pcs', 'standard', gen_random_uuid(), 'approved'),
+  ('78530000-0000-4000-8000-000000000005', '78530000-0000-4000-8000-000000000003',
+  private.category_id('packaging'), 'Second listing', 'Test description', 10, 'pcs', 'standard', gen_random_uuid(), 'approved');
+insert into public.product_media (product_id, storage_path) values
+  ('78530000-0000-4000-8000-000000000005', '78530000-0000-4000-8000-000000000003/78530000-0000-4000-8000-000000000005/a.jpg');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"78530000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}', true);
@@ -34,6 +38,35 @@ select is((select count(*) from public.product_status_history where product_id =
   1::bigint, 'one deletion is recorded');
 select throws_ok($$ select public.submit_product('78530000-0000-4000-8000-000000000004') $$,
   '22023', 'This listing has been deleted', 'deleted listing cannot be resubmitted');
+select throws_ok($$ select public.update_product('78530000-0000-4000-8000-000000000004', 'packaging', 'Edited', 'x', 10, 'pcs', null, 7, 'standard', 'product') $$,
+  '22023', 'This listing has been deleted', 'deleted listing cannot be edited');
+select throws_ok($$ select public.set_product_variants('78530000-0000-4000-8000-000000000004', '[]') $$,
+  '22023', 'This listing has been deleted', 'deleted listing gets no new options');
+select throws_ok($$ select public.set_stock('78530000-0000-4000-8000-000000000004', null, 5) $$,
+  '22023', 'This listing has been deleted', 'deleted listing gets no stock changes');
+select throws_ok(
+  $$ insert into public.product_media (product_id, storage_path) values ('78530000-0000-4000-8000-000000000004',
+       '78530000-0000-4000-8000-000000000003/78530000-0000-4000-8000-000000000004/b.jpg') $$,
+  '42501', null, 'deleted listing gets no new images');
+select lives_ok(
+  $$ insert into public.product_media (product_id, storage_path) values ('78530000-0000-4000-8000-000000000005',
+       '78530000-0000-4000-8000-000000000003/78530000-0000-4000-8000-000000000005/b.jpg') $$,
+  'a live listing gets a new image without review');
+
+-- A suspended supplier cannot strip images from a listing.
+reset role;
+update public.suppliers set status = 'suspended' where id = '78530000-0000-4000-8000-000000000003';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"78530000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
+delete from public.product_media where product_id = '78530000-0000-4000-8000-000000000005';
+reset role;
+select is((select count(*)::int from public.product_media where product_id = '78530000-0000-4000-8000-000000000005'), 2,
+  'a suspended supplier removes no images');
+select is((select count(*)::int from public.audit_log where action = 'product.media_add' and target_id = '78530000-0000-4000-8000-000000000005'), 2,
+  'each image added is audited');
+update public.suppliers set status = 'verified' where id = '78530000-0000-4000-8000-000000000003';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"78530000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
 
 reset role;
 set local role anon;

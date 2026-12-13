@@ -203,7 +203,7 @@ select throws_ok($$ select public.set_stock('e3000000-0000-4000-8000-00000000000
 select throws_ok($$ select public.set_stock('e3000000-0000-4000-8000-000000000001', null, 5) $$, 'P0002', null, 'only the owner sets stock');
 select pg_temp.as_user('e1000000-0000-4000-8000-000000000002');
 select lives_ok($$ select public.set_product_variants('e3000000-0000-4000-8000-000000000001', '[{"name": "XL", "priceDeltaCentavos": 1000}]') $$, 'owner replaces options');
-select is((select status::text from public.products where id = 'e3000000-0000-4000-8000-000000000001'), 'pending', 'changing options re-opens review');
+select is((select status::text from public.products where id = 'e3000000-0000-4000-8000-000000000001'), 'approved', 'changing options keeps the listing live');
 reset role;
 update public.products set status = 'approved';
 set local role authenticated;

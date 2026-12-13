@@ -1,7 +1,7 @@
 -- Stage 2 catalog, product workflow, buy-and-sell accounts and saved items. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 -- Hide local seed data (supabase/seed.sql) so counts only see this file's fixtures; rolled back at the end.
 update public.suppliers set status = 'suspended';
@@ -123,23 +123,24 @@ select is((select count(*)::int from public.products where supplier_id = 'd00000
 select is((select count(*)::int from public.price_tiers), 1, 'its tiers are public');
 select is((select count(*)::int from public.product_media), 1, 'its images are public');
 
--- editing an approved product re-opens review
+-- editing an approved product goes live at once (owner decision 2026-12-08)
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}', true);
-select throws_ok(
+select lives_ok(
   $$ insert into public.product_media (product_id, storage_path)
-     select id, 'd0000000-0000-4000-8000-000000000001/' || id || '/back.jpg' from public.products $$,
-  '42501', null, 'no new images on a live listing');
+     select id, 'd0000000-0000-4000-8000-000000000001/' || id || '/back.jpg' from public.products
+     where supplier_id = 'd0000000-0000-4000-8000-000000000001' $$,
+  'owner adds an image to the live listing');
 select lives_ok(
   $$ select public.update_product((select id from public.products where supplier_id = 'd0000000-0000-4000-8000-000000000001'), 'custom-shirts', 'Cotton shirt v2', 'Printed cotton', 10, 'pcs', 27500, 7, 'custom', 'product') $$,
   'owner edits the approved product');
-select is((select status::text from public.products where supplier_id = 'd0000000-0000-4000-8000-000000000001'), 'pending', 'edit sends it back to review');
+select is((select status::text from public.products where supplier_id = 'd0000000-0000-4000-8000-000000000001'), 'approved', 'the edit stays live');
 select is((select count(*)::int from public.price_tiers), 0, 'edit replaced the tiers');
 reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from public.products where supplier_id = 'd0000000-0000-4000-8000-000000000001'), 0, 'edited product is hidden until re-approved');
+select is((select title from public.products where supplier_id = 'd0000000-0000-4000-8000-000000000001'), 'Cotton shirt v2', 'buyers see the edit at once');
 
 -- suspended supplier: listings disappear
 reset role;
@@ -151,7 +152,8 @@ select is((select count(*)::int from public.products where supplier_id = 'd00000
 
 reset role;
 select throws_ok($$ delete from public.product_status_history $$, '42501', null, 'product history is append-only');
-select is((select count(*)::int from public.audit_log where action like 'product.%'), 4, 'create, submit, review and edit audited');
+select is((select count(*)::int from public.audit_log where action like 'product.%' and action not like 'product.media_%'), 4, 'create, submit, review and edit audited');
+select is((select count(*)::int from public.audit_log where action = 'product.media_add'), 2, 'each image added is audited');
 
 -- ------------------------------------------------------------ saved items
 set local role authenticated;

@@ -40,7 +40,7 @@ export async function createProduct(raw: Record<string, unknown>): Promise<{ ok:
   return error ? (dbError(error) as Exclude<ActionResult, { ok: true }>) : { ok: true, id: data };
 }
 
-/** Saves edits. Editing an approved listing sends it back to review (the database does this). */
+/** Saves edits. An approved listing stays live and shows the edit at once (owner decision 2026-12-08). */
 export async function updateProduct(productId: string, raw: Record<string, unknown>): Promise<ActionResult> {
   if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
   const input = parseInput(productSchema, raw);
@@ -86,7 +86,7 @@ export async function reviewProduct(raw: Record<string, unknown>): Promise<Actio
 
 /**
  * Records an image the browser already uploaded to product-media/<supplierId>/<productId>/<file>.
- * RLS only allows the verified owner, and only while the listing is not live.
+ * RLS only allows the verified owner; on a live listing the change shows at once.
  */
 export async function addProductMedia(raw: Record<string, unknown>): Promise<ActionResult> {
   const input = parseInput(productMediaSchema, raw);
@@ -96,8 +96,9 @@ export async function addProductMedia(raw: Record<string, unknown>): Promise<Act
   const supabase = await createClient();
   const { count } = await supabase.from("product_media").select("id", { count: "exact", head: true }).eq("product_id", productId);
   const { error } = await supabase.from("product_media").insert({ product_id: productId, storage_path: storagePath, sort_order: count ?? 0 });
-  if (error?.code === "23505") return { ok: true }; // same file recorded twice (retry)
-  return error ? dbError(error) : { ok: true };
+  if (error && error.code !== "23505") return dbError(error); // 23505: same file recorded twice (retry)
+  updateTag(CATALOG_TAG);
+  return { ok: true };
 }
 
 /** Removes an image row and its file. RLS limits both to the owner. */
@@ -108,6 +109,7 @@ export async function removeProductMedia(storagePath: string): Promise<ActionRes
   if (error) return dbError(error);
   if (data.length === 0) return { ok: false, error: "Image not found" };
   await supabase.storage.from("product-media").remove([storagePath]);
+  updateTag(CATALOG_TAG);
   return { ok: true };
 }
 

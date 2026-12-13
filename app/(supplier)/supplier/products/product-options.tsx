@@ -3,12 +3,11 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
-import { Notice } from "@/components/common";
 import { useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setStock, setVariants } from "@/lib/actions/orders";
-import type { Product, ProductVariant } from "@/lib/types";
+import type { ProductVariant } from "@/lib/types";
 import { MAX_QUANTITY } from "@/lib/validation/forms";
 
 // Client checks mirror the server rules in lib/actions/orders.ts; the server checks again.
@@ -38,13 +37,11 @@ function pesosText(c: number): string {
 
 export function ProductOptions({
   productId,
-  status,
   variants,
   stock,
   canList,
 }: {
   productId: string;
-  status: Product["status"];
   variants: ProductVariant[];
   stock: number | null;
   canList: boolean;
@@ -52,7 +49,7 @@ export function ProductOptions({
   return (
     <section className="flex flex-col gap-4 rounded-lg border p-4">
       <h3 className="font-medium">Options and stock</h3>
-      <OptionsEditor productId={productId} status={status} variants={variants} canList={canList} />
+      <OptionsEditor productId={productId} variants={variants} canList={canList} />
       <StockEditor productId={productId} variants={variants} stock={stock} canList={canList} />
     </section>
   );
@@ -62,12 +59,10 @@ type OptionRow = { key: number; name: string; priceDelta: string };
 
 function OptionsEditor({
   productId,
-  status,
   variants,
   canList,
 }: {
   productId: string;
-  status: Product["status"];
   variants: ProductVariant[];
   canList: boolean;
 }) {
@@ -96,9 +91,6 @@ function OptionsEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      {status === "approved" && (
-        <Notice tone="warn">Changing options sends this listing back to BUYSON review.</Notice>
-      )}
       <p className="text-xs text-muted-foreground">
         Options such as size or colour. The price change is added to the listing price, e.g. 5.00 or -5.00.
       </p>

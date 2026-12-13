@@ -8,7 +8,6 @@ import { useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { addProductMedia, removeProductMedia } from "@/lib/actions/catalog";
-import type { Product } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { PRODUCT_MEDIA_MAX_BYTES, PRODUCT_MEDIA_TYPES } from "@/lib/validation/forms";
 
@@ -18,13 +17,11 @@ const BUCKET_MARKER = "/product-media/";
 export function ProductImages({
   supplierId,
   productId,
-  status,
   imageUrls,
   canList,
 }: {
   supplierId: string;
   productId: string;
-  status: Product["status"];
   imageUrls: string[];
   /** False for suspended or unverified suppliers: the database refuses every change. */
   canList: boolean;
@@ -77,41 +74,35 @@ export function ProductImages({
               <div className="relative size-20 overflow-hidden rounded-md border">
                 <Image src={url} alt="" fill unoptimized sizes="5rem" className="object-cover" />
               </div>
-              {status !== "approved" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={removing || !canList}
-                  onClick={() => run(() => removeProductMedia(url.split(BUCKET_MARKER)[1] ?? ""), "Image removed")}
-                >
-                  Remove
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={removing || !canList}
+                onClick={() => run(() => removeProductMedia(url.split(BUCKET_MARKER)[1] ?? ""), "Image removed")}
+              >
+                Remove
+              </Button>
             </li>
           ))}
         </ul>
       )}
 
-      {status === "approved" ? (
-        <p className="text-sm text-muted-foreground">Edit the listing to change its images.</p>
-      ) : (
-        <form ref={formRef} onSubmit={onUpload} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={fileId}>Add image</Label>
-            <input
-              id={fileId}
-              name="file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="text-sm file:mr-3 file:rounded-md file:border file:px-2.5 file:py-1"
-            />
-          </div>
-          <Button type="submit" disabled={pending || !canList}>
-            Upload image
-          </Button>
-        </form>
-      )}
+      <form ref={formRef} onSubmit={onUpload} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={fileId}>Add image</Label>
+          <input
+            id={fileId}
+            name="file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="text-sm file:mr-3 file:rounded-md file:border file:px-2.5 file:py-1"
+          />
+        </div>
+        <Button type="submit" disabled={pending || !canList}>
+          Upload image
+        </Button>
+      </form>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 -- Security audit 2026-12-01, batch 3 (storage).
 -- Finding 8: buyers upload artwork / claim evidence only while the order is in the state add_artwork / open_claim
 -- accept (an unpaid or cancelled order took unlimited uploads).
--- Finding 9: a supplier cannot delete (and so swap) the file or media row of an approved listing; drafts are free.
+-- Finding 9 was: a supplier cannot delete the images of an approved listing. Superseded 2026-12-08 (live edits).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(14);
@@ -64,26 +64,30 @@ select is(pg_temp.up('f2000000-0000-4000-8000-000000000003', 'claims'), 'refused
 select is(pg_temp.up('f2000000-0000-4000-8000-000000000005', 'claims'), 'stored', 'claims: delivered order accepted');
 reset role;
 
--- ---------------------------------------------------------------- finding 9: approved listing images are locked
+-- ---------------------------------------------------------------- listing images: only the owner changes them
+-- Finding 9 (live listing images locked) was superseded by the owner decision of 2026-12-08: live edits go live.
 
 select set_config('storage.allow_delete_query', 'true', true); -- what the Storage API sets for its own deletes
-select set_config('request.jwt.claims', json_build_object('sub', (select id from t where k = 'owner'), 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', (select id from t where k = 'buyer'), 'role', 'authenticated')::text, true);
 set local role authenticated;
 select is(pg_temp.n($q$delete from storage.objects where bucket_id = 'product-media'
   and name = 'b1000000-0000-4000-8000-000000000001/c1000000-0000-4000-8000-000000000002/live.png'$q$),
-  0, 'approved listing: its image file cannot be deleted');
-select is(pg_temp.n($q$delete from public.product_media where product_id = 'c1000000-0000-4000-8000-000000000002'$q$),
-  0, 'approved listing: its media row cannot be deleted');
+  0, 'another user cannot delete a listing image');
+select set_config('request.jwt.claims', json_build_object('sub', (select id from t where k = 'owner'), 'role', 'authenticated')::text, true);
 select throws_ok($$ insert into storage.objects (bucket_id, name) values
   ('product-media', 'b1000000-0000-4000-8000-000000000001/c1000000-0000-4000-8000-000000000002/live.png') $$,
-  '23505', null, 'approved listing: different bytes cannot be uploaded at the reviewed path');
+  '23505', null, 'an upload cannot overwrite an existing image');
+select is(pg_temp.n($q$delete from public.product_media where product_id = 'c1000000-0000-4000-8000-000000000002'$q$),
+  1, 'approved listing: the owner removes its media row');
+select is(pg_temp.n($q$delete from storage.objects where bucket_id = 'product-media'
+  and name = 'b1000000-0000-4000-8000-000000000001/c1000000-0000-4000-8000-000000000002/live.png'$q$),
+  1, 'approved listing: the owner removes its image file');
 select is(pg_temp.n($q$delete from public.product_media where product_id = 'f3000000-0000-4000-8000-000000000001'$q$),
   1, 'draft listing: its media row is removed');
 select is(pg_temp.n($q$delete from storage.objects where bucket_id = 'product-media'
   and name = 'b1000000-0000-4000-8000-000000000001/f3000000-0000-4000-8000-000000000001/draft.png'$q$),
   1, 'draft listing: its image file is removed');
 reset role;
-select is((select count(*)::int from public.product_media where product_id = 'c1000000-0000-4000-8000-000000000002'), 1, 'approved media row unchanged');
 
 select * from finish();
 rollback;
