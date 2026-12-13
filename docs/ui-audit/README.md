@@ -8,7 +8,7 @@ The buyer/seller workspace redesign and whole-product consistency audit (owner b
 | --- | --- | --- |
 | A | Inventory of every surface and control, findings log, terminology register, navigation maps | done (static review) |
 | B | Workspace shells: label, switch, mobile bars, logo/footer continuity, isolation tests | done (full e2e suite incomplete, see verification.md) |
-| C | Buyer workspace: browse, quotes, purchases, messages, account | not started |
+| C | Buyer workspace: browse, quotes, purchases, messages, account | done |
 | D | Seller workspace: overview, products, sales orders, quotes, finance, business, seller search, previews | not started |
 | E | Atomic audit of every remaining surface (public, auth, admin, shared) | not started |
 | F | Verification and final report | not started |

@@ -24,7 +24,7 @@ export function PageHeader({
   );
 }
 
-const TONE: Record<string, string> = {
+export const TONE: Record<string, string> = {
   good: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
   warn: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
   bad: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
@@ -46,8 +46,8 @@ const STATUS_TONE: Record<string, keyof typeof TONE> = {
   succeeded: "good", failed: "bad", scheduled: "warn", released: "good", needs_review: "bad",
 };
 
-/** Status badge for any snake_case status value. */
-export function StatusPill({ status, className }: { status: string; className?: string }) {
+/** Status badge for any snake_case status value. `label` replaces the default wording (see lib/order-display.ts). */
+export function StatusPill({ status, label, className }: { status: string; label?: string; className?: string }) {
   return (
     <span
       className={cn(
@@ -56,7 +56,7 @@ export function StatusPill({ status, className }: { status: string; className?: 
         className,
       )}
     >
-      {sentence(status)}
+      {label ?? sentence(status)}
     </span>
   );
 }

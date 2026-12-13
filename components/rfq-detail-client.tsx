@@ -69,14 +69,14 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
       )}
       {canSelect && (
         <Button size="sm" onClick={() => setSelectOpen(true)}>
-          Select supplier
+          Select Supplier
         </Button>
       )}
 
       <Dialog open={counterOpen} onOpenChange={setCounterOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Propose a counteroffer</DialogTitle>
+            <DialogTitle>Propose a Counteroffer</DialogTitle>
             <DialogDescription>
               To {supplierName} on {quote.ref}. Prices are indicative until the supplier confirms.
             </DialogDescription>
@@ -105,7 +105,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
             </Field>
             <div className="sm:col-span-2">
               <Button type="submit" disabled={counter.pending}>
-                Send counteroffer
+                Send Counteroffer
               </Button>
             </div>
           </form>
@@ -115,7 +115,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
       <Dialog open={selectOpen} onOpenChange={setSelectOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Confirm supplier selection</DialogTitle>
+            <DialogTitle>Confirm Supplier Selection</DialogTitle>
             <DialogDescription>
               Selecting a supplier shares your name, business name, email and mobile number with them. You will pay{" "}
               {php(chosen.totalCentavos)} through BUYSON next.
@@ -134,7 +134,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
                 value={pickedOffer}
                 onChange={(e) => setPickedOffer(e.target.value)}
               >
-                <option value="">Original latest quotation</option>
+                <option value="">Original latest quote</option>
                 {acceptOptions.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
@@ -199,21 +199,27 @@ export function CancelRfqButton({ rfqId }: { rfqId: string }) {
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Cancel request
+        Cancel Request
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Cancel this request?</DialogTitle>
-            <DialogDescription>Suppliers can no longer quote, and the request cannot be reopened.</DialogDescription>
+            <DialogTitle>Cancel This Quote Request?</DialogTitle>
+            <DialogDescription>Suppliers can no longer quote, and the quote request cannot be reopened.</DialogDescription>
           </DialogHeader>
-          <Textarea aria-label="Reason (optional)" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Field label="Reason (optional)" name="cancel-reason">
+            <Textarea id="cancel-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Keep it open
+              Keep It Open
             </Button>
-            <Button type="button" disabled={pending} onClick={() => run(() => cancelRfq(rfqId, reason), "Request cancelled", () => setOpen(false))}>
-              Cancel request
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => cancelRfq(rfqId, reason), "Quote request cancelled", () => setOpen(false))}
+            >
+              Cancel Request
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -366,7 +372,7 @@ export function DealCheckout({
         </NativeSelect>
       </Field>
       <Button size="sm" disabled={pending || needsAddress} onClick={pay}>
-        Proceed to payment
+        Proceed to Payment
       </Button>
     </div>
   );

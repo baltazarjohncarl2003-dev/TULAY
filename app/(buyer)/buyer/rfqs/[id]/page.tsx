@@ -3,7 +3,7 @@ import { RfqDetail } from "@/components/rfq-detail";
 import { loadDeal } from "@/lib/data/deals";
 import { listMyAddresses, orderForSelection } from "@/lib/data/orders";
 
-export const metadata = { title: "RFQ Details" };
+export const metadata = { title: "Quote Request" };
 
 export default async function BuyerRfqPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

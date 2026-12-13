@@ -19,7 +19,7 @@ test("a product RFQ opens the supplier's private chat and posts a card", async (
 
   await expect(page).toHaveURL(/\/buyer\/messages\?supplier=/, { timeout: 60_000 });
   // Scoped to the RFQ form: the router keeps the product page (with its own Quantity field) hidden for Back.
-  const form = page.locator("form", { has: page.getByRole("heading", { name: "Request a quote from PrintHaus Manila" }) });
+  const form = page.locator("form", { has: page.getByRole("heading", { name: "Ask PrintHaus Manila for a Quote" }) });
   await expect(form.getByText("Cotton crew-neck shirt with 1-colour print")).toBeVisible();
   // Regression: rewriting the URL here once re-mounted the page and the form vanished a moment later.
   await page.waitForTimeout(3_000);
@@ -31,9 +31,9 @@ test("a product RFQ opens the supplier's private chat and posts a card", async (
   await form.getByLabel("Delivery city").fill("Las Piñas");
   await form.getByLabel("Delivery province").fill("Metro Manila");
   await form.getByLabel("Additional requirements").fill(NOTE);
-  await form.getByRole("button", { name: "Send RFQ" }).click();
+  await form.getByRole("button", { name: "Send Request" }).click();
 
-  const card = page.getByRole("article", { name: "Request for quotation" }).filter({ hasText: NOTE });
+  const card = page.getByRole("article", { name: "Request for a Quote" }).filter({ hasText: NOTE });
   await expect(card).toBeVisible();
   await expect(card).toContainText("₱120.00 per pcs");
   await expect(card).toContainText("₱6,000.00");
@@ -41,7 +41,7 @@ test("a product RFQ opens the supplier's private chat and posts a card", async (
   // Persistence: the card is still there after a reload.
   await page.reload();
   await page.getByRole("button", { name: /PrintHaus Manila/ }).first().click();
-  await expect(page.getByRole("article", { name: "Request for quotation" }).filter({ hasText: NOTE })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Request for a Quote" }).filter({ hasText: NOTE })).toBeVisible();
 
   // No public request was created for it.
   await page.goto("/requests");

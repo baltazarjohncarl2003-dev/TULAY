@@ -381,7 +381,13 @@ export async function cancelOrder(orderId: string, reason = ""): Promise<ActionR
   const supabase = await createClient();
   const { data: refundId, error } = await supabase.rpc("cancel_order", { p_order_id: orderId, p_reason: String(reason).slice(0, 500) });
   if (error) return dbError(error);
-  return refundId ? settleRefundGroup(refundId) : { ok: true };
+  if (!refundId) return { ok: true };
+  // The cancellation is already saved. A refund that has not settled yet (gateway timeout or refusal) stays on the
+  // order for finance to retry, so the buyer hears "cancelled" plus where to watch the refund, not an error.
+  const settled = await settleRefundGroup(refundId);
+  return settled.ok
+    ? settled
+    : { ok: true, notice: "Your order is cancelled. The refund is not confirmed yet; it will appear under Refunds on this page once it goes through." };
 }
 
 const refundSchema = z.object({

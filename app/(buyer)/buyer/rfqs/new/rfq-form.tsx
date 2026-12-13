@@ -379,7 +379,7 @@ function RfqFormFields({
           showErrors(res.fieldErrors ?? {});
           return;
         }
-        toast.success(isDraft ? "Saved for later" : "Request posted. BUYSON will check it soon.");
+        toast.success(isDraft ? "Saved for later" : "Quote request posted. BUYSON will check it soon.");
         setDone(true);
         router.push(`/buyer/rfqs/${res.id}`);
       } catch {
@@ -457,7 +457,7 @@ function RfqFormFields({
       {!existing && <input type="hidden" name="idempotencyKey" value={idempotencyKey} />}
 
       <header className="relative border-b px-12 py-3.5 text-center">
-        <h1 className="text-lg font-bold">{existing ? "Edit request" : "Create request"}</h1>
+        <h1 className="text-lg font-bold">{existing ? "Edit Quote Request" : "Request Quotations"}</h1>
         <button
           type="button"
           onClick={close}
@@ -716,14 +716,14 @@ function RfqFormFields({
         </div>
 
         <Button type="submit" data-intent="submit" disabled={busy} className="h-10 w-full text-base">
-          {preparing ? "Preparing photos…" : busy ? (progress ?? "Posting…") : "Post request"}
+          {preparing ? "Preparing photos…" : busy ? (progress ?? "Posting…") : "Request Quotations"}
         </Button>
         <p aria-live="polite" className="sr-only">
           {preparing ? "Preparing photos…" : progress}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-1 text-sm">
           <Button type="submit" variant="link" data-intent="draft" disabled={busy}>
-            Save for later
+            Save for Later
           </Button>
           <span aria-hidden className="text-muted-foreground">
             ·
@@ -737,11 +737,11 @@ function RfqFormFields({
               window.open(`/search?q=${encodeURIComponent(splitPost(post?.value ?? "").product)}`, "_blank", "noopener");
             }}
           >
-            See matching suppliers
+            See Matching Suppliers
           </Button>
         </div>
         <p className="text-center text-xs text-muted-foreground">
-          You can post up to {maxPerDay} requests a day. Posting is free.
+          You can post up to {maxPerDay} quote requests a day. Posting is free.
         </p>
       </div>
     </form>

@@ -22,9 +22,12 @@ const COMPLETION_FIELDS: [keyof Profile, string][] = [
   ["about", "about"],
 ];
 
-export function profileCompletion(p: Profile) {
-  const missing = COMPLETION_FIELDS.filter(([key]) => !String(p[key] ?? "").trim()).map(([, label]) => label);
-  const total = COMPLETION_FIELDS.length;
+// Buyers see "About your business" as optional, so it does not count against them.
+const BUYER_COMPLETION_FIELDS = COMPLETION_FIELDS.filter(([key]) => key !== "about");
+
+export function profileCompletion(p: Profile, fields = COMPLETION_FIELDS) {
+  const missing = fields.filter(([key]) => !String(p[key] ?? "").trim()).map(([, label]) => label);
+  const total = fields.length;
   const done = total - missing.length;
   return { done, total, pct: Math.round((done * 100) / total), missing };
 }
@@ -39,13 +42,15 @@ export function AccountForm({
   section?: "all" | "personal" | "business";
 }) {
   const { errors, onSubmit, pending } = useServerForm(accountSectionSchemas[section], (raw) => saveProfile(raw, section), "Profile saved");
-  const completion = profileCompletion(profile);
+  const buyer = role === "buyer";
+  const completion = profileCompletion(profile, buyer ? BUYER_COMPLETION_FIELDS : COMPLETION_FIELDS);
   const personal = section !== "business";
   const business = section !== "personal";
+  // "personal" and "business" are the buyer pages; "all" is the seller and admin page (Stage D wording).
   const copy = {
     all: { title: "Personal and business details", submit: "Save profile" },
-    personal: { title: "Personal details", submit: "Save details" },
-    business: { title: "Business profile", submit: "Save business profile" },
+    personal: { title: "Personal Details", submit: "Save Details" },
+    business: { title: "Business Details", submit: "Save Business Details" },
   }[section];
   // Business view and selling accounts speak as the company (owner's V2 list, item 16).
   const heading = section === "business" || role === "supplier" ? profile.businessName || profile.name : profile.name;
@@ -55,19 +60,28 @@ export function AccountForm({
       <Card>
         <CardContent className="flex flex-col items-center gap-3 text-center">
           <AvatarUpload ownerId={profile.id} name={heading} url={profile.avatarUrl} />
+          {/* setAvatar also copies the picture to the store logo when the account sells (owner decision 2026-12). */}
+          {buyer && (
+            <p className="text-xs text-muted-foreground">If you also sell on BUYSON, this picture is your store logo too.</p>
+          )}
           <h2 className="text-lg font-semibold">{heading}</h2>
           <p className="text-sm break-all text-muted-foreground">{profile.email}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground capitalize">
-              {role}
-            </span>
+            {/* One account buys and sells, so buyers get no account-type pill. */}
+            {!buyer && (
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground capitalize">
+                {role}
+              </span>
+            )}
             <StatusPill status={profile.status} />
           </div>
           <div className="w-full border-t pt-4 text-sm text-muted-foreground">
             <p>
               {profile.updatedAt ? `Last updated: ${date(profile.updatedAt)}` : "Verified email sign-in enabled"}
             </p>
-            <p className="mt-2">Your account type and sign-in email cannot be changed here.</p>
+            <p className="mt-2">
+              {buyer ? "Your sign-in email cannot be changed here." : "Your account type and sign-in email cannot be changed here."}
+            </p>
           </div>
           <div className="w-full text-left text-sm">
             <p id="profile-completion-label" className="font-medium">Profile {completion.pct}% complete</p>
@@ -88,12 +102,12 @@ export function AccountForm({
           )}
           {role === "buyer" && section === "personal" && (
             <Link href="/buyer/profile" className={buttonVariants({ variant: "outline" })}>
-              Edit business profile
+              Edit Business Details
             </Link>
           )}
           {role === "buyer" && section === "business" && (
             <Link href="/buyer/account" className={buttonVariants({ variant: "outline" })}>
-              Edit personal details
+              Edit Personal Details
             </Link>
           )}
         </CardContent>
@@ -104,10 +118,10 @@ export function AccountForm({
           <CardTitle className="text-base">{copy.title}</CardTitle>
           <CardDescription>
             {section === "business" ? (
-              "Suppliers you order from or select in an RFQ see your business name and location so they can quote and fulfil the order."
+              "Suppliers you order from or select for a quote request see your business name and location so they can quote and fulfil the order."
             ) : (
               <>
-                Suppliers you order from or select in an RFQ see your name, business name, email and mobile number so they
+                Suppliers you order from or select {buyer ? "for a quote request" : "in an RFQ"} see your name, business name, email and mobile number so they
                 can fulfil the order. Nobody else sees them. See our{" "}
                 <Link href="/privacy" className="text-primary underline">
                   privacy notice
@@ -135,7 +149,7 @@ export function AccountForm({
               </Field>
             )}
             {business && (
-              <Field label="Business / store name" name="businessName" errors={errors}>
+              <Field label={buyer ? "Business name" : "Business / store name"} name="businessName" errors={errors}>
                 <Input id="businessName" name="businessName" placeholder="Optional for individual buyers" defaultValue={profile.businessName} />
               </Field>
             )}

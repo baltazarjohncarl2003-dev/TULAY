@@ -57,7 +57,8 @@ export function useServerForm<S extends z.ZodType>(
         return;
       }
       setErrors({});
-      toast.success(successMessage);
+      if (res.notice) toast.warning(res.notice);
+      else toast.success(successMessage);
       onDone?.();
       router.refresh();
     });
@@ -83,7 +84,8 @@ export function useServerAction() {
         toast.error(res.error);
         return;
       }
-      toast.success(successMessage);
+      if (res.notice) toast.warning(res.notice);
+      else toast.success(successMessage);
       onDone?.();
       router.refresh();
     });

@@ -13,11 +13,12 @@ import {
   isComplete,
   RETURN_CLASS_LABEL,
 } from "@/lib/agreements";
-import { php, sentence } from "@/lib/format";
+import { php } from "@/lib/format";
 import type { ChatOffer } from "@/lib/offers";
 import { percentLabel } from "@/lib/offers";
 import type { PaymentMethod } from "@/lib/payments/types";
 import type { Address, ReturnClass, ShipTo } from "@/lib/types";
+import { ORDER_STATUS_LABEL } from "@/lib/order-display";
 import { cn } from "@/lib/utils";
 
 const METHOD_LABEL: Record<PaymentMethod, string> = {
@@ -226,10 +227,10 @@ export function AgreementCard({
             <p className="text-muted-foreground">
               Add a delivery address first.{" "}
               <Link
-                href="/buyer/addresses"
+                href="/buyer/addresses?next=%2Fbuyer%2Fmessages"
                 className="text-primary underline underline-offset-4"
               >
-                Go to addresses
+                Add an Address
               </Link>
             </p>
           ))}
@@ -359,12 +360,12 @@ export function AgreementCard({
           <div
             className={cn(
               "rounded-lg border p-3",
-              order.status === "pending_payment"
+              order.status === "pending_payment" || order.status === "cancelled"
                 ? "bg-muted text-muted-foreground"
                 : "border-green-600 bg-green-50 text-green-800",
             )}
           >
-            <p className="font-medium">{`Order ${order.ref} · ${sentence(order.status)}`}</p>
+            <p className="font-medium">{`Order ${order.ref} · ${ORDER_STATUS_LABEL[order.status]}`}</p>
             <Link
               href={
                 buyer

@@ -9,18 +9,15 @@ import { getMyApplication } from "@/lib/data/supplier";
 import type { Role } from "@/lib/types";
 import { date, qty } from "@/lib/format";
 
-const CTA: Record<Role, { href: string; label: string }> = {
-  buyer: { href: "/buyer/rfqs/new", label: "+ New sourcing request" },
+// Only app/(admin)/admin/page.tsx renders this; buyers have their own home (components/buyer-dashboard.tsx).
+type OverviewRole = Exclude<Role, "buyer">;
+
+const CTA: Record<OverviewRole, { href: string; label: string }> = {
   supplier: { href: "/supplier/invites", label: "View opportunities" },
   admin: { href: "/admin/rfqs", label: "View review queue" },
 };
 
-const ACTIONS: Record<Role, { href: string; label: string }[]> = {
-  buyer: [
-    { href: "/buyer/rfqs/new", label: "Create sourcing request" },
-    { href: "/buyer/rfqs", label: "Review my RFQs" },
-    { href: "/marketplace", label: "Browse marketplace" },
-  ],
+const ACTIONS: Record<OverviewRole, { href: string; label: string }[]> = {
   supplier: [
     { href: "/supplier/profile", label: "Manage company profile" },
     { href: "/supplier/invites", label: "View invitations" },
@@ -33,15 +30,8 @@ const ACTIONS: Record<Role, { href: string; label: string }[]> = {
   ],
 };
 
-// The counts are all-time and already split by the viewer's buying and selling side.
-function metricsFor(role: "buyer" | "supplier", counts: DealCounts): { label: string; value: number }[] {
-  if (role === "buyer") {
-    return [
-      { label: "Requests", value: counts.buyerRfqs },
-      { label: "Quotations", value: counts.buyerQuotes },
-      { label: "Selections", value: counts.buyerSelections },
-    ];
-  }
+// The counts are all-time; this shows the selling side.
+function metricsFor(counts: DealCounts): { label: string; value: number }[] {
   return [
     { label: "Requests", value: counts.supplierInvites },
     { label: "Quotations", value: counts.supplierQuotes },
@@ -49,7 +39,7 @@ function metricsFor(role: "buyer" | "supplier", counts: DealCounts): { label: st
   ];
 }
 
-export async function DashboardOverview({ role }: { role: Role }) {
+export async function DashboardOverview({ role }: { role: OverviewRole }) {
   const me = await getSessionUser();
   const isAdmin = role === "admin";
   // Admins get counts of waiting work; buyers and suppliers get their own deal counts.
@@ -90,7 +80,7 @@ export async function DashboardOverview({ role }: { role: Role }) {
 
       {counts ? (
         <div className="grid gap-4 sm:grid-cols-3">
-          {metricsFor(role as "buyer" | "supplier", counts).map((m) => (
+          {metricsFor(counts).map((m) => (
             <div key={m.label} className="flex flex-col gap-1 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
               <span className="text-sm text-muted-foreground">{m.label}</span>
               <span className="text-3xl font-bold tracking-tight">{qty(m.value)}</span>

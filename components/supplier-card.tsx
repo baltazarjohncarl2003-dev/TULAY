@@ -119,7 +119,7 @@ export function SupplierCard({ supplier, mainProducts = [] }: { supplier: Suppli
           href={`/messages?supplier=${s.id}&rfq=1`}
           className={cn(buttonVariants({ size: "sm" }), "min-w-0 grow basis-[calc(50%-0.25rem)]")}
         >
-          Request quote
+          Ask for a Quote
         </Link>
         <MessageSupplierButton supplierId={s.id} supplierName={s.businessName} className="min-w-0 grow basis-[calc(50%-0.25rem)]" />
       </div>

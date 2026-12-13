@@ -47,7 +47,7 @@ test("buyer posts a request with photos and a PDF", async ({ page }) => {
   ]);
   await page.getByLabel("Add a file").setInputFiles({ name: "design.pdf", mimeType: "application/pdf", buffer: PDF });
 
-  const form = page.locator("form", { has: page.getByRole("heading", { name: "Create request" }) });
+  const form = page.locator("form", { has: page.getByRole("heading", { name: "Request Quotations", level: 1 }) });
   await expect(form.getByRole("img", { name: "front.png" })).toBeVisible();
   await expect(form.getByRole("img", { name: "back.png" })).toBeVisible();
   await expect(form.getByText("design.pdf")).toBeVisible();
@@ -56,7 +56,7 @@ test("buyer posts a request with photos and a PDF", async ({ page }) => {
   await page.getByLabel("Add a file").setInputFiles({ name: "design.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(form.getByRole("button", { name: "Remove design.pdf" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Post request" }).click();
+  await page.getByRole("button", { name: "Request Quotations" }).click();
   await page.waitForURL(/\/buyer\/rfqs\/[0-9a-f-]{36}$/, { timeout: 60_000 });
 
   await expect(page.locator('img[src^="/rfq-files/"]')).toHaveCount(2);
@@ -70,11 +70,11 @@ test("a double click on Post creates one request and shows no error", async ({ p
   await openForm(page);
   await fillRequest(page, product);
   await page.getByLabel("Add photos").setInputFiles({ name: "one.png", mimeType: "image/png", buffer: PNG });
-  await page.getByRole("button", { name: "Post request" }).dblclick();
+  await page.getByRole("button", { name: "Request Quotations" }).dblclick();
   await page.waitForURL(/\/buyer\/rfqs\/[0-9a-f-]{36}$/, { timeout: 60_000 });
 
   await expect(shown(page.locator('img[src^="/rfq-files/"]'))).toHaveCount(1);
-  await expect(page.getByText("Request posted. BUYSON will check it soon.")).toHaveCount(1);
+  await expect(page.getByText("Quote request posted. BUYSON will check it soon.")).toHaveCount(1);
   await expect(page.getByText(/could not|were not|was saved/i)).toHaveCount(0);
   await page.goto("/buyer/rfqs");
   await expect(shown(page.getByRole("cell", { name: product, exact: true }))).toHaveCount(1);

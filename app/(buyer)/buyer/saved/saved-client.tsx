@@ -19,13 +19,14 @@ export function SavedClient({ products, suppliers }: { products: Product[]; supp
   return (
     <>
       <PageHeader
+        eyebrow="Account"
         title="Saved"
         description="Products and suppliers you want to come back to. Saved to your account."
       />
 
       <section aria-labelledby="saved-products" className="mb-10">
         <h2 id="saved-products" className="mb-3 text-lg font-semibold">
-          Saved products
+          Saved Products
         </h2>
         {prods.length > 0 && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -38,7 +39,8 @@ export function SavedClient({ products, suppliers }: { products: Product[]; supp
           <ul className="mt-3 flex flex-col gap-2">
             {gone.map((id) => (
               <li key={id} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-                <span className="text-muted-foreground">This product is no longer available.</span>
+                {/* Only the id is saved on this device, so the name of a product that left the catalog is not known. */}
+                <span className="text-muted-foreground">A product you saved is no longer available.</span>
                 <Button variant="outline" size="sm" onClick={() => toggle("product", id)}>
                   Remove
                 </Button>
@@ -49,7 +51,7 @@ export function SavedClient({ products, suppliers }: { products: Product[]; supp
         {prods.length === 0 && gone.length === 0 && (
           <EmptyState title="No saved products yet.">
             <Link href="/marketplace" className={buttonVariants({ variant: "outline" })}>
-              Browse the marketplace
+              Browse the Marketplace
             </Link>
           </EmptyState>
         )}
@@ -57,7 +59,7 @@ export function SavedClient({ products, suppliers }: { products: Product[]; supp
 
       <section aria-labelledby="saved-suppliers">
         <h2 id="saved-suppliers" className="mb-3 text-lg font-semibold">
-          Saved suppliers
+          Saved Suppliers
         </h2>
         {sups.length ? (
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -71,7 +73,7 @@ export function SavedClient({ products, suppliers }: { products: Product[]; supp
         ) : (
           <EmptyState title="No saved suppliers yet.">
             <Link href="/suppliers" className={buttonVariants({ variant: "outline" })}>
-              Browse suppliers
+              Browse Suppliers
             </Link>
           </EmptyState>
         )}

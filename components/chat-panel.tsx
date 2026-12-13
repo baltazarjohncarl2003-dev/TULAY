@@ -441,7 +441,7 @@ function ChatListPane({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-2xl font-bold">Chats</h2>
+          <h2 className="text-2xl font-bold">{side === "buyer" ? "Conversations" : "Chats"}</h2>
           {onClose && (
             <Button type="button" variant="ghost" size="icon" aria-label="Close messages" onClick={onClose}>
               <XIcon aria-hidden />
@@ -515,7 +515,9 @@ function ChatListPane({
         <p className="min-h-0 flex-1 p-4 text-center text-sm text-muted-foreground">
           {data.chats.length
             ? "No chats match."
-            : "No chats yet. Use Message supplier or Request a Quote on any supplier to start one."}
+            : side === "buyer"
+              ? "No conversations yet. Use Message supplier or Ask for a Quote on any supplier to start one."
+              : "No chats yet. Use Message supplier or Request a Quote on any supplier to start one."}
         </p>
       )}
 
@@ -743,8 +745,8 @@ function ChatThreadPane({
             type="button"
             size="icon"
             variant="outline"
-            aria-label="Request a quote"
-            title="Request a quote"
+            aria-label="Ask for a Quote"
+            title="Ask for a Quote"
             onClick={() => sel.setRfq({ product: null })}
           >
             <FileTextIcon aria-hidden />
@@ -768,7 +770,7 @@ function ChatThreadPane({
             onClick={() => onClose?.()}
             className={cn("hidden shrink-0 text-sm font-medium text-primary hover:underline sm:inline", linkClassName)}
           >
-            {chat.kind === "rfq" ? "View request" : chat.side === "buyer" ? "View supplier" : ""}
+            {chat.kind === "rfq" ? (chat.side === "buyer" ? "View Quote Request" : "View request") : chat.side === "buyer" ? "View Supplier" : ""}
           </Link>
         )}
       </header>
@@ -871,7 +873,7 @@ function ChatThreadPane({
             ) : (
               <p className="text-sm text-muted-foreground">
                 {takesRfq(chat)
-                  ? "No messages yet. Send a message, or use Request a quote to send the supplier your requirements."
+                  ? "No messages yet. Send a message, or use Ask for a Quote to send the supplier your requirements."
                   : "No messages in this conversation yet."}
               </p>
             )}
@@ -903,7 +905,7 @@ function ChatDetails({ chat, viewerId }: { chat: Chat; viewerId: string }) {
         <p className="text-xs text-muted-foreground">{chat.side === "buyer" ? "Supplier" : "Buyer"}</p>
         {chat.href && (
           <Link href={chat.href} className="font-medium text-primary hover:underline">
-            {chat.kind === "rfq" ? "View request" : chat.side === "buyer" ? "View supplier" : ""}
+            {chat.kind === "rfq" ? (chat.side === "buyer" ? "View Quote Request" : "View request") : chat.side === "buyer" ? "View Supplier" : ""}
           </Link>
         )}
       </div>
@@ -935,7 +937,9 @@ function ChatDetails({ chat, viewerId }: { chat: Chat; viewerId: string }) {
             </dd>
           </dl>
         ) : (
-          <p className="text-muted-foreground">No request for quotation in this chat yet.</p>
+          <p className="text-muted-foreground">
+            {chat.side === "buyer" ? "You have not asked for a quote in this chat yet." : "No request for quotation in this chat yet."}
+          </p>
         )}
       </section>
       {chat.offers.length > 0 && (

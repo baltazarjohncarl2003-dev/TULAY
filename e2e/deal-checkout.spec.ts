@@ -76,10 +76,14 @@ test("an agreed offer is paid as downpayment, then balance", async ({ browser })
   // Buyer pays the balance from the order page.
   await buyer.goto(orderUrl);
   await expect(buyer.getByText("Downpayment paid").first()).toBeVisible(); // also in the status history
+  // The header says the order is confirmed AND that a balance is due, never "cash on delivery" (F-SHR-001).
+  await expect(buyer.getByText("Balance due · ₱3,250.00")).toBeVisible();
+  await expect(buyer.getByText(/cash on delivery/i)).toHaveCount(0);
   await buyer.getByRole("button", { name: "Pay balance ₱3,250.00" }).click();
   await payOnFakeGateway(buyer, "₱3,250.00");
   await buyer.goto(orderUrl);
-  await expect(buyer.getByText("₱6,500.00 (fully paid)")).toBeVisible();
+  await expect(buyer.getByText("Fully paid", { exact: true })).toBeVisible();
+  await expect(buyer.getByText("₱6,500.00 paid online.")).toBeVisible();
 
   await supplier.reload();
   await expect(supplier.getByText(/Balance unpaid/)).toHaveCount(0);

@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type CartQuote, cancelCheckout, quoteCartShipping, removeCartItem, startCheckout, updateCartItem } from "@/lib/actions/orders";
 import type { OpenCheckout } from "@/lib/data/orders";
-import { php, qty } from "@/lib/format";
+import { dateTime, php, qty, unitWord } from "@/lib/format";
 import type { Address, CartLine, PaymentMethod } from "@/lib/types";
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
@@ -29,6 +29,14 @@ export type CheckoutOptions = {
   codMaxOrderCentavos: number;
   codDownpaymentBps: number;
 };
+
+
+/** Display only; the server refuses the same lines at checkout. */
+function overStock(l: CartLine) {
+  return l.stock !== null && l.quantity > l.stock;
+}
+
+const lineName = (l: CartLine) => (l.variantName ? `${l.title} (${l.variantName})` : l.title);
 
 /** Integer centavos. Lines priced on request are left out; callers show that separately. */
 function subtotal(lines: CartLine[]): number {
@@ -117,18 +125,18 @@ function CartLineRow({ line }: { line: CartLine }) {
         <span className="text-sm">
           {line.unitPriceCentavos === null ? (
             <>
-              Price on request — <Link href={`/messages?supplier=${line.supplierId}&product=${line.productId}`} className="underline">send an RFQ</Link>
+              Price on request — <Link href={`/messages?supplier=${line.supplierId}&product=${line.productId}`} className="underline">Ask for a Quote</Link>
             </>
           ) : (
             <span className="font-medium text-primary">
-              {php(line.unitPriceCentavos)} / {line.unit}
+              {php(line.unitPriceCentavos)} / {unitWord(1, line.unit)}
             </span>
           )}
         </span>
         {!line.available && <span className="text-sm font-medium text-destructive">Unavailable</span>}
         {line.quantity < line.moq && (
           <span className="text-xs text-amber-700">
-            Minimum order is {qty(line.moq)} {line.unit}.
+            Below the minimum order (MOQ: {qty(line.moq)} {unitWord(line.moq, line.unit)}).
           </span>
         )}
         {line.stock !== null && line.quantity > line.stock && (
@@ -196,7 +204,7 @@ function DeliveryNote({
       <p className="flex flex-wrap items-center gap-2">
         <span>Delivery price expired</span>
         <Button variant="outline" size="sm" onClick={onRefresh}>
-          Refresh delivery price
+          Refresh Delivery Price
         </Button>
       </p>
     ) : (
@@ -282,7 +290,7 @@ export function CartClient({
         <ShoppingCartIcon className="size-12 text-muted-foreground" aria-hidden />
         <h2 className="font-semibold">Your cart is empty.</h2>
         <Link href="/marketplace" className={buttonVariants()}>
-          Browse the marketplace
+          Browse the Marketplace
         </Link>
       </div>
     );
@@ -290,6 +298,10 @@ export function CartClient({
 
   const groups = groupBySupplier(lines);
   const anyUnpriced = lines.some((l) => l.unitPriceCentavos === null);
+  const unavailable = lines.filter((l) => !l.available);
+  // A warning, not a block: the stock shown already counts this buyer's own held checkout, and the server refuses a
+  // real shortage at checkout anyway.
+  const tooMany = openCheckout ? [] : lines.filter(overStock);
   const blocked = lines.some((l) => !l.available || l.unitPriceCentavos === null || l.quantity < l.moq);
   // Display only: the database freezes the saved live price (or charges the zone fee) at checkout.
   const quotes = quoted.key === quoteKey ? quoted.quotes : {};
@@ -308,7 +320,6 @@ export function CartClient({
     const q = liveQuote(g.supplierId);
     return !!q && expired(q);
   });
-  const timeText = (iso: string) => new Date(iso).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", timeStyle: "short" });
   const grandTotal = subtotal(lines) + groups.reduce((sum, g) => sum + fee(g.supplierId), 0);
   const noAddress = options.addresses.length === 0;
   const codOffered = options.codMaxOrderCentavos > 0;
@@ -323,11 +334,11 @@ export function CartClient({
       : groups.reduce((sum, g) => sum + (g.lines.some((l) => l.custom) ? bpsOf(subtotal(g.lines) + fee(g.supplierId), options.codDownpaymentBps) : 0), 0);
   const nothingDueNow = paymentChoice === "cod" && dueNow === 0;
   const blockReasons = [
-    lines.some((l) => !l.available) && "remove the unavailable items",
-    anyUnpriced && "send an RFQ for items priced on request and remove them from the cart",
+    unavailable.length > 0 && `remove ${unavailable.map(lineName).join(", ")} (no longer available)`,
+    anyUnpriced && "ask for a quote on items priced on request and remove them from the cart",
     lines.some((l) => l.quantity < l.moq) && "raise items below the minimum order quantity",
   ].filter(Boolean);
-  const checkoutLabel = nothingDueNow ? "Place COD order" : "Proceed to payment";
+  const checkoutLabel = nothingDueNow ? "Place COD Order" : "Proceed to Payment";
   const checkoutDisabled = pending || blocked || noAddress || !!openCheckout || anyExpired || quoting;
 
   function cancelOpen(id: string) {
@@ -368,15 +379,15 @@ export function CartClient({
             <span className="flex flex-col gap-3">
               <span>
                 <strong>You have a payment in progress</strong> for {php(openCheckout.totalCentavos)}. The items are held until{" "}
-                {new Date(openCheckout.expiresAt).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", timeStyle: "short" })}. Continue
+                {dateTime(openCheckout.expiresAt)}. Continue
                 paying, or cancel it to change your cart.
               </span>
               <span className="flex flex-wrap gap-2">
                 <Link href={openCheckout.payUrl} className={buttonVariants({ size: "lg" })}>
-                  Continue payment
+                  Continue Payment
                 </Link>
                 <Button variant="outline" size="lg" disabled={pending} onClick={() => cancelOpen(openCheckout.id)}>
-                  Cancel and edit cart
+                  Cancel and Edit Cart
                 </Button>
               </span>
             </span>
@@ -411,7 +422,7 @@ export function CartClient({
                   quoting={quoting}
                   zoneFee={zoneFee(g.supplierId)}
                   expired={(q) => expired(q)}
-                  timeText={timeText}
+                  timeText={dateTime}
                   onRefresh={() => setRefreshRound((n) => n + 1)}
                 />
               </div>
@@ -433,7 +444,7 @@ export function CartClient({
           <legend className="mb-1 text-sm font-semibold">Deliver to</legend>
           {noAddress ? (
             <Notice tone="warn">
-              Add a delivery address before you pay. <Link href="/buyer/addresses" className="underline">Manage addresses</Link>
+              Add a delivery address before you pay. <Link href="/buyer/addresses?next=%2Fbuyer%2Fcart" className="underline">Manage Addresses</Link>
             </Notice>
           ) : (
             <>
@@ -455,7 +466,7 @@ export function CartClient({
                   </span>
                 </label>
               ))}
-              <Link href="/buyer/addresses" className="w-fit text-sm underline">
+              <Link href="/buyer/addresses?next=%2Fbuyer%2Fcart" className="w-fit text-sm underline">
                 Manage addresses
               </Link>
             </>
@@ -530,6 +541,12 @@ export function CartClient({
           </fieldset>
         )}
         {blocked && <Notice tone="warn">Before you can check out, {blockReasons.join("; ")}.</Notice>}
+        {tooMany.length > 0 && (
+          <Notice tone="warn">
+            Not enough stock: {tooMany.map((l) => `${lineName(l)} (only ${qty(l.stock ?? 0)} left)`).join(", ")}. Lower the quantity, or
+            checkout will be refused.
+          </Notice>
+        )}
         <div className="hidden lg:block">
           <Button className="w-full" onClick={checkout} disabled={checkoutDisabled}>
             {checkoutLabel}

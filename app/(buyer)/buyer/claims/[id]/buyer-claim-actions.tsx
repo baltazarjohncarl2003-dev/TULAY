@@ -31,7 +31,7 @@ export function BuyerClaimActions({ claim, canEscalate }: { claim: Claim; canEsc
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Next steps</CardTitle>
+        <CardTitle>Next Steps</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {awaitingReturn && <ReturnTracking claimId={claim.id} savedRef={claim.returnTrackingRef} />}
@@ -80,14 +80,14 @@ function EscalateClaim({ claimId }: { claimId: string }) {
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Ask BUYSON to review
+        Ask BUYSON to Review
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <DialogHeader>
-              <DialogTitle>Ask BUYSON to review this claim?</DialogTitle>
-              <DialogDescription>BUYSON support will decide the claim. Add anything they should know (optional).</DialogDescription>
+              <DialogTitle>Ask BUYSON to Review This Problem Report?</DialogTitle>
+              <DialogDescription>BUYSON support will decide this problem report. Add anything they should know (optional).</DialogDescription>
             </DialogHeader>
             <Field label="Note for BUYSON" name="note" errors={errors}>
               <Textarea id="note" name="note" maxLength={1000} />
@@ -113,22 +113,22 @@ function WithdrawClaim({ claimId }: { claimId: string }) {
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Withdraw claim
+        Withdraw Report
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Withdraw this claim?</DialogTitle>
-            <DialogDescription>The claim will be closed. Nothing is refunded or returned for it.</DialogDescription>
+            <DialogTitle>Withdraw This Problem Report?</DialogTitle>
+            <DialogDescription>The problem report will be closed. Nothing is refunded or returned for it.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Keep claim
+              Keep Report
             </Button>
             <Button
               type="button"
               disabled={pending}
-              onClick={() => run(() => cancelClaim(claimId), "Claim withdrawn", () => setOpen(false))}
+              onClick={() => run(() => cancelClaim(claimId), "Problem report withdrawn", () => setOpen(false))}
             >
               Withdraw
             </Button>

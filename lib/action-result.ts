@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 /** What every Server Action returns to the browser. */
-export type ActionResult = { ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string[] | undefined> };
+/** `notice`: the action succeeded but a follow-up is not done yet (e.g. a refund still settling); shown instead of the success toast. */
+export type ActionResult = { ok: true; notice?: string } | { ok: false; error: string; fieldErrors?: Record<string, string[] | undefined> };
 
 /** Server-side validation of raw form input. Never trust the browser's own check. */
 export function parseInput<S extends z.ZodType>(

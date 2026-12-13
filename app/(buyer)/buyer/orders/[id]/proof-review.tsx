@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { z } from "zod";
-import { useServerAction } from "@/components/form";
+import { Field, useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { respondProof } from "@/lib/actions/delivery";
@@ -42,25 +42,16 @@ export function ProofReview({ proofId }: { proofId: string }) {
           disabled={pending || !checked}
           onClick={() => run(() => respondProof(proofId, true), "Proof approved")}
         >
-          Approve proof
+          Approve Proof
         </Button>
       </div>
 
       <div className="flex flex-col gap-2">
-        <Textarea
-          aria-label="What needs to change"
-          placeholder="What needs to change?"
-          maxLength={1000}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        {noteError && (
-          <p className="text-xs text-destructive" role="alert">
-            {noteError}
-          </p>
-        )}
+        <Field label="What needs to change?" name="proof-note" errors={noteError ? { "proof-note": [noteError] } : undefined}>
+          <Textarea id="proof-note" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
         <Button type="button" variant="outline" className="self-start" disabled={pending} onClick={requestChanges}>
-          Request changes
+          Request Changes
         </Button>
       </div>
     </div>

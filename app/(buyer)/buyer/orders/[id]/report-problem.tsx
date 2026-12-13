@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Field, useServerAction } from "@/components/form";
 import { Notice } from "@/components/common";
+import { CLAIM_TYPE_LABEL } from "@/lib/claim-display";
+import { fieldErrorsOf } from "@/lib/field-errors";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/action-result";
@@ -30,10 +32,10 @@ const MAX_FILES = 10;
 type Settings = { damageDays: number; returnDays: number; defectDays: number };
 
 const KINDS = [
-  { value: "damage", text: "Damaged, wrong or missing", days: "damageDays", note: "" },
-  { value: "return", text: "Change of mind return", days: "returnDays", note: ", standard items only, you pay return shipping" },
-  { value: "defect", text: "Print defect", days: "defectDays", note: ", custom items" },
-] as const satisfies readonly { value: string; text: string; days: keyof Settings; note: string }[];
+  { value: "damage", days: "damageDays", note: "" },
+  { value: "return", days: "returnDays", note: ", standard items only, you pay return shipping" },
+  { value: "defect", days: "defectDays", note: ", custom items" },
+] as const satisfies readonly { value: string; days: keyof Settings; note: string }[];
 
 const evidenceFile = z.object({
   type: z.enum(EVIDENCE_TYPES, "Use a PDF, JPG, PNG, WebP, MP4 or MOV"),
@@ -46,7 +48,7 @@ const reportInput = z.object({
   description: z.string().trim().min(10, "Describe the problem (10+ characters)").max(2000),
   files: z
     .array(evidenceFile)
-    .min(1, "Add at least one photo or PDF")
+    .min(1, "Add at least one photo, video or PDF")
     .max(MAX_FILES, `Add up to ${MAX_FILES} files`),
 });
 
@@ -68,6 +70,7 @@ export function ReportProblem({
   const [claimId, setClaimId] = useState<string | null>(null);
   const [openedAt, setOpenedAt] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
 
   function openForm() {
     if (!claimId) setClaimId(crypto.randomUUID());
@@ -104,9 +107,15 @@ export function ReportProblem({
       files: files.map((f) => ({ type: f.type, size: f.size })),
     });
     if (!check.success) {
-      toast.error(check.error.issues[0]?.message ?? "Check the report");
+      const fe = fieldErrorsOf(check.error.issues);
+      // The schema checks `files`; the input is named `file`.
+      setErrors({ ...fe, file: fe.files });
+      const first = ["type", "description", "file"].find((k) => (k === "file" ? fe.files : fe[k]));
+      e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      toast.error("Please fix the highlighted fields.");
       return;
     }
+    setErrors({});
     const d = check.data;
     const evidence = files.map((file, i) => ({
       file,
@@ -138,7 +147,7 @@ export function ReportProblem({
   }
 
   if (!open) {
-    return <Button variant="outline" onClick={openForm}>Report a problem</Button>;
+    return <Button variant="outline" onClick={openForm}>Report a Problem</Button>;
   }
 
   if (!windowOpen) {
@@ -154,15 +163,25 @@ export function ReportProblem({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex flex-col gap-2" aria-describedby={errors.type ? "type-error" : undefined}>
         <legend className="mb-1 font-medium">What happened?</legend>
         {available.length === 0 && <p className="text-sm text-muted-foreground">Nothing can be reported for the items you checked.</p>}
         {available.map((k) => (
           <label key={k.value} className="flex items-start gap-2">
-            <input type="radio" name="type" value={k.value} className="mt-1 size-4 accent-primary" />
-            <span>{`${k.text} — within ${settings[k.days]} days${k.note}`}</span>
+            <input
+              type="radio"
+              name="type"
+              value={k.value}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span>{`${CLAIM_TYPE_LABEL[k.value]} — within ${settings[k.days]} ${settings[k.days] === 1 ? "day" : "days"}${k.note}`}</span>
           </label>
         ))}
+        {errors.type && (
+          <p id="type-error" className="text-xs text-destructive" role="alert">
+            {errors.type[0]}
+          </p>
+        )}
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
@@ -182,11 +201,11 @@ export function ReportProblem({
         ))}
       </fieldset>
 
-      <Field label="What is the problem?" name="description" hint="At least 10 characters.">
+      <Field label="What is the problem?" name="description" hint="At least 10 characters." errors={errors}>
         <Textarea id="description" name="description" maxLength={2000} />
       </Field>
 
-      <Field label="Photos or videos" name="file" hint={`Up to ${MAX_FILES} files: JPG, PNG, WebP, PDF, MP4 or MOV, 50 MB each.`}>
+      <Field label="Photos, videos or PDFs" name="file" hint={`Up to ${MAX_FILES} files: JPG, PNG, WebP, PDF, MP4 or MOV, 50 MB each.`} errors={errors}>
         <input
           id="file"
           name="file"
@@ -199,7 +218,7 @@ export function ReportProblem({
 
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}>
-          Send report
+          Send Report
         </Button>
         <Button type="button" variant="outline" onClick={() => setOpen(false)}>
           Cancel

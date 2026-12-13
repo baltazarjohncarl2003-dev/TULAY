@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { EmptyState, PageHeader, StatusPill } from "@/components/common";
+import { EmptyState, PageHeader } from "@/components/common";
+import { OrderPills } from "@/components/order-status";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pager } from "@/app/(admin)/admin/orders/list-controls";
@@ -7,7 +8,7 @@ import { parseListParams } from "@/lib/data/admin-money";
 import { listOrderPage, payUrlFor } from "@/lib/data/orders";
 import { date, php } from "@/lib/format";
 
-export const metadata = { title: "My Orders" };
+export const metadata = { title: "My Purchases" };
 
 export default async function BuyerOrdersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = parseListParams(await searchParams, []);
@@ -15,7 +16,7 @@ export default async function BuyerOrdersPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader eyebrow="Purchases" title="My Orders" description="Payments, production and deliveries for everything you bought." />
+      <PageHeader eyebrow="Purchases" title="My Purchases" description="Payments, production and deliveries for everything you bought." />
 
       {orders.total ? (
         <>
@@ -27,7 +28,7 @@ export default async function BuyerOrdersPage({ searchParams }: { searchParams: 
                   <TableHead>Supplier</TableHead>
                   <TableHead>Items</TableHead>
                   <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Status and payment</TableHead>
                   <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
@@ -50,17 +51,19 @@ export default async function BuyerOrdersPage({ searchParams }: { searchParams: 
                       <TableCell className="text-right tabular-nums">{php(o.totalCentavos)}</TableCell>
                       <TableCell>
                         <div className="flex flex-col items-start gap-1">
-                          {o.status === "pending_payment" ? (
-                            <span className="inline-flex w-fit items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                              Awaiting payment
-                            </span>
-                          ) : (
-                            <StatusPill status={o.status} />
-                          )}
-                          {payUrl && (
+                          <OrderPills order={o} />
+                          {payUrl ? (
                             <Link href={payUrl} className="text-xs font-medium text-primary underline underline-offset-4">
-                              Pay now
+                              Pay Now
                             </Link>
+                          ) : (
+                            o.status !== "pending_payment" &&
+                            o.status !== "cancelled" &&
+                            o.totalCentavos + o.shippingDueCentavos > o.paidOnlineCentavos && (
+                              <Link href={`/buyer/orders/${o.id}`} className="text-xs font-medium text-primary underline underline-offset-4">
+                                Pay on the purchase page
+                              </Link>
+                            )
                           )}
                         </div>
                       </TableCell>
@@ -74,9 +77,10 @@ export default async function BuyerOrdersPage({ searchParams }: { searchParams: 
           {orders.pages > 1 && <Pager data={orders} params={params} />}
         </>
       ) : (
-        <EmptyState title="No orders yet.">
+        <EmptyState title="No purchases yet">
+          <p>Orders you place from your cart or from an accepted quote show up here.</p>
           <Link href="/marketplace" className={buttonVariants()}>
-            Browse the marketplace
+            Browse Products
           </Link>
         </EmptyState>
       )}

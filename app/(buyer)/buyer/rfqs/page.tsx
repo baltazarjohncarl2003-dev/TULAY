@@ -6,8 +6,9 @@ import { Pager } from "@/app/(admin)/admin/orders/list-controls";
 import { parseListParams } from "@/lib/data/admin-money";
 import { loadDealPage } from "@/lib/data/deals";
 import { qty } from "@/lib/format";
+import { RFQ_STATUS_LABEL } from "@/lib/rfq-display";
 
-export const metadata = { title: "Manage RFQs" };
+export const metadata = { title: "My Quote Requests" };
 
 export default async function BuyerRfqsPage({
   searchParams,
@@ -22,12 +23,12 @@ export default async function BuyerRfqsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Your requests"
-        title="Manage RFQs"
-        description="Every requirement and response in one workspace."
+        eyebrow="Quotes"
+        title="My Quote Requests"
+        description="Every quote request (RFQ) you posted and the quotes suppliers sent back."
         actions={
           <Link href="/buyer/rfqs/new" className={buttonVariants()}>
-            + New RFQ
+            Request Quotations
           </Link>
         }
       />
@@ -55,14 +56,14 @@ export default async function BuyerRfqsPage({
                       {qty(r.quantity)} {r.unit}
                     </TableCell>
                     <TableCell>
-                      <StatusPill status={r.status} />
+                      <StatusPill status={r.status} label={RFQ_STATUS_LABEL[r.status]} />
                     </TableCell>
                     <TableCell className="text-right">
                       <Link
                         href={isDraft ? `/buyer/rfqs/new?draft=${r.id}` : `/buyer/rfqs/${r.id}`}
                         className={buttonVariants({ variant: "outline", size: "sm" })}
                       >
-                        {isDraft ? "Edit draft" : "View"}
+                        {isDraft ? "Edit Draft" : "View"}
                       </Link>
                     </TableCell>
                   </TableRow>
@@ -71,10 +72,18 @@ export default async function BuyerRfqsPage({
             </TableBody>
           </Table>
         </div>
+      ) : paged.total ? (
+        // ?page= past the last page: the account has requests, just none on this page.
+        <EmptyState title="No quote requests on this page">
+          <Link href="/buyer/rfqs" className={buttonVariants({ variant: "outline" })}>
+            Go to First Page
+          </Link>
+        </EmptyState>
       ) : (
-        <EmptyState title="Ready to source something?">
+        <EmptyState title="No quote requests yet">
+          <p>Tell suppliers what you need and compare the quotes they send.</p>
           <Link href="/buyer/rfqs/new" className={buttonVariants()}>
-            Create your first request
+            Request Quotations
           </Link>
         </EmptyState>
       )}

@@ -14,11 +14,13 @@ function Row({ label, className, children }: { label: string; className?: string
 
 /** A structured RFQ inside a chat. Read-only: offers come in a later stage. Alignment is set by the parent. */
 export function RfqCardView({ rfq, mine }: { rfq: RfqCard; mine: boolean }) {
+  // Only the buyer sends these, so "mine" is the buyer's view; the seller's wording is unchanged.
+  const heading = mine ? "Request for a Quote" : "Request for quotation";
   return (
-    <article aria-label="Request for quotation" className="w-full max-w-sm rounded-xl border bg-card p-4 text-sm shadow-sm">
+    <article aria-label={heading} className="w-full max-w-sm rounded-xl border bg-card p-4 text-sm shadow-sm">
       <header className="mb-3 flex items-center gap-2">
         <FileTextIcon aria-hidden className="size-4 shrink-0 text-primary" />
-        <h4 className="font-semibold">Request for quotation</h4>
+        <h4 className="font-semibold">{heading}</h4>
         <span className="ml-auto shrink-0 text-xs text-muted-foreground">{mine ? "Sent by you" : "From buyer"}</span>
       </header>
 

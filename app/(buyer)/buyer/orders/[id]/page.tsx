@@ -2,46 +2,34 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
 import { PayBalanceButton } from "@/components/balance-actions";
+import { OrderPills, OrderStatusPill } from "@/components/order-status";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/lib/auth";
 import { claimsForOrder, claimSettings, reviewForOrder } from "@/lib/data/claims";
 import { getOrder, payUrlFor, rfqForSelection, signedOrderFileUrls } from "@/lib/data/orders";
 import { getNumberSettings } from "@/lib/data/settings";
-import { date, label, sentence, php, qty } from "@/lib/format";
+import { CLAIM_TYPE_LABEL, claimStatusLabel } from "@/lib/claim-display";
+import { date, dateTime, sentence, php, qty, unitWord } from "@/lib/format";
 import { COURIERS, carrierLabel, type CarrierId } from "@/lib/shipping/couriers";
-import type { ClaimStatus, ClaimType, OrderStatus } from "@/lib/types";
+import { paymentSummary } from "@/lib/order-display";
+import type { ClaimStatus } from "@/lib/types";
 import { ArtworkUpload } from "./artwork-upload";
 import { CancelOrder } from "./cancel-order";
 import { ConfirmDelivery } from "./confirm-delivery";
 import { ProofReview } from "./proof-review";
 import { ReportProblem } from "./report-problem";
 import { ReviewForm } from "./review-form";
-import { CopyTrackingNumber, TrackingTimeline } from "./tracking-timeline";
+import { CopyTrackingNumber, ShipmentStatusPill, TrackingTimeline } from "./tracking-timeline";
 
-export const metadata = { title: "Order Details" };
+export const metadata = { title: "Purchase" };
 
-const CLAIM_TYPE_LABEL: Record<ClaimType, string> = {
-  damage: "Damaged, wrong or missing",
-  return: "Change of mind return",
-  defect: "Print defect",
-};
 const FINAL_CLAIM: ClaimStatus[] = ["resolved", "declined", "cancelled"];
 const HOUR_MS = 60 * 60 * 1000;
 
 /** Reads the clock; call only after the page's data awaits. */
 function notPast(iso: string) {
   return Date.now() <= Date.parse(iso);
-}
-
-/** "confirmed" means cash on delivery; say so instead of the bare status word. */
-function OrderStatusPill({ status }: { status: OrderStatus }) {
-  if (status !== "confirmed") return <StatusPill status={status} />;
-  return (
-    <span className="inline-flex w-fit items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-      Confirmed (cash on delivery)
-    </span>
-  );
 }
 
 function FileLink({ url, name }: { url: string | undefined; name: string }) {
@@ -75,6 +63,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
     order.paidOnlineCentavos - order.refunds.filter((r) => r.status !== "failed").reduce((sum, r) => sum + r.amountCentavos, 0);
   const payUrl = payUrlFor(order);
   const balance = order.totalCentavos - order.paidOnlineCentavos;
+  const pay = paymentSummary(order, php);
   const canPayBalance = balance > 0 && order.status !== "pending_payment" && order.status !== "cancelled";
   const canUpload = (order.status === "paid" || order.status === "confirmed") && !order.proofApprovedAt;
   const latestProof = order.proofs.at(-1);
@@ -94,9 +83,12 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
 
   return (
     <>
+      <Link href="/buyer/orders" className="mb-2 inline-block w-fit text-sm text-muted-foreground hover:underline">
+        ← My Purchases
+      </Link>
       <PageHeader
         eyebrow={order.supplierName}
-        title={order.ref}
+        title={`Purchase ${order.ref}`}
         description={
           rfq ? (
             <>
@@ -107,7 +99,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
             </>
           ) : undefined
         }
-        actions={<OrderStatusPill status={order.status} />}
+        actions={<OrderPills order={order} />}
       />
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -124,7 +116,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                       <span className="font-medium">{item.title}</span>
                       {item.variantName && <span className="text-muted-foreground">{item.variantName}</span>}
                       <span className="text-muted-foreground">
-                        {qty(item.quantity)} {label(item.unit)} × {php(item.unitPriceCentavos)}
+                        {qty(item.quantity)} {unitWord(item.quantity, item.unit)} × {php(item.unitPriceCentavos)}
                       </span>
                     </div>
                     <strong className="tabular-nums">{php(item.lineTotalCentavos)}</strong>
@@ -143,7 +135,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
           {order.custom && (
             <Card>
               <CardHeader>
-                <CardTitle>Artwork and proof</CardTitle>
+                <CardTitle>Artwork and Proof</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-6 text-sm">
                 {order.proofApprovedAt && (
@@ -208,7 +200,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                     )}
                     <Row k="Carrier" v={carrierLabel(order.shipment.carrier, order.shipment.carrierName)} />
                     <Row k="Tracking ref" v={order.shipment.trackingRef} />
-                    <Row k="Status" v={<StatusPill status={order.shipment.status} />} />
+                    <Row k="Status" v={<ShipmentStatusPill status={order.shipment.status} />} />
                     {courierSite && (
                       <div className="flex flex-col gap-2">
                         <p>
@@ -238,17 +230,6 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                       </a>
                     )}
                     <TrackingTimeline status={order.shipment.status} events={order.shipment.events} />
-                    <ol className="flex flex-col gap-3 border-t pt-3">
-                      {order.shipment.events.map((e, i) => (
-                        <li key={`${e.occurredAt}-${i}`} className="flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between gap-2">
-                            {sentence(e.status)}
-                            <span className="text-xs text-muted-foreground">{date(e.occurredAt)}</span>
-                          </div>
-                          {e.note && <span className="text-muted-foreground">{e.note}</span>}
-                        </li>
-                      ))}
-                    </ol>
                   </>
                 ) : (
                   <p className="text-muted-foreground">The supplier will book the courier after production.</p>
@@ -282,7 +263,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
           {postDelivery && settings && (
             <Card>
               <CardHeader>
-                <CardTitle>Problems with this order</CardTitle>
+                <CardTitle>Problems with This Purchase</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4 text-sm">
                 {claims.length === 0 && <p className="text-muted-foreground">No problems reported.</p>}
@@ -296,7 +277,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                           </Link>
                           <span className="text-muted-foreground">{CLAIM_TYPE_LABEL[c.type]}</span>
                         </div>
-                        <StatusPill status={c.status} />
+                        <StatusPill status={c.status} label={claimStatusLabel(c.status)} />
                       </li>
                     ))}
                   </ul>
@@ -311,7 +292,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
           {postDelivery && (
             <Card>
               <CardHeader>
-                <CardTitle>Your review</CardTitle>
+                <CardTitle>Your Review</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 text-sm">
                 {review ? (
@@ -335,7 +316,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
           {order.shippingDueCentavos > 0 && order.status !== "cancelled" && (
             <Card>
               <CardHeader>
-                <CardTitle>Delivery price changed</CardTitle>
+                <CardTitle>Delivery Price Changed</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 text-sm">
                 <Notice tone="warn">
@@ -347,41 +328,32 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
             </Card>
           )}
 
-          {(order.paymentOption === "cod" || order.paymentOption === "split" || payUrl) && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Payment</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3 text-sm">
-                {order.paymentOption === "cod" && (
-                  <div className="flex flex-col divide-y">
-                    <Row k="Paid online" v={php(order.paidOnlineCentavos)} />
-                    <Row k="Due on delivery" v={php(order.totalCentavos - order.paidOnlineCentavos)} />
-                  </div>
+          {/* Every purchase says where its payment stands (one wording with the list and the chat card). */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Payment</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 text-sm">
+              <p>{pay.detail}</p>
+              <div className="flex flex-col divide-y">
+                <Row k="Order total" v={php(order.totalCentavos)} />
+                <Row k="Paid online" v={php(order.paidOnlineCentavos)} />
+                {order.status === "pending_payment" && <Row k="Amount for this order" v={php(pay.dueNowCentavos)} />}
+                {order.status === "pending_payment" && pay.laterCentavos > 0 && <Row k="Balance, due before shipping" v={php(pay.laterCentavos)} />}
+                {order.status !== "pending_payment" && order.status !== "cancelled" && balance > 0 && (
+                  <Row k={order.paymentOption === "cod" ? "Due on delivery" : "Balance due"} v={php(balance)} />
                 )}
-                {order.paymentOption === "split" && (
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col divide-y">
-                      {balance > 0 ? (
-                        <>
-                          <Row k="Downpayment paid" v={php(order.paidOnlineCentavos)} />
-                          <Row k="Balance due" v={php(balance)} />
-                        </>
-                      ) : (
-                        <Row k="Paid online" v={`${php(order.paidOnlineCentavos)} (fully paid)`} />
-                      )}
-                    </div>
-                    {canPayBalance && <PayBalanceButton orderId={order.id} balanceCentavos={balance} />}
-                  </div>
-                )}
-                {payUrl && (
-                  <Link href={payUrl} className={buttonVariants()}>
-                    Pay now
-                  </Link>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                {pay.refundedCentavos > 0 && <Row k="Refunded" v={php(pay.refundedCentavos)} />}
+                {pay.pendingRefundCentavos > 0 && <Row k="Refund pending" v={php(pay.pendingRefundCentavos)} />}
+              </div>
+              {order.paymentOption === "split" && canPayBalance && <PayBalanceButton orderId={order.id} balanceCentavos={balance} />}
+              {payUrl && (
+                <Link href={payUrl} className={buttonVariants()}>
+                  Pay Now
+                </Link>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
@@ -412,7 +384,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
               {awaitingDelivery && !order.deliveryClaimedAt && order.fulfilmentMode === "buyer_pickup" && (
                 <Notice>Ready for pickup at the supplier. Confirm once you have the goods.</Notice>
               )}
-              {awaitingDelivery && <ConfirmDelivery orderId={order.id} />}
+              {awaitingDelivery && <ConfirmDelivery orderId={order.id} orderRef={order.ref} />}
             </CardContent>
           </Card>
 
@@ -426,7 +398,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                   <li key={`${h.createdAt}-${i}`} className="flex flex-col gap-0.5">
                     <div className="flex items-center justify-between gap-2">
                       <OrderStatusPill status={h.toStatus} />
-                      <span className="text-xs text-muted-foreground">{date(h.createdAt)}</span>
+                      <span className="text-xs text-muted-foreground">{dateTime(h.createdAt)}</span>
                     </div>
                     {h.reason && <span className="text-muted-foreground">{h.reason}</span>}
                   </li>

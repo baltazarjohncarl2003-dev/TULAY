@@ -89,7 +89,7 @@ export function AddressBook({ addresses, provinces }: { addresses: Address[]; pr
 
       <Card ref={formCard} className="h-fit scroll-mt-4">
         <CardHeader>
-          <CardTitle className="text-base">{editing ? "Edit address" : "Add address"}</CardTitle>
+          <CardTitle className="text-base">{editing ? "Edit Address" : "Add Address"}</CardTitle>
         </CardHeader>
         <CardContent>
           <form key={`${editingId ?? "new"}-${formRev}`} onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
@@ -142,7 +142,7 @@ export function AddressBook({ addresses, provinces }: { addresses: Address[]; pr
             </div>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <Button type="submit" disabled={pending}>
-                {editing ? "Save address" : "Add address"}
+                {editing ? "Save Address" : "Add Address"}
               </Button>
               {editing && (
                 <Button type="button" variant="outline" onClick={reset}>

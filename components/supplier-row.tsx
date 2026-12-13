@@ -51,7 +51,7 @@ export function SupplierRow({ supplier, products }: { supplier: Supplier; produc
             href={`/messages?supplier=${s.id}&rfq=1`}
             className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-full")}
           >
-            Request quote
+            Ask for a Quote
           </Link>
           <MessageSupplierButton supplierId={s.id} supplierName={s.businessName} className="rounded-full" />
         </div>

@@ -134,7 +134,7 @@ export function QuoteComparison({
       <TableHeader>
         <TableRow>
           <TableHead scope="col" className="sticky left-0 bg-card">
-            <span className="sr-only">Quotation detail</span>
+            <span className="sr-only">Quote detail</span>
           </TableHead>
           {rows.map(({ quote: q }) => {
             const supplier = suppliers.find((s) => s.id === q.supplierId);
@@ -144,7 +144,7 @@ export function QuoteComparison({
                   <span>{supplier?.businessName ?? "Assigned supplier"}</span>
                   {supplier?.status === "approved" && <ApprovedBadge />}
                   <span className="text-xs font-normal text-muted-foreground">
-                    Quote {q.ref} rev {q.revision}
+                    Quote {q.ref} · Revision {q.revision}
                   </span>
                 </div>
               </TableHead>

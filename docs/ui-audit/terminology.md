@@ -48,12 +48,14 @@ One name per concept, different names for different concepts. Case follows `docs
 
 ## Status display (one shared map, never raw enum text)
 
-**Order (fulfilment):** pending_payment **Awaiting Payment** · paid / confirmed **Confirmed** · in_production **In Production** · shipped **Shipped** · delivered **Delivered** · completed **Completed** · cancelled **Cancelled**.
-**Payment (shown separately from the order status):** nothing paid **Unpaid** · downpayment only **Downpayment Paid · {₱} due** · everything **Fully Paid** · refunds **Refunded** / **Partly Refunded**. Never "cash on delivery" while COD is off.
-**Supplier:** verified **Verified** everywhere (public badge "Verified Supplier"; retire "Approved supplier").
-**Claim:** rejected **Rejected by Seller** (can be escalated) · declined **Declined by BUYSON** (final) · others as sentence words.
-**Shipment:** Booked · Picked Up · In Transit · Out for Delivery · Delivered · Failed Attempt · Returned to Seller (one spelling in pills and timeline).
-**Quote request:** draft **Draft** · under_review **In Review** · needs_info **Needs Information** · matching/invited **Finding Suppliers** · quoting **Quotes Coming In** · supplier_selected **Supplier Selected** · cancelled **Cancelled**.
+Status pills are sentence case (style guide). Order and payment labels live in `lib/order-display.ts` (`ORDER_STATUS_LABEL`, `paymentSummary`); use them, never a local copy.
+
+**Order (fulfilment):** pending_payment **Awaiting payment** · paid / confirmed **Confirmed** · in_production **In production** · shipped **Shipped** · delivered **Delivered** · completed **Completed** · cancelled **Cancelled**.
+**Payment (a second pill beside the order status):** **Unpaid · {due now}** · **Balance due · {₱}** · **Delivery difference due · {₱}** · **Fully paid** · **Paid, partly refunded** · cancelled: **Refunded** / **Not charged**. Never "cash on delivery" while COD is off.
+**Supplier:** verified **Verified** everywhere (public badge "Verified supplier"; retire "Approved supplier").
+**Claim:** rejected **Rejected by supplier** (buyer can ask BUYSON to review) · declined **Declined by BUYSON** (final) · others as sentence words.
+**Shipment:** Booked · Picked up · In transit · Out for delivery · Delivered · Failed attempt · Returned to supplier (one spelling in pills and timeline).
+**Quote request:** draft **Draft** · under_review **In review** · needs_information **Needs information** · matching/invited **Finding suppliers** · quoting **Quotes coming in** · supplier_selected **Supplier selected** · cancelled **Cancelled**.
 
 ## Formatting
 

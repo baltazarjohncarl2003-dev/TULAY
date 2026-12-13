@@ -68,7 +68,7 @@ export function RfqMessageForm({ supplierId, supplierName, product, defaults, on
     }
     if (res?.ok) {
       key.current = null;
-      toast.success("RFQ sent");
+      toast.success("Request sent");
       onSent(res.conversationId);
     } else if (res) {
       setErrors(res.fieldErrors ?? {});
@@ -80,7 +80,7 @@ export function RfqMessageForm({ supplierId, supplierName, product, defaults, on
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <h3 className="text-base font-semibold">Request a quote from {supplierName}</h3>
+      <h3 className="text-base font-semibold">Ask {supplierName} for a Quote</h3>
 
       {product ? (
         <div className="flex flex-col gap-1.5">
@@ -156,7 +156,7 @@ export function RfqMessageForm({ supplierId, supplierName, product, defaults, on
           Cancel
         </Button>
         <Button type="submit" disabled={sending}>
-          Send RFQ
+          Send Request
         </Button>
       </div>
     </form>

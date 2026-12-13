@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useServerAction } from "@/components/form";
+import { Field, useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,14 +24,14 @@ export function CancelOrder({ orderId, refundCentavos, deadline }: { orderId: st
     <>
       <div className="flex flex-col gap-1">
         <Button variant="outline" onClick={() => setOpen(true)}>
-          Cancel order
+          Cancel Order
         </Button>
         {deadline && <p className="text-xs text-muted-foreground">You can cancel until {dateTime(deadline)}.</p>}
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Cancel this order?</DialogTitle>
+            <DialogTitle>Cancel This Order?</DialogTitle>
             <DialogDescription>
               {refundCentavos > 0
                 ? `You get ${php(refundCentavos)} back, the amount you paid online, to your original payment method.`
@@ -41,17 +41,19 @@ export function CancelOrder({ orderId, refundCentavos, deadline }: { orderId: st
                 : "You can cancel until the supplier starts production."}
             </DialogDescription>
           </DialogHeader>
-          <Textarea aria-label="Reason (optional)" placeholder="Reason (optional)" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Field label="Reason (optional)" name="cancel-reason">
+            <Textarea id="cancel-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Keep order
+              Keep Order
             </Button>
             <Button
               type="button"
               disabled={pending}
               onClick={() => run(() => cancelOrder(orderId, reason), refundCentavos > 0 ? "Order cancelled; refund sent" : "Order cancelled", () => setOpen(false))}
             >
-              Cancel order
+              Cancel Order
             </Button>
           </DialogFooter>
         </DialogContent>

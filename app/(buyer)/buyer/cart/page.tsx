@@ -3,7 +3,7 @@ import { getCart, getCheckoutOptions, getOpenCheckout } from "@/lib/data/orders"
 import { getNumberSettings } from "@/lib/data/settings";
 import { CartClient } from "./cart-client";
 
-export const metadata = { title: "Your Cart" };
+export const metadata = { title: "Cart" };
 
 export default async function CartPage() {
   const [lines, options, settings, openCheckout] = await Promise.all([
@@ -16,7 +16,7 @@ export default async function CartPage() {
   const idempotencyKey = crypto.randomUUID();
   return (
     <>
-      <PageHeader title="Your Cart" />
+      <PageHeader eyebrow="Purchases" title="Cart" />
       <CartClient lines={lines} idempotencyKey={idempotencyKey} options={options} holdMinutes={settings.checkout_ttl_minutes} openCheckout={openCheckout} />
     </>
   );

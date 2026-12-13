@@ -5,10 +5,12 @@ import { EmptyState, Notice, PageHeader, Row, StatusPill } from "@/components/co
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { DealBundle } from "@/lib/data/deals";
-import { date, label, php, qty, quoteKnownTotal } from "@/lib/format";
+import { date, php, qty, quoteKnownTotal, sentence } from "@/lib/format";
 import { orderForSelection } from "@/lib/data/orders";
 import { latestQuotesOf } from "@/lib/quotes";
-import type { Offer, Quote, Rfq, RfqInvite, RfqStatus, Role } from "@/lib/types";
+import { ORDER_STATUS_LABEL } from "@/lib/order-display";
+import { RFQ_STATUS_LABEL } from "@/lib/rfq-display";
+import type { InviteStatus, Offer, OrderStatus, Quote, Rfq, RfqInvite, RfqStatus, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { QuoteComparison } from "@/components/quote-comparison";
 import { RfqAttachments } from "@/components/rfq-attachments";
@@ -21,11 +23,11 @@ import {
   type MessageThreadData,
 } from "@/components/rfq-detail-client";
 
-const STEPS: { status: RfqStatus; label: string }[] = [
+const STEPS: { status: RfqStatus; label: string; buyerLabel?: string }[] = [
   { status: "under_review", label: "Submitted" },
   { status: "matching", label: "Matching" },
   { status: "invited", label: "Invited" },
-  { status: "quoting", label: "Quotations" },
+  { status: "quoting", label: "Quotations", buyerLabel: "Quotes" },
   { status: "supplier_selected", label: "Selected" },
 ];
 
@@ -33,9 +35,16 @@ const STEPS: { status: RfqStatus; label: string }[] = [
 const TERMINAL: RfqStatus[] = ["cancelled", "supplier_selected", "draft"];
 
 const BACK_LINK: Record<Role, { href: string; label: string }> = {
-  buyer: { href: "/buyer/rfqs", label: "← All requests" },
+  buyer: { href: "/buyer/rfqs", label: "← My Quote Requests" },
   supplier: { href: "/supplier/invites", label: "← RFQ invitations" },
   admin: { href: "/admin/rfqs", label: "← RFQ queue" },
+};
+
+// Buyer view: "Accepted" alone reads like an accepted quote (F-BUY-039).
+const BUYER_INVITE_LABEL: Record<InviteStatus, string> = {
+  invited: "Invited",
+  accepted: "Invitation accepted",
+  declined: "Invitation declined",
 };
 
 /** Name of a supplier in the bundle (suppliers no longer public fall back to a generic label). */
@@ -63,10 +72,11 @@ export function RfqDetail({
   role: Role;
   deals: DealBundle;
   /** Buyer only: the order already started for the selected deal, or a key to start paying. */
-  dealPayment?: { order: { id: string; status: string } | null; idempotencyKey: string; addresses: { id: string; text: string }[] };
+  dealPayment?: { order: { id: string; status: OrderStatus } | null; idempotencyKey: string; addresses: { id: string; text: string }[] };
 }) {
   const me = deals.viewer.userId;
   const back = BACK_LINK[role];
+  const isBuyer = role === "buyer";
 
   // Loader order is creation order (offers by database sequence).
   const offers = deals.offers.filter((o) => o.rfqId === rfq.id);
@@ -102,12 +112,13 @@ export function RfqDetail({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={`Sourcing request · ${rfq.ref}`}
-        title={rfq.product}
+        eyebrow={isBuyer ? "Quotes" : `Sourcing request · ${rfq.ref}`}
+        title={isBuyer ? `Quote Request ${rfq.ref}` : rfq.product}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <StatusPill status={rfq.status} />
+            <StatusPill status={rfq.status} label={isBuyer ? RFQ_STATUS_LABEL[rfq.status] : undefined} />
             <span>
+              {isBuyer && `${rfq.product} · `}
               {qty(rfq.quantity)} {rfq.unit} · {rfq.city}, {rfq.province}
             </span>
           </span>
@@ -119,7 +130,7 @@ export function RfqDetail({
             </Link>
             {editable && (
               <Link href={`/buyer/rfqs/new?draft=${rfq.id}`} className={buttonVariants({ size: "sm" })}>
-                {rfq.status === "draft" ? "Edit draft" : "Edit and resubmit"}
+                {rfq.status === "draft" ? "Edit Draft" : "Edit and Resubmit"}
               </Link>
             )}
             {cancellable && <CancelRfqButton rfqId={rfq.id} />}
@@ -153,10 +164,11 @@ export function RfqDetail({
       {selection && role === "buyer" && dealPayment && (
         <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
           {dealPayment.order ? (
-            <p className="text-sm">
-              Order {dealPayment.order.status === "pending_payment" ? "awaiting payment" : "placed"}:{" "}
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              Purchase status:
+              <StatusPill status={dealPayment.order.status} label={ORDER_STATUS_LABEL[dealPayment.order.status]} />
               <Link href={`/buyer/orders/${dealPayment.order.id}`} className="text-primary underline">
-                view order
+                View Purchase
               </Link>
             </p>
           ) : (
@@ -176,7 +188,13 @@ export function RfqDetail({
         </div>
       )}
 
-      {rfq.status === "draft" && <Notice>This request is a draft. Submit it to start matching with suppliers.</Notice>}
+      {rfq.status === "draft" && (
+        <Notice>
+          {isBuyer
+            ? "This quote request is a draft. Choose Edit Draft, then Request Quotations to post it."
+            : "This request is a draft. Submit it to start matching with suppliers."}
+        </Notice>
+      )}
       {rfq.status === "cancelled" && <Notice tone="warn">This request was cancelled.</Notice>}
       {rfq.status !== "draft" && rfq.status !== "cancelled" && (
       <ol aria-label="Request progress" className="flex flex-wrap gap-2">
@@ -193,7 +211,7 @@ export function RfqDetail({
               )}
             >
               <span className="font-semibold">{i + 1}</span>
-              {s.label}
+              {(isBuyer && s.buyerLabel) || s.label}
             </li>
           );
         })}
@@ -201,7 +219,7 @@ export function RfqDetail({
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Panel title="Product & specifications">
+        <Panel title={isBuyer ? "Product & Specifications" : "Product & specifications"}>
           <div className="flex flex-col gap-2 text-sm">
             <p>{rfq.description || "—"}</p>
             <RfqAttachments attachments={deals.attachments} />
@@ -214,13 +232,13 @@ export function RfqDetail({
           </div>
         </Panel>
 
-        <Panel title="Matched suppliers">
+        <Panel title={isBuyer ? "Matched Suppliers" : "Matched suppliers"}>
           {invites.length ? (
             <ul className="flex flex-col divide-y">
               {invites.map((i) => (
                 <li key={i.supplierId} className="flex items-center justify-between gap-2 py-2 text-sm">
                   <strong className="font-medium">{supplierName(deals, i.supplierId)}</strong>
-                  <StatusPill status={i.status} />
+                  <StatusPill status={i.status} label={isBuyer ? BUYER_INVITE_LABEL[i.status] : undefined} />
                 </li>
               ))}
             </ul>
@@ -234,7 +252,7 @@ export function RfqDetail({
         <LatestQuotes rfq={rfq} role={role} invites={invites} latest={latest} offers={offers} deals={deals} />
       </Suspense>
 
-      <Panel title="Negotiation history">
+      <Panel title={isBuyer ? "Negotiation History" : "Negotiation history"}>
         {offers.length ? (
           <ul className="flex flex-col divide-y">
             {offers.map((o) => {
@@ -252,13 +270,15 @@ export function RfqDetail({
 
       <Panel title="Conversation">
         <p className="text-xs text-muted-foreground">
-          Only you and this supplier can see this conversation.
+          Only you, this supplier and BUYSON support can see this conversation.
         </p>
         {threads.length ? (
           <MessageThread rfqId={rfq.id} threads={threads} composer={composer} />
         ) : (
           <p className="text-sm text-muted-foreground">
-            Messages become available after an eligible supplier is invited to this RFQ.
+            {isBuyer
+              ? "Messages open once a supplier is invited to this quote request."
+              : "Messages become available after an eligible supplier is invited to this RFQ."}
           </p>
         )}
       </Panel>
@@ -299,12 +319,17 @@ async function LatestQuotes({
   await connection();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
   const terminal = TERMINAL.includes(rfq.status);
+  const isBuyer = role === "buyer";
 
   return (
     <Panel
       eyebrow="Compare with clarity"
-      title="Latest quotations"
-      aside={`${quotes.length} supplier offer${quotes.length === 1 ? "" : "s"}`}
+      title={isBuyer ? "Quotes Received" : "Latest quotations"}
+      aside={
+        isBuyer
+          ? `${quotes.length} quote${quotes.length === 1 ? "" : "s"}`
+          : `${quotes.length} supplier offer${quotes.length === 1 ? "" : "s"}`
+      }
     >
       {role === "buyer" && quotes.length >= 2 && (
         <QuoteComparison rfq={rfq} quotes={quotes} suppliers={deals.suppliers} today={today} />
@@ -329,10 +354,15 @@ async function LatestQuotes({
                 canCounter={!(open && open.actorId === deals.viewer.userId)}
                 acceptOptions={acceptOptionsFor(thread, q.id)}
                 showRevise={role === "supplier" && !terminal}
+                isBuyer={isBuyer}
               />
             );
           })}
         </div>
+      ) : isBuyer ? (
+        <EmptyState title="No quotes yet">
+          <p>Quotes from invited suppliers show up here.</p>
+        </EmptyState>
       ) : (
         <EmptyState title="No supplier quotations have been submitted for this request." />
       )}
@@ -362,6 +392,7 @@ function QuoteCard({
   canCounter,
   acceptOptions,
   showRevise,
+  isBuyer,
 }: {
   rfq: Rfq;
   quote: Quote;
@@ -372,13 +403,14 @@ function QuoteCard({
   canCounter: boolean;
   acceptOptions: { id: string; label: string; quantity: number; unitPriceCentavos: number }[];
   showRevise: boolean;
+  isBuyer: boolean;
 }) {
   const { totalCentavos, partial } = quoteKnownTotal(q);
   return (
     <article className="flex flex-col gap-3 rounded-lg border bg-background p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">Supplier quotation</span>
+          <span className="text-xs font-semibold tracking-wide text-primary uppercase">{isBuyer ? "Supplier quote" : "Supplier quotation"}</span>
           <h3 className="font-semibold">{supplierName}</h3>
         </div>
         <Badge variant="outline">Revision {q.revision}</Badge>
@@ -388,17 +420,17 @@ function QuoteCard({
         {php(q.unitPriceCentavos)} <span className="text-sm font-normal text-muted-foreground">/ {rfq.unit}</span>
       </p>
       <p className="text-sm text-muted-foreground">
-        {qty(q.quantity)} units quoted · indicative offer
+        {qty(q.quantity)} units quoted · {isBuyer ? "indicative price" : "indicative offer"}
         {q.quantity !== rfq.quantity && ` · differs from the requested ${qty(rfq.quantity)}`}
       </p>
 
       <div className="flex flex-col">
-        <Row k="Known total" v={php(totalCentavos)} />
+        <Row k={isBuyer ? "Estimated total" : "Known total"} v={php(totalCentavos)} />
         <Row k="Setup" v={php(q.setupFeeCentavos)} />
         <Row k="Shipping" v={php(q.shippingFeeCentavos)} />
         <Row k="Tax" v={php(q.taxCentavos)} />
         <Row k="Lead time" v={`${q.leadDays} days`} />
-        <Row k="Valid through" v={date(q.validUntil)} />
+        <Row k={isBuyer ? "Valid until" : "Valid through"} v={date(q.validUntil)} />
       </div>
 
       <p className="text-sm">
@@ -411,7 +443,13 @@ function QuoteCard({
       ) : (
         <Notice>Estimated total of all disclosed charges; subject to confirmation.</Notice>
       )}
-      {expired && <Notice tone="warn">This quotation has expired. Request an updated offer.</Notice>}
+      {expired && (
+        <Notice tone="warn">
+          {isBuyer
+            ? "This quote has expired. Message the supplier for an updated quote."
+            : "This quotation has expired. Request an updated offer."}
+        </Notice>
+      )}
 
       {buyerCanAct && (
         <QuoteActions
@@ -440,7 +478,7 @@ function OfferItem({ offer: o, by, canRespond }: { offer: Offer; by: string; can
     <li className="flex flex-col gap-1 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-sm font-medium">
-          {by}: <span className="capitalize">{label(o.action)}</span> · {php(o.unitPriceCentavos)}/unit
+          {by}: {sentence(o.action)} · {php(o.unitPriceCentavos)}/unit
         </strong>
         <span className="text-xs text-muted-foreground">{date(o.createdAt)}</span>
       </div>

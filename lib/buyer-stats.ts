@@ -1,4 +1,6 @@
 import type { DealBundle, DealCounts } from "@/lib/data/deals";
+import { php } from "@/lib/format";
+import { paymentSummary } from "@/lib/order-display";
 import { latestQuotesOf } from "@/lib/quotes";
 import type { Claim, Offer, Order, Rfq } from "@/lib/types";
 
@@ -47,20 +49,35 @@ export function buyerStats(
 
 export type BuyerAction = { key: string; text: string; href: string };
 
-const CLOSED_CLAIM: Claim["status"][] = ["resolved", "declined", "rejected", "cancelled"];
+// "rejected" is the supplier's answer, not the end: the buyer can still ask BUYSON to review it.
+const CLOSED_CLAIM: Claim["status"][] = ["resolved", "declined", "cancelled"];
 
 /** The buyer's to-dos across orders and claims. Display only: each target page enforces its own rules. */
 export function buyerActions(orders: Order[], claims: Claim[]): BuyerAction[] {
   const out: BuyerAction[] = [];
   for (const o of orders) {
     const href = `/buyer/orders/${o.id}`;
-    if (o.status === "pending_payment") out.push({ key: `pay-${o.id}`, text: `Pay for order ${o.ref}`, href });
+    // Anything the buyer owes now: the first payment, a split balance, or a delivery price difference.
+    const pay = paymentSummary(o, php);
+    if (pay.dueNowCentavos > 0) {
+      // A first payment can cover several suppliers' orders at once, so it shows no per-order amount.
+      const text =
+        o.status === "pending_payment"
+          ? `Pay for ${o.ref}`
+          : `${pay.label === "Balance due" ? "Pay the balance for" : "Pay the delivery difference for"} ${o.ref} (${php(pay.dueNowCentavos)})`;
+      out.push({ key: `pay-${o.id}`, text, href });
+    }
     if (!o.proofApprovedAt && o.proofs.at(-1)?.status === "sent") out.push({ key: `proof-${o.id}`, text: `Approve proof for ${o.ref}`, href });
     // Same condition as the order page: courier parcels confirm themselves from tracking.
     if (o.status === "shipped" && o.fulfilmentMode !== "courier") out.push({ key: `recv-${o.id}`, text: `Confirm delivery of ${o.ref}`, href });
   }
   for (const c of claims) {
-    if (!CLOSED_CLAIM.includes(c.status)) out.push({ key: `claim-${c.id}`, text: `Open claim ${c.ref} on ${c.orderRef}`, href: `/buyer/claims/${c.id}` });
+    if (CLOSED_CLAIM.includes(c.status)) continue;
+    const text =
+      c.status === "rejected"
+        ? `The supplier rejected problem report ${c.ref}: ask BUYSON to review it or withdraw it`
+        : `Problem report ${c.ref} on ${c.orderRef}`;
+    out.push({ key: `claim-${c.id}`, text, href: `/buyer/claims/${c.id}` });
   }
   return out;
 }

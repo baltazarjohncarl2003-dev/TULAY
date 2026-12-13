@@ -50,15 +50,35 @@ describe("buyerStats on demo data", () => {
 });
 
 describe("buyerActions", () => {
-  const order = (o: Partial<Order>) => ({ id: "o1", ref: "ORD-1", status: "paid", proofApprovedAt: null, proofs: [], fulfilmentMode: "courier", ...o }) as Order;
+  const order = (o: Partial<Order>) =>
+    ({
+      id: "o1", ref: "ORD-1", status: "paid", proofApprovedAt: null, proofs: [], fulfilmentMode: "courier",
+      paymentOption: "online", totalCentavos: 10_000, paidOnlineCentavos: 10_000, downpaymentCentavos: 0, shippingDueCentavos: 0, refunds: [],
+      ...o,
+    }) as Order;
   it("lists a proof waiting for approval, linking the order", () => {
     const got = buyerActions([order({ proofs: [{ status: "sent" } as Order["proofs"][number]] })], []);
     expect(got).toEqual([{ key: "proof-o1", text: "Approve proof for ORD-1", href: "/buyer/orders/o1" }]);
   });
   it("lists payments, pickups to confirm and open claims; skips closed ones", () => {
     const claims = [{ id: "c1", ref: "CL-1", orderRef: "ORD-1", status: "open" }, { id: "c2", status: "resolved" }] as Claim[];
-    const got = buyerActions([order({ status: "pending_payment" }), order({ id: "o2", ref: "ORD-2", status: "shipped", fulfilmentMode: "buyer_pickup" })], claims);
-    expect(got.map((a) => a.text)).toEqual(["Pay for order ORD-1", "Confirm delivery of ORD-2", "Open claim CL-1 on ORD-1"]);
+    const got = buyerActions([order({ status: "pending_payment", paidOnlineCentavos: 0 }), order({ id: "o2", ref: "ORD-2", status: "shipped", fulfilmentMode: "buyer_pickup" })], claims);
+    expect(got.map((a) => a.text)).toEqual(["Pay for ORD-1", "Confirm delivery of ORD-2", "Problem report CL-1 on ORD-1"]);
+  });
+  it("lists a split balance, a delivery difference and a claim the supplier rejected (F-BUY-003, F-BUY-005)", () => {
+    const claims = [{ id: "c3", ref: "CL-3", orderRef: "ORD-3", status: "rejected" }] as Claim[];
+    const got = buyerActions(
+      [
+        order({ id: "o3", ref: "ORD-3", status: "confirmed", paymentOption: "split", downpaymentCentavos: 3_000, paidOnlineCentavos: 3_000 }),
+        order({ id: "o4", ref: "ORD-4", shippingDueCentavos: 500 }),
+      ],
+      claims,
+    );
+    expect(got.map((a) => a.text)).toEqual([
+      "Pay the balance for ORD-3 (₱70.00)",
+      "Pay the delivery difference for ORD-4 (₱5.00)",
+      "The supplier rejected problem report CL-3: ask BUYSON to review it or withdraw it",
+    ]);
   });
   it("is empty when nothing needs doing", () => {
     expect(buyerActions([order({ proofs: [{ status: "approved" } as Order["proofs"][number]] })], [])).toEqual([]);

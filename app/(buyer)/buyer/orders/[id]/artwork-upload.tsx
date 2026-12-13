@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { toast } from "sonner";
+import { useRef, useState } from "react";
 import { z } from "zod";
 import { Field, useServerAction } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -26,20 +25,27 @@ const artworkFile = z.object({
 export function ArtworkUpload({ orderId }: { orderId: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const { run, pending } = useServerAction();
+  const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
+
+  function fail(message: string, form: HTMLFormElement) {
+    setErrors({ file: [message] });
+    form.querySelector<HTMLElement>('[name="file"]')?.focus();
+  }
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const file = new FormData(e.currentTarget).get("file");
     // An empty file input still yields a File with size 0, so treat that as "none chosen".
     if (!(file instanceof File) || file.size === 0) {
-      toast.error("Choose a file");
+      fail("Choose a file", e.currentTarget);
       return;
     }
     const check = artworkFile.safeParse({ type: file.type, size: file.size });
     if (!check.success) {
-      toast.error(check.error.issues[0]?.message ?? "Use a PDF, JPG, PNG or WebP up to 20 MB");
+      fail(check.error.issues[0]?.message ?? "Use a PDF, JPG, PNG or WebP up to 20 MB", e.currentTarget);
       return;
     }
+    setErrors({});
     const storagePath = `${orderId}/artwork/${crypto.randomUUID()}.${EXTENSIONS[check.data.type]}`;
     const fileName = file.name.slice(0, 200);
 
@@ -58,7 +64,7 @@ export function ArtworkUpload({ orderId }: { orderId: string }) {
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <Field label="Artwork file" name="file" hint="PDF, JPG, PNG or WebP, up to 20 MB.">
+      <Field label="Artwork file" name="file" hint="PDF, JPG, PNG or WebP, up to 20 MB." errors={errors}>
         <input
           id="file"
           name="file"
@@ -68,7 +74,7 @@ export function ArtworkUpload({ orderId }: { orderId: string }) {
         />
       </Field>
       <Button type="submit" disabled={pending}>
-        Upload artwork
+        Upload Artwork
       </Button>
     </form>
   );
