@@ -62,14 +62,14 @@ export async function addToCart(raw: Record<string, unknown>): Promise<AddToCart
 
 export async function updateCartItem(id: string, quantity: number): Promise<ActionResult> {
   const q = qty.safeParse(quantity);
-  if (!uuid.safeParse(id).success || !q.success) return { ok: false, error: "Enter a whole quantity" };
+  if (!uuid.safeParse(id).success || !q.success) return { ok: false, error: "Enter a whole quantity." };
   const supabase = await createClient();
   const { error } = await supabase.from("cart_items").update({ quantity: q.data }).eq("id", id);
   return error ? dbError(error) : { ok: true };
 }
 
 export async function removeCartItem(id: string): Promise<ActionResult> {
-  if (!uuid.safeParse(id).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(id).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.from("cart_items").delete().eq("id", id);
   return error ? dbError(error) : { ok: true };
@@ -94,7 +94,7 @@ export type CartQuote = { quoteId: string; amountCentavos: number; expiresAt: st
  * (held for an admin-set time); the browser only gets the amount, expiry and id to send back at checkout.
  */
 export async function quoteCartShipping(addressId: string): Promise<{ ok: true; quotes: Record<string, CartQuote> } | Fail> {
-  if (!uuid.safeParse(addressId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(addressId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: "Sign in to continue." };
@@ -104,7 +104,7 @@ export async function quoteCartShipping(addressId: string): Promise<{ ok: true; 
     .select("id, lat, lng, line1, line2, barangay, city, province, postal_code")
     .eq("id", addressId)
     .maybeSingle();
-  if (!address) return { ok: false, error: "Not found" };
+  if (!address) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const courier = getCourier();
   if (!courier.quote) return { ok: true, quotes: {} };
   const quote = courier.quote.bind(courier);
@@ -238,10 +238,10 @@ export async function startCheckout(raw: Record<string, unknown>): Promise<{ ok:
  * session first, then the database cancels the orders and returns the held stock. The cart is kept.
  */
 export async function cancelCheckout(checkoutId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(checkoutId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(checkoutId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { data: pay } = await supabase.from("payments").select("provider_ref, status").eq("checkout_id", checkoutId).maybeSingle();
-  if (!pay) return { ok: false, error: "Not found" };
+  if (!pay) return { ok: false, error: "That record was not found. Reload the page and try again." };
   if (pay.status !== "pending") return { ok: false, error: "This payment is already closed." };
   if (pay.provider_ref) {
     try {
@@ -258,7 +258,7 @@ export async function cancelCheckout(checkoutId: string): Promise<ActionResult> 
 
 /** Pays for a selected RFQ deal at its recorded amount. */
 export async function startDealCheckout(selectionId: string, raw: Record<string, unknown>): Promise<{ ok: true; redirectUrl: string } | Fail> {
-  if (!uuid.safeParse(selectionId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(selectionId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const input = parseInput(checkoutSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -284,7 +284,7 @@ export async function startAgreementCheckout(
   agreementId: string,
   raw: Record<string, unknown>,
 ): Promise<{ ok: true; redirectUrl: string } | Fail> {
-  if (!uuid.safeParse(agreementId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(agreementId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const input = parseInput(payNowSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -304,7 +304,7 @@ export async function startBalanceCheckout(
   orderId: string,
   raw: Record<string, unknown>,
 ): Promise<{ ok: true; redirectUrl: string } | Fail> {
-  if (!uuid.safeParse(orderId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(orderId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const input = parseInput(payNowSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -324,7 +324,7 @@ export async function payShippingDifference(
   orderId: string,
   raw: Record<string, unknown>,
 ): Promise<{ ok: true; redirectUrl: string } | Fail> {
-  if (!uuid.safeParse(orderId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(orderId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const input = parseInput(payNowSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -341,7 +341,7 @@ export async function payShippingDifference(
 
 /** Supplier: reminds the buyer to pay the balance of a split order. */
 export async function requestBalance(orderId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(orderId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(orderId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_balance", { p_order_id: orderId });
   return error ? dbError(error) : { ok: true };
@@ -353,10 +353,10 @@ export async function requestBalance(orderId: string): Promise<ActionResult> {
  */
 export async function simulateFakePayment(providerRef: string, outcome: "paid" | "failed"): Promise<ActionResult> {
   const provider = getPaymentProvider();
-  if (provider.name !== "fake") return { ok: false, error: "Not available" };
+  if (provider.name !== "fake") return { ok: false, error: "This test tool is turned off here." };
   const supabase = await createClient();
   const { data: pay } = await supabase.from("payments").select("amount_centavos, status").eq("provider_ref", providerRef).maybeSingle();
-  if (!pay) return { ok: false, error: "Payment not found" };
+  if (!pay) return { ok: false, error: "Payment not found. Reload the page and try again." };
   if (pay.status !== "pending") return { ok: false, error: "This payment is already closed." };
   const { body, headers } = signFakeEvent({
     id: `evt_${randomUUID()}`,
@@ -377,7 +377,7 @@ export async function simulateFakePayment(providerRef: string, outcome: "paid" |
 
 /** Buyer: cancel a paid order before production (full refund). */
 export async function cancelOrder(orderId: string, reason = ""): Promise<ActionResult> {
-  if (!uuid.safeParse(orderId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(orderId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { data: refundId, error } = await supabase.rpc("cancel_order", { p_order_id: orderId, p_reason: String(reason).slice(0, 500) });
   if (error) return dbError(error);
@@ -423,7 +423,7 @@ export async function adminRefund(raw: Record<string, unknown>): Promise<ActionR
 
 /** Finance: refund a payment that matched no open checkout. */
 export async function adminRefundUnmatched(paymentId: string, idempotencyKey: string): Promise<ActionResult> {
-  if (!uuid.safeParse(paymentId).success || !uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(paymentId).success || !uuid.safeParse(idempotencyKey).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { data: refundId, error } = await supabase.rpc("admin_refund_unmatched", { p_payment_id: paymentId, p_idempotency_key: idempotencyKey });
   if (error) return dbError(error);
@@ -432,13 +432,13 @@ export async function adminRefundUnmatched(paymentId: string, idempotencyKey: st
 
 /** Finance: re-send a refund stuck in pending. */
 export async function retryRefund(refundId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(refundId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(refundId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   return retryPendingRefund(refundId);
 }
 
 /** Finance: send again a refund the gateway refused (a new refund; claims follow it). */
 export async function reissueRefund(refundId: string, idempotencyKey: string): Promise<ActionResult> {
-  if (!uuid.safeParse(refundId).success || !uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(refundId).success || !uuid.safeParse(idempotencyKey).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { data: newId, error } = await supabase.rpc("admin_reissue_refund", { p_refund_id: refundId, p_idempotency_key: idempotencyKey });
   if (error) return dbError(error);
@@ -447,7 +447,7 @@ export async function reissueRefund(refundId: string, idempotencyKey: string): P
 
 /** Finance: record a scheduled payout as sent. */
 export async function releasePayout(payoutId: string, providerRef: string): Promise<ActionResult> {
-  if (!uuid.safeParse(payoutId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(payoutId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_release_payout", { p_payout_id: payoutId, p_provider_ref: String(providerRef).slice(0, 200) });
   return error ? dbError(error) : { ok: true };
@@ -466,7 +466,7 @@ const variantsSchema = z
 
 /** Replaces a listing's options. Changing an approved listing's options re-opens BUYSON review. */
 export async function setVariants(productId: string, rows: unknown): Promise<ActionResult> {
-  if (!uuid.safeParse(productId).success) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const input = parseInput(variantsSchema, rows);
   if (!input.ok) return input;
   const variants: { name: string; priceDeltaCentavos: number }[] = [];
@@ -479,7 +479,7 @@ export async function setVariants(productId: string, rows: unknown): Promise<Act
       return { ok: false, error: `${r.name}: ${(e as Error).message}` };
     }
   }
-  if (new Set(variants.map((v) => v.name.toLowerCase())).size !== variants.length) return { ok: false, error: "Option names must be different" };
+  if (new Set(variants.map((v) => v.name.toLowerCase())).size !== variants.length) return { ok: false, error: "Option names must be different." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_product_variants", { p_product_id: productId, p_variants: variants });
   if (error) return dbError(error);
@@ -492,10 +492,10 @@ export async function setVariants(productId: string, rows: unknown): Promise<Act
  * value the supplier's page showed: the database refuses the save when an order changed it since.
  */
 export async function setStock(productId: string, variantId: string | null, stock: string, expected: number | null): Promise<ActionResult> {
-  if (!uuid.safeParse(productId).success || (variantId !== null && !uuid.safeParse(variantId).success)) return { ok: false, error: "Not found" };
+  if (!uuid.safeParse(productId).success || (variantId !== null && !uuid.safeParse(variantId).success)) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const s = stock.trim() === "" ? null : z.coerce.number().int().min(0).max(MAX_QUANTITY).safeParse(stock);
-  if (s !== null && !s.success) return { ok: false, error: "Stock is a whole number of 0 or more" };
-  if (expected !== null && !Number.isInteger(expected)) return { ok: false, error: "Reload the page and try again" };
+  if (s !== null && !s.success) return { ok: false, error: "Stock is a whole number of 0 or more." };
+  if (expected !== null && !Number.isInteger(expected)) return { ok: false, error: "Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_stock", {
     p_product_id: productId,

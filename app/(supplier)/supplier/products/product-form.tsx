@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { createProduct, deleteProduct, submitProduct, updateProduct } from "@/lib/actions/catalog";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import type { Category, Product } from "@/lib/types";
-import { centavosToInput, php, qty } from "@/lib/format";
+import { UNIT_LABEL, centavosToInput, php, qty } from "@/lib/format";
 import { MAX_PRICE_TIERS, productSchema } from "@/lib/validation/forms";
 import { ProductImages } from "./product-images";
 import { ProductOptions } from "./product-options";
@@ -242,7 +242,7 @@ function ProductFormBody({ product, idempotencyKey }: { product: Product | null;
           <NativeSelect id="unit" name="unit" defaultValue={product?.unit ?? "pcs"}>
             {UNITS.map((u) => (
               <option key={u} value={u}>
-                {u}
+                {UNIT_LABEL[u]}
               </option>
             ))}
           </NativeSelect>

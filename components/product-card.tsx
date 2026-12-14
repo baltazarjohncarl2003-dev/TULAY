@@ -85,7 +85,7 @@ export function ProductCard({
             <span className="truncate text-muted-foreground">
               {supplier.businessName} · {supplier.province}
             </span>
-            {supplier.status === "approved" && <ApprovedBadge />}
+            {supplier.status === "verified" && <ApprovedBadge />}
           </div>
         )}
         {onQuickView && (

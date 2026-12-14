@@ -44,7 +44,7 @@ export function ReleasePayout({
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        Mark Released
+        Mark Released<span className="sr-only">: {supplierName}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>

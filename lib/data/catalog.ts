@@ -63,9 +63,9 @@ export function logoUrl(storagePath: string | null): string | null {
   return storagePath ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/supplier-logos/${storagePath}` : null;
 }
 
-/** The UI never says "verified" for anything but admin approval; it calls that state "approved". */
+/** Public summary of the supplier status; "verified" is the admin approval (badge "Verified supplier"). */
 function supplierStatus(s: DbSupplierStatus): Supplier["status"] {
-  if (s === "verified") return "approved";
+  if (s === "verified") return "verified";
   if (s === "rejected") return "rejected";
   if (s === "suspended" || s === "restricted") return "suspended";
   return "pending";

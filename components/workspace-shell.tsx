@@ -45,10 +45,22 @@ async function NotificationsLink({ role }: { role: Role }) {
   // Each workspace counts its own side; admins count everything.
   const unread = await countUnreadNotifications(role === "admin" ? null : role).catch(() => 0);
   return (
-    <Link href={`/${role}/notifications`} aria-label={`Notifications, ${unread} unread`} className={ICON_LINK}>
+    <Link href={`/${role}/notifications`} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className={ICON_LINK}>
       <BellIcon aria-hidden />
       {unread > 0 && <span aria-hidden className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive ring-2 ring-background" />}
     </Link>
+  );
+}
+
+/** Seller phone "More" tab marker: the bell sits under More there (F-SHR-044). */
+async function MoreUnread() {
+  const unread = await countUnreadNotifications("supplier").catch(() => 0);
+  if (!unread) return null;
+  return (
+    <>
+      <span aria-hidden className="absolute top-2 right-[calc(50%-1rem)] size-2.5 rounded-full bg-destructive ring-2 ring-background" />
+      <span className="sr-only">, {unread} unread notifications</span>
+    </>
   );
 }
 
@@ -291,7 +303,16 @@ export function WorkspaceShell({ role, children }: { role: Role; children: React
         </main>
       </div>
       {role !== "admin" && (
-        <WorkspaceBottomBar tabs={MOBILE_TABS[role]} groups={GROUPS[role]} label={WORKSPACE_NAME[role]} more={role === "supplier"} />
+        <WorkspaceBottomBar tabs={MOBILE_TABS[role]} groups={GROUPS[role]} label={WORKSPACE_NAME[role]}
+          more={role === "supplier"}
+          moreBadge={
+            role === "supplier" ? (
+              <Suspense fallback={null}>
+                <MoreUnread />
+              </Suspense>
+            ) : undefined
+          }
+        />
       )}
       <SwitchGuard />
     </div>

@@ -11,7 +11,7 @@ The buyer/seller workspace redesign and whole-product consistency audit (owner b
 | C | Buyer workspace: browse, quotes, purchases, messages, account | done |
 | D | Seller workspace: overview, products, sales orders, quotes, finance, business, seller search, previews | done |
 | E | Atomic audit of every remaining surface (public, auth, admin, shared) | done (47 findings open or partly fixed, listed in findings.md) |
-| F | Verification and final report | not started |
+| F | Verification and final report | done (see verification.md and final-report.md; 11 findings wait for owner answers) |
 
 ## Files
 
@@ -22,6 +22,8 @@ The buyer/seller workspace redesign and whole-product consistency audit (owner b
 - `nav-map.md`: buyer and seller navigation maps.
 - `feature-decisions.md`: retain / clarify / repair / move / consolidate / gate / remove, with reasons.
 - `verification.md`: what was checked, how, and the result.
+- `usability-script.md`: first-use test script (not conducted).
+- `final-report.md`: what was done, what was tested, what is left.
 
 ## Conventions
 

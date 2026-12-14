@@ -86,7 +86,7 @@ export function MfaClient({ factorId, isAdmin, next }: { factorId: string | null
         )}
         <form action={signOut}>
           <Button type="submit" variant="outline" className="w-full">
-            Log Out
+            Sign Out
           </Button>
         </form>
       </CardContent>

@@ -2,18 +2,17 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AddToCart } from "@/components/add-to-cart";
+import { ListingActions } from "@/components/listing-actions";
 import { CategoryIcon } from "@/components/category-icon";
 import { Notice, Row } from "@/components/common";
 import { ProductCard } from "@/components/product-card";
 import { ProductActions } from "./product-actions";
 import { ApprovedBadge, BUSINESS_TYPE_LABEL } from "@/components/supplier-card";
-import { buttonVariants } from "@/components/ui/button";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import { getProduct, newestListings, searchProducts } from "@/lib/data/catalog";
 import { claimSettings, supplierReviews } from "@/lib/data/claims";
 import type { Product, Supplier } from "@/lib/types";
-import { label, php, qty, unitWord } from "@/lib/format";
+import { php, qty, unitWord } from "@/lib/format";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -148,7 +147,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </h2>
             <dl className="divide-y rounded-lg border px-3 [&_div]:py-2">
               <Row k="Category" v={categoryName(p.categorySlug)} />
-              <Row k="Listing type" v={label(p.listingType)} />
+              <Row k="Listing type" v={p.listingType === "service" ? "Service" : "Product"} />
               <Row k="Minimum order (MOQ)" v={`${qty(p.moq)} ${unitWord(p.moq, p.unit)}`} />
               <Row k="Lead time" v={p.leadDays === null ? "To confirm" : days(p.leadDays)} />
               <Row k="Returns" v={returnTerms(p, s, claims)} />
@@ -186,18 +185,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </div>
             ) : null}
           </div>
-          <AddToCart product={p} />
-          <div className="flex flex-col gap-2">
-            <Link href={rfqHref} className={buttonVariants()}>
-              Ask for a Quote
-            </Link>
-          </div>
+          <ListingActions product={p} rfqHref={rfqHref} />
           {s && (
             <div className="flex flex-col gap-1 border-t pt-3 text-sm">
               <Link href={`/suppliers/${s.id}`} className="font-semibold hover:underline">
                 {s.businessName}
               </Link>
-              {s.status === "approved" && <ApprovedBadge />}
+              {s.status === "verified" && <ApprovedBadge />}
               {reviews.rating !== null && <span className="text-muted-foreground">{ratingText(reviews.rating)}</span>}
               <span className="text-muted-foreground">{BUSINESS_TYPE_LABEL[s.businessType]}</span>
               <span className="text-muted-foreground">
@@ -210,7 +204,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               )}
             </div>
           )}
-          <Link href={`/contact?topic=general&reference=${encodeURIComponent(`Listing ${p.id}`)}`} className={cn("text-xs text-muted-foreground hover:underline")}>
+          <Link href={`/contact?topic=listing_report&reference=${encodeURIComponent(`Listing ${p.id}`)}`} className={cn("text-xs text-muted-foreground hover:underline")}>
             Report this listing
           </Link>
         </aside>

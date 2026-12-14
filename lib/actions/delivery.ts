@@ -19,7 +19,7 @@ import { addressSchema, manualShipmentSchema } from "@/lib/validation/forms";
 // who may act and which steps are allowed; these actions validate input and talk to the courier adapter.
 
 const uuid = z.string().uuid();
-const notFound: Exclude<ActionResult, { ok: true }> = { ok: false, error: "Not found" };
+const notFound: Exclude<ActionResult, { ok: true }> = { ok: false, error: "That record was not found. Reload the page and try again." };
 
 // ---------------------------------------------------------------- addresses
 
@@ -34,7 +34,7 @@ const toRow = (a: z.output<typeof addressSchema>) => ({
 /** Adds (addressId null) or edits one of the caller's addresses. RLS: own rows only. */
 export async function saveAddress(addressId: string | null, raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
   if (addressId !== null && !uuid.safeParse(addressId).success) return notFound;
-  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(addressSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -123,7 +123,7 @@ export async function bookShipment(orderId: string): Promise<ActionResult> {
     .select("ref, supplier_id, ship_to, payment_option, total_centavos, paid_online_centavos, fulfilment_mode")
     .eq("id", orderId)
     .maybeSingle();
-  if (!o || o.fulfilment_mode !== "courier" || !o.ship_to) return { ok: false, error: "This order is not delivered by courier" };
+  if (!o || o.fulfilment_mode !== "courier" || !o.ship_to) return { ok: false, error: "This order is not delivered by courier." };
   // A booking costs money: check ownership, readiness, no active shipment, no claim and no amount due before calling the courier.
   const { error: notReady } = await supabase.rpc("check_can_book_shipment", { p_order_id: orderId });
   if (notReady) return dbError(notReady);
@@ -238,7 +238,7 @@ export type BulkBookResult = { orderId: string; ok: boolean; message: string };
 /** Supplier: books several orders in one click (one at a time, so each keeps its own checks and errors). */
 export async function bookShipments(orderIds: string[]): Promise<{ ok: true; results: BulkBookResult[] } | { ok: false; error: string }> {
   const ids = z.array(uuid).min(1).max(50).safeParse(orderIds);
-  if (!ids.success) return { ok: false, error: "Choose up to 50 orders" };
+  if (!ids.success) return { ok: false, error: "Choose up to 50 orders." };
   const results: BulkBookResult[] = [];
   for (const orderId of new Set(ids.data)) {
     const res = await bookShipment(orderId);
@@ -255,9 +255,9 @@ const trackingStatus = z.enum(["picked_up", "in_transit", "out_for_delivery", "d
  */
 export async function simulateTracking(trackingRef: string, status: string, note = ""): Promise<ActionResult> {
   const courier = getCourier();
-  if (courier.name !== "fake") return { ok: false, error: "Not available" };
+  if (courier.name !== "fake") return { ok: false, error: "This test tool is turned off here." };
   const s = trackingStatus.safeParse(status);
-  if (!s.success) return { ok: false, error: "Unknown status" };
+  if (!s.success) return { ok: false, error: "Choose a valid status." };
   const supabase = await createClient();
   const { data: sh } = await supabase
     .from("shipments")
@@ -302,7 +302,7 @@ const manualUpdate = z.enum(["in_transit", "out_for_delivery", "failed_attempt"]
 export async function reportShipmentUpdate(orderId: string, status: string, note = ""): Promise<ActionResult> {
   if (!uuid.safeParse(orderId).success) return notFound;
   const s = manualUpdate.safeParse(status);
-  if (!s.success) return { ok: false, error: "Unknown status" };
+  if (!s.success) return { ok: false, error: "Choose a valid status." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("report_shipment_update", { p_order_id: orderId, p_status: s.data, p_note: String(note).slice(0, 500) });
   return error ? dbError(error) : { ok: true };

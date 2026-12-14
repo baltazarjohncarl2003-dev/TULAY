@@ -23,7 +23,7 @@ import {
 
 type Fail = Exclude<ActionResult, { ok: true }>;
 const uuid = z.string().uuid();
-const notFound: Fail = { ok: false, error: "Not found" };
+const notFound: Fail = { ok: false, error: "That record was not found. Reload the page and try again." };
 
 /**
  * Saves a request. `submit` = false keeps it a draft (only the product name is required);
@@ -41,7 +41,7 @@ export async function saveRfq(
   const input = submit ? parseInput(rfqSchema, raw) : parseInput(rfqDraftSchema, raw);
   if (!input.ok) return input;
   const d = input.data;
-  if (rfqId === null && !d.idempotencyKey) return { ok: false, error: "Please reload the form and try again." };
+  if (rfqId === null && !d.idempotencyKey) return { ok: false, error: "Reload the page and try again." };
   let files: z.output<typeof rfqAttachmentsSchema> | undefined;
   if (attachments !== undefined) {
     const parsed = rfqAttachmentsSchema.safeParse(attachments);
@@ -123,7 +123,7 @@ export async function inviteSuppliers(rfqId: string, raw: Record<string, unknown
   if (!uuid.safeParse(rfqId).success) return notFound;
   const input = parseInput(assignSuppliersSchema, raw);
   if (!input.ok) return input;
-  if (!input.data.supplierIds.every((id) => uuid.safeParse(id).success)) return { ok: false, error: "Unknown supplier" };
+  if (!input.data.supplierIds.every((id) => uuid.safeParse(id).success)) return { ok: false, error: "A chosen supplier was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_invite_suppliers", { p_rfq_id: rfqId, p_supplier_ids: input.data.supplierIds });
   return error ? dbError(error) : { ok: true };
@@ -143,7 +143,7 @@ export async function submitQuote(rfqId: string, raw: Record<string, unknown>): 
   const input = parseInput(quoteSchema, raw);
   if (!input.ok) return input;
   const q = input.data;
-  if (!q.idempotencyKey) return { ok: false, error: "Please reload the form and try again." };
+  if (!q.idempotencyKey) return { ok: false, error: "Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_quote", {
     p_rfq_id: rfqId,
@@ -171,7 +171,7 @@ export async function sendCounter(rfqId: string, supplierId: string, raw: Record
   const input = parseInput(counterOfferSchema, raw);
   if (!input.ok) return input;
   const c = input.data;
-  if (!c.idempotencyKey) return { ok: false, error: "Please reload the form and try again." };
+  if (!c.idempotencyKey) return { ok: false, error: "Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("make_offer", {
     p_rfq_id: rfqId,
@@ -224,7 +224,7 @@ export async function selectSupplier(rfqId: string, quoteId: string, raw: Record
   const input = parseInput(selectSupplierSchema, raw);
   if (!input.ok) return input;
   const offerId = input.data.acceptedOfferId;
-  if (offerId && !uuid.safeParse(offerId).success) return { ok: false, error: "Unknown counteroffer" };
+  if (offerId && !uuid.safeParse(offerId).success) return { ok: false, error: "That counteroffer was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("select_supplier", {
     p_rfq_id: rfqId,
@@ -237,7 +237,7 @@ export async function selectSupplier(rfqId: string, quoteId: string, raw: Record
 /** Buyer or invited supplier: a message in the RFQ thread with that supplier. */
 export async function sendRfqMessage(rfqId: string, supplierId: string, raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
   if (!uuid.safeParse(rfqId).success || !uuid.safeParse(supplierId).success) return notFound;
-  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(messageSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -263,17 +263,17 @@ export async function saveDiscovery(raw: Record<string, unknown>): Promise<Actio
   if (!input.ok) return input;
   const d = input.data;
   const areas = [...new Set(d.deliveryAreas.split(",").map((a) => a.trim()).filter(Boolean))];
-  if (areas.length > 30 || areas.some((a) => a.length > 100)) return { ok: false, error: "Up to 30 areas, 100 characters each" };
+  if (areas.length > 30 || areas.some((a) => a.length > 100)) return { ok: false, error: "Up to 30 areas, 100 characters each." };
   const supabase = await createClient();
   const { data: sid } = await supabase.rpc("my_supplier_id"); // owner_id is not readable (D2)
-  if (!sid) return { ok: false, error: "Apply as a supplier first." };
+  if (!sid) return { ok: false, error: "Start Selling first to set up your store." };
   const { data, error } = await supabase
     .from("suppliers")
     .update({ auto_invites: d.autoInvites, delivery_areas: areas, keywords: d.keywords, max_quantity: d.maxQuantity })
     .eq("id", sid)
     .select("id");
   if (error) return dbError(error);
-  if (!data.length) return { ok: false, error: "Apply as a supplier first." };
+  if (!data.length) return { ok: false, error: "Start Selling first to set up your store." };
   updateTag(CATALOG_TAG);
   return { ok: true };
 }

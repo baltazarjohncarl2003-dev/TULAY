@@ -69,7 +69,7 @@ export function smartSearch(query: string, products: Product[], suppliers: Suppl
 
   for (const p of products) {
     const s = supplierById.get(p.supplierId);
-    if (p.status !== "approved" || !s || s.status !== "approved") continue;
+    if (p.status !== "approved" || !s || s.status !== "verified") continue;
 
     const sets: Record<Field, Set<string>> = {
       title: new Set(tokens(p.title)),

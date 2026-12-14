@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { makeChatOffer } from "@/lib/actions/chats";
-import { centavosToInput, php, toCentavos } from "@/lib/format";
+import { UNIT_LABEL, centavosToInput, php, toCentavos } from "@/lib/format";
 import { bpsToPercentInput, percentLabel } from "@/lib/offers";
 import type { Unit } from "@/lib/types";
 import { chatOfferSchema, unitSchema } from "@/lib/validation/forms";
@@ -175,14 +175,14 @@ export function OfferForm({
           <NativeSelect id="unit" name="unit" defaultValue={initial.unit}>
             {unitSchema.options.map((u) => (
               <option key={u} value={u}>
-                {u}
+                {UNIT_LABEL[u]}
               </option>
             ))}
           </NativeSelect>
         </Field>
       </div>
 
-      <Field label="Shipping / delivery fee (₱)" name="shippingFee" errors={errors} hint="Optional. Leave blank for no delivery fee.">
+      <Field label="Shipping / delivery fee (₱, optional)" name="shippingFee" errors={errors} hint="Leave blank for no delivery fee.">
         <Input
           id="shippingFee"
           name="shippingFee"

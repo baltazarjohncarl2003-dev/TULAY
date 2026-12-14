@@ -36,7 +36,7 @@ export async function saveProfile(
     .eq("id", user.id)
     .select("id");
   if (error) return dbError(error);
-  if (!data.length) return { ok: false, error: "This account is suspended. Contact BUYSON support." };
+  if (!data.length) return { ok: false, error: "This account is suspended. Use the Contact Us page to reach BUYSON support." };
   return { ok: true };
 }
 
@@ -50,12 +50,12 @@ export async function setAvatar(storagePath: unknown): Promise<ActionResult> {
   const user = await getSessionUser();
   if (!user) return { ok: false, error: "Sign in first." };
   if (typeof storagePath !== "string" || !AVATAR_FILE.test(storagePath) || !storagePath.startsWith(`${user.id}/`)) {
-    return { ok: false, error: "Invalid file path" };
+    return { ok: false, error: "That file could not be used. Upload it again." };
   }
   const supabase = await createClient();
   const { data, error } = await supabase.from("profiles").update({ avatar_path: storagePath }).eq("id", user.id).select("id");
   if (error) return dbError(error);
-  if (!data.length) return { ok: false, error: "This account is suspended. Contact BUYSON support." };
+  if (!data.length) return { ok: false, error: "This account is suspended. Use the Contact Us page to reach BUYSON support." };
   // Delete every other file in the folder: the previous picture and any stray from a failed save.
   // The new picture is already saved, so a failed cleanup is logged, not shown to the user.
   const { data: files, error: listError } = await supabase.storage.from("avatars").list(user.id);

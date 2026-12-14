@@ -369,7 +369,8 @@ export async function ordersBySelection(selectionIds: string[]): Promise<Record<
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("id, ref, status, checkouts!inner(selection_id)")
+    // Two links exist (orders.checkout_id and checkouts.order_id); name the one an order is created from.
+    .select("id, ref, status, checkouts!orders_checkout_id_fkey!inner(selection_id)")
     .in("checkouts.selection_id", selectionIds)
     .neq("status", "cancelled");
   if (error) fail(error);

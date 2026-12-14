@@ -57,7 +57,7 @@ test("seller workspace names the store and switches back through the labelled co
 test("catalog pages use the buyer frame when signed in and the public frame for guests", async ({ page, isMobile }) => {
   await page.goto("/marketplace");
   await expect(page.locator("[data-workspace-label]")).toHaveCount(0);
-  if (!isMobile) await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+  if (!isMobile) await expect(page.getByRole("link", { name: "Sign In" }).first()).toBeVisible();
 
   await signIn(page, "supplier1@tulay.test"); // a seller browsing is buying
   await page.goto("/marketplace");
@@ -134,8 +134,8 @@ test("at 320 px the header fits: label and controls do not overlap, no sideways 
         if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) overlaps.push(`${a.name} × ${b.name}`);
       }
     expect(overlaps, `${path} header overlaps`).toEqual([]);
-    // The home page carousel overflow is F-PUB-042 (Stage E); every other page must fit.
-    if (path !== "/") expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} scrolls sideways`).toBeLessThanOrEqual(320);
+    // Every page fits, the home page included (F-PUB-042, F-PUB-045).
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} scrolls sideways`).toBeLessThanOrEqual(320);
     await shot(page, `fit-${path.replaceAll("/", "_") || "home"}`);
   }
 });

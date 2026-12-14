@@ -11,7 +11,6 @@ import { verifyResetProof } from "@/lib/reset-proof";
 import { createClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, newPasswordSchema } from "@/lib/validation/forms";
 
-const SUSPENDED = "This account is suspended. Contact BUYSON support.";
 const TOO_MANY = "Too many attempts. Wait a minute and try again.";
 
 /** After the browser signed in (so Supabase rate-limits each person's own IP): checks the account and picks the landing page. */
@@ -20,7 +19,8 @@ export async function finishSignIn(next: unknown): Promise<ActionResult> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { ok: false, error: "Wrong email or password." };
   const to = await landingAfterSignIn(supabase, data.user.id, next);
-  if (!to) return { ok: false, error: SUSPENDED };
+  // Suspended: say so here (a redirect to /login?suspended=1 gives no feedback when already there); that page links to Contact.
+  if (!to) return { ok: false, error: "This account is suspended. Use the Contact Us page to reach BUYSON support." };
   (await cookies()).set(FLASH_COOKIE, "signed_in", FLASH_OPTIONS);
   redirect(to);
 }

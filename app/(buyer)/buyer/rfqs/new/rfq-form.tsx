@@ -17,6 +17,7 @@ import { stripImageMetadata } from "@/lib/strip-image-metadata";
 import type { RfqAttachment } from "@/lib/data/deals";
 import { joinPost, splitPost } from "@/lib/rfq-post";
 import type { Category, Product, Rfq } from "@/lib/types";
+import { UNIT_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   RFQ_FILE_MAX_BYTES,
@@ -63,14 +64,6 @@ const BLANK: Values = {
 
 // Top-to-bottom order, so the first invalid field gets focus.
 const FIELD_ORDER = ["post", "quantity", "unit", "city", "province", "requiredBy", "categorySlug", "specs", "budget", "deliveryPreference", "sharingConsent"];
-
-const UNIT_LABELS: Record<z.infer<typeof unitSchema>, string> = {
-  pcs: "pieces",
-  boxes: "boxes",
-  packs: "packs",
-  sets: "sets",
-  kg: "kilograms",
-};
 
 const DELIVERY_LABELS: Record<string, string> = {
   any: "No preference",
@@ -462,7 +455,7 @@ function RfqFormFields({
           type="button"
           onClick={close}
           disabled={busy}
-          aria-label="Close"
+          aria-label="Close and discard this request"
           className="absolute top-1/2 right-3 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-50"
         >
           <XIcon className="size-5" />
@@ -559,7 +552,7 @@ function RfqFormFields({
             <NativeSelect name="unit" aria-label="Unit" defaultValue={values.unit} className="h-9">
               {unitSchema.options.map((u) => (
                 <option key={u} value={u}>
-                  {UNIT_LABELS[u]}
+                  {UNIT_LABEL[u]}
                 </option>
               ))}
             </NativeSelect>
@@ -652,7 +645,7 @@ function RfqFormFields({
             <Field label="Anything else suppliers should know?" name="specs" errors={errors} hint="Example: sizes S to XL, cotton, print on front and back">
               <Textarea id="specs" name="specs" maxLength={1800} defaultValue={values.specs} />
             </Field>
-            <Field label="How much do you plan to spend? (PHP)" name="budget" errors={errors} hint="Example: 50000">
+            <Field label="How much do you plan to spend? (₱)" name="budget" errors={errors} hint="Example: 50000">
               <Input id="budget" name="budget" inputMode="decimal" placeholder="0.00" defaultValue={values.budget} />
             </Field>
             <Field label="How should it reach you?" name="deliveryPreference" errors={errors}>
@@ -737,7 +730,7 @@ function RfqFormFields({
               window.open(`/search?q=${encodeURIComponent(splitPost(post?.value ?? "").product)}`, "_blank", "noopener");
             }}
           >
-            See Matching Suppliers
+            See Matching Suppliers<span className="sr-only"> (opens in a new tab)</span>
           </Button>
         </div>
         <p className="text-center text-xs text-muted-foreground">

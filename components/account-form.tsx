@@ -44,6 +44,8 @@ export function AccountForm({
   const { errors, onSubmit, pending } = useServerForm(accountSectionSchemas[section], (raw) => saveProfile(raw, section), "Profile saved");
   const buyer = role === "buyer";
   const seller = role === "supplier";
+  // Staff accounts keep personal details only: no business fields, completion meter or trading copy (F-ADM-023).
+  const admin = role === "admin";
   const completion = profileCompletion(profile, buyer ? BUYER_COMPLETION_FIELDS : COMPLETION_FIELDS);
   const personal = section !== "business";
   const business = section !== "personal";
@@ -87,18 +89,20 @@ export function AccountForm({
               {buyer ? "Your sign-in email cannot be changed here." : "Your account type and sign-in email cannot be changed here."}
             </p>
           </div>
-          <div className="w-full text-left text-sm">
-            <p id="profile-completion-label" className="font-medium">Profile {completion.pct}% complete</p>
-            <progress
-              aria-labelledby="profile-completion-label"
-              max={completion.total}
-              value={completion.done}
-              className="mt-1 h-2 w-full"
-            />
-            {completion.missing.length > 0 && (
-              <p className="mt-1 text-muted-foreground">Add: {completion.missing.join(", ")}</p>
-            )}
-          </div>
+          {!admin && (
+            <div className="w-full text-left text-sm">
+              <p id="profile-completion-label" className="font-medium">Profile {completion.pct}% complete</p>
+              <progress
+                aria-labelledby="profile-completion-label"
+                max={completion.total}
+                value={completion.done}
+                className="mt-1 h-2 w-full"
+              />
+              {completion.missing.length > 0 && (
+                <p className="mt-1 text-muted-foreground">Add: {completion.missing.join(", ")}</p>
+              )}
+            </div>
+          )}
           {seller && (
             <Link href="/supplier/profile" className={buttonVariants({ variant: "outline" })}>
               Edit Store Profile
@@ -121,7 +125,9 @@ export function AccountForm({
         <CardHeader>
           <CardTitle className="text-base">{copy.title}</CardTitle>
           <CardDescription>
-            {section === "business" ? (
+            {admin ? (
+              "Your BUYSON staff account details."
+            ) : section === "business" ? (
               "Suppliers you order from or select for a quote request see your business name and location so they can quote and fulfil the order."
             ) : seller ? (
               <>
@@ -135,7 +141,7 @@ export function AccountForm({
               </>
             ) : (
               <>
-                Suppliers you order from or select {buyer ? "for a quote request" : "in an RFQ"} see your name, business name, email and mobile number so they
+                Suppliers you order from or select for a quote request see your name, business name, email and mobile number so they
                 can fulfil the order. Nobody else sees them. See our{" "}
                 <Link href="/privacy" className="text-primary underline">
                   privacy notice

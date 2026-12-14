@@ -36,7 +36,7 @@ export function ReviewForm({ orderId }: { orderId: string }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4 text-sm">
-      <fieldset className="flex flex-col gap-2" aria-describedby={errors.rating ? "rating-error" : undefined}>
+      <fieldset role="radiogroup" className="flex flex-col gap-2" aria-invalid={errors.rating ? true : undefined} aria-describedby={errors.rating ? "rating-error" : undefined}>
         <legend className="mb-1 font-medium">Your rating</legend>
         <div className="flex flex-wrap gap-4">
           {[1, 2, 3, 4, 5].map((n) => (

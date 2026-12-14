@@ -45,6 +45,7 @@ One name per concept, different names for different concepts. Case follows `docs
 | Personal settings | **Account** (Personal Details, Security) | My Account |
 | Buyer company info | **Business Details** | Business Profile |
 | Addresses | buyer **Delivery Addresses**; seller **Pickup Address** | Addresses |
+| Session | **Sign In** / **Sign Out** (controls); **Create Account**; messages say "Sign in to …" | Log In, Log Out, Login (as a button), Create account (lower-case button) |
 
 ## Status display (one shared map, never raw enum text)
 
@@ -62,7 +63,8 @@ Status pills are sentence case (style guide). Order and payment labels live in `
 | Item | Rule | Helper |
 | --- | --- | --- |
 | Money | "₱1,250.00"; negative "−₱5.00"; missing "Not provided" | `php()` only (lib/format.ts) |
-| Unit price | "₱12.50 / pc" (spaced slash, unit from `qty()` unit text) | `php()` + unit |
+| Unit price | "₱12.50 / pc" (spaced slash, singular unit) | `php()` + `unitWord(1, unit)` |
+| Quantity with the request's unit | "40 boxes", "1 box"; never "units" when the unit is known | `qty()` + `unitWord(n, unit)` |
 | Money input label | "(₱)" not "(PHP)"; placeholder "0.00"; `inputMode="decimal"` | `centavosToInput()` |
 | Quantity | "1,000 pcs"; minimum order **MOQ: 1,000 pcs** | `qty()` |
 | Date | "2026-12-13" (Asia/Manila); missing "—" | `date()` |

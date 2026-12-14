@@ -39,6 +39,13 @@ test("Preview Store opens a labelled preview for the owner only", async ({ page 
   await expect(page.getByText("Preview of your store.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Ask for a Quote" })).toHaveCount(0);
 
+  // Without the preview flag the owner still gets no buy or quote controls on their own store and listings (F-PUB-013).
+  await page.goto(`/suppliers/${PRINTHAUS}`);
+  await expect(page.getByRole("link", { name: "Ask for a Quote" })).toHaveCount(0);
+  await page.locator('#products a[href^="/products/"]:not([aria-hidden])').first().click();
+  await expect(page.getByText("This is your listing.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to Cart" })).toHaveCount(0);
+
   // Someone else opening the same link sees the normal store page.
   await page.context().clearCookies();
   await signIn(page, "buyer@tulay.test");

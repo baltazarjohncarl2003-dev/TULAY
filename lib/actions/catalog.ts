@@ -34,7 +34,7 @@ function productArgs(d: z.output<typeof productSchema>) {
 export async function createProduct(raw: Record<string, unknown>): Promise<{ ok: true; id: string } | Exclude<ActionResult, { ok: true }>> {
   const input = parseInput(productSchema, raw);
   if (!input.ok) return input;
-  if (!input.data.idempotencyKey) return { ok: false, error: "Please reload the form and try again." };
+  if (!input.data.idempotencyKey) return { ok: false, error: "Reload the page and try again." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_product", { p_idempotency_key: input.data.idempotencyKey, ...productArgs(input.data) });
   return error ? (dbError(error) as Exclude<ActionResult, { ok: true }>) : { ok: true, id: data };
@@ -42,7 +42,7 @@ export async function createProduct(raw: Record<string, unknown>): Promise<{ ok:
 
 /** Saves edits. An approved listing stays live and shows the edit at once (owner decision 2026-12-08). */
 export async function updateProduct(productId: string, raw: Record<string, unknown>): Promise<ActionResult> {
-  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found. Reload the page and try again." };
   const input = parseInput(productSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -54,14 +54,14 @@ export async function updateProduct(productId: string, raw: Record<string, unkno
 
 /** Sends a draft or rejected listing for review. */
 export async function submitProduct(productId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_product", { p_product_id: productId });
   return error ? dbError(error) : { ok: true };
 }
 
 export async function deleteProduct(productId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found" };
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("archive_product", { p_product_id: productId });
   if (error) return dbError(error);
@@ -92,7 +92,7 @@ export async function addProductMedia(raw: Record<string, unknown>): Promise<Act
   const input = parseInput(productMediaSchema, raw);
   if (!input.ok) return input;
   const { productId, storagePath } = input.data;
-  if (storagePath.split("/")[1] !== productId) return { ok: false, error: "Invalid file path" };
+  if (storagePath.split("/")[1] !== productId) return { ok: false, error: "That file could not be used. Upload it again." };
   const supabase = await createClient();
   const { count } = await supabase.from("product_media").select("id", { count: "exact", head: true }).eq("product_id", productId);
   const { error } = await supabase.from("product_media").insert({ product_id: productId, storage_path: storagePath, sort_order: count ?? 0 });
@@ -103,11 +103,11 @@ export async function addProductMedia(raw: Record<string, unknown>): Promise<Act
 
 /** Removes an image row and its file. RLS limits both to the owner. */
 export async function removeProductMedia(storagePath: string): Promise<ActionResult> {
-  if (!productMediaSchema.shape.storagePath.safeParse(storagePath).success) return { ok: false, error: "Invalid file path" };
+  if (!productMediaSchema.shape.storagePath.safeParse(storagePath).success) return { ok: false, error: "That file could not be used. Upload it again." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("product_media").delete().eq("storage_path", storagePath).select("id");
   if (error) return dbError(error);
-  if (data.length === 0) return { ok: false, error: "Image not found" };
+  if (data.length === 0) return { ok: false, error: "Image not found. Reload the page and try again." };
   await supabase.storage.from("product-media").remove([storagePath]);
   updateTag(CATALOG_TAG);
   return { ok: true };

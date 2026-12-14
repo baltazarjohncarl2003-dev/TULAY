@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { answerCounter, cancelRfq, selectSupplier, sendCounter, sendRfqMessage } from "@/lib/actions/deals";
 import { startDealCheckout } from "@/lib/actions/orders";
-import { centavosToInput, dateTime, php, qty } from "@/lib/format";
+import { centavosToInput, dateTime, php, qty, unitWord } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, paymentMethodSchema } from "@/lib/payment-display";
 import type { PaymentMethod } from "@/lib/payments/types";
 import { quoteTotal } from "@/lib/quotes";
@@ -31,6 +31,8 @@ type QuoteActionsProps = {
   quote: Quote;
   supplierName: string;
   minQuantity: number;
+  /** The request's unit, stored plural ("pcs", "boxes"). */
+  unit: string;
   canSelect: boolean;
   /** false while the buyer's own counteroffer waits for a reply. */
   canCounter: boolean;
@@ -39,7 +41,7 @@ type QuoteActionsProps = {
 };
 
 /** Buyer actions on one quotation: counteroffer, and select supplier. The database re-checks everything. */
-export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelect, canCounter, acceptOptions }: QuoteActionsProps) {
+export function QuoteActions({ rfqId, quote, supplierName, minQuantity, unit, canSelect, canCounter, acceptOptions }: QuoteActionsProps) {
   const [counterOpen, setCounterOpen] = useState(false);
   const [selectOpen, setSelectOpen] = useState(false);
   // A new key each time the dialog opens: a double submit sends one counteroffer.
@@ -125,7 +127,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, canSelec
           </DialogHeader>
           <p className="text-sm">
             <strong className="font-medium">Amount to pay:</strong> {php(chosen.totalCentavos)} for {qty(chosen.quantity)}{" "}
-            units.
+            {unitWord(chosen.quantity, unit)}.
             {chosen.missing.length > 0 && " Fees the supplier did not quote are not included; settle them with the supplier."}
           </p>
           <form onSubmit={select.onSubmit} noValidate className="flex flex-col gap-4">
@@ -321,6 +323,7 @@ export function DealCheckout({
   idempotencyKey,
   addresses,
   pickup,
+  returnTo,
 }: {
   selectionId: string;
   idempotencyKey: string;
@@ -328,6 +331,8 @@ export function DealCheckout({
   addresses: { id: string; text: string }[];
   /** Buyer collects from the supplier: no address needed. */
   pickup: boolean;
+  /** Where the address page sends the buyer back after saving. */
+  returnTo: string;
 }) {
   const [method, setMethod] = useState<PaymentMethod>("qrph");
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
@@ -366,8 +371,8 @@ export function DealCheckout({
       ) : (
         <p className="text-sm">
           Add a delivery address first:{" "}
-          <Link href="/buyer/addresses" className="text-primary underline">
-            manage addresses
+          <Link href={`/buyer/addresses?next=${encodeURIComponent(returnTo)}`} className="text-primary underline">
+            Manage Addresses
           </Link>
         </p>
       )}

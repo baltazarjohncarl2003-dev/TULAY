@@ -31,3 +31,15 @@ Some control rows stand for a repeated control, for example 39 settings fields o
 | Static review | 177 of 177 inspected |
 | Browser exercise | 0 of 177 (Stages B–F) |
 | Automated test | Existing suites only; new isolation tests come in Stage B |
+
+## Stage F counts (2026-12-14)
+
+| Field | Result |
+| --- | --- |
+| Static review | 177 of 177 surfaces; 1,115 control rows |
+| Browser exercise, automated | 31 routes loaded at five widths by `e2e/a11y-widths.spec.ts` (guest 8, buyer 8, seller 8, admin 7), plus the journeys in the other 13 specs (cart to payment, cancel and refund, deal checkout, chat offers, quote requests with files, product images, logos, sessions, workspace switching and isolation, seller search and preview) |
+| Browser exercise, scripted walkthrough | 13 admin pages × 3 sub-roles (finance, support, verifier) |
+| Automated test | 60 Playwright tests pass (34 deliberate skips), 428 unit tests pass |
+| Findings | 227 rows; statuses and evidence per row in `findings.md`; summary in `final-report.md` |
+
+Per-surface browser fields in `inventory/*.md` were not rewritten one by one; the evidence for each fix is recorded on its finding instead.

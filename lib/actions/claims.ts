@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 
 type Fail = Exclude<ActionResult, { ok: true }>;
 const uuid = z.string().uuid();
-const notFound: Fail = { ok: false, error: "Not found" };
+const notFound: Fail = { ok: false, error: "That record was not found. Reload the page and try again." };
 
 const pesos = z.string().transform((v, ctx) => {
   try {
@@ -92,7 +92,7 @@ export async function cancelClaim(claimId: string): Promise<ActionResult> {
 export async function recordReturnShipment(claimId: string, trackingRef: string): Promise<ActionResult> {
   if (!uuid.safeParse(claimId).success) return notFound;
   const ref = String(trackingRef).trim();
-  if (ref.length < 3 || ref.length > 100) return { ok: false, error: "Enter the courier tracking reference" };
+  if (ref.length < 3 || ref.length > 100) return { ok: false, error: "Enter the courier tracking reference." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_return_shipment", { p_claim_id: claimId, p_tracking_ref: ref });
   return error ? dbError(error) : { ok: true };
@@ -170,7 +170,7 @@ export async function markReplacementSent(claimId: string, note = ""): Promise<A
 export async function setRestockingFee(percent: string): Promise<ActionResult> {
   const m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(String(percent).trim());
   const bps = m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : NaN;
-  if (!Number.isInteger(bps) || bps < 0 || bps > 10000) return { ok: false, error: "Use a percent like 2.5" };
+  if (!Number.isInteger(bps) || bps < 0 || bps > 10000) return { ok: false, error: "Use a percent like 2.5." };
   let cap: number;
   try {
     cap = (await getNumberSettings(["restocking_fee_max_bps"])).restocking_fee_max_bps;
@@ -180,10 +180,10 @@ export async function setRestockingFee(percent: string): Promise<ActionResult> {
   if (bps > cap) return { ok: false, error: `Above BUYSON's cap of ${cap / 100}%` };
   const supabase = await createClient();
   const { data: sid } = await supabase.rpc("my_supplier_id"); // owner_id is not readable (D2)
-  if (!sid) return { ok: false, error: "Apply as a supplier first." };
+  if (!sid) return { ok: false, error: "Start Selling first to set up your store." };
   const { data, error } = await supabase.from("suppliers").update({ restocking_fee_bps: bps }).eq("id", sid).select("id");
   if (error) return dbError(error);
-  if (!data.length) return { ok: false, error: "Apply as a supplier first." };
+  if (!data.length) return { ok: false, error: "Start Selling first to set up your store." };
   updateTag(CATALOG_TAG);
   return { ok: true };
 }
@@ -192,9 +192,9 @@ export async function setRestockingFee(percent: string): Promise<ActionResult> {
 
 export async function addClaimMessage(claimId: string, body: string, idempotencyKey: string): Promise<ActionResult> {
   if (!uuid.safeParse(claimId).success) return notFound;
-  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const text = String(body).trim();
-  if (!text || text.length > 2000) return { ok: false, error: "Messages are 1 to 2000 characters" };
+  if (!text || text.length > 2000) return { ok: false, error: "Messages are 1 to 2,000 characters." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_claim_message", { p_claim_id: claimId, p_body: text, p_idempotency_key: idempotencyKey });
   return error ? dbError(error) : { ok: true };

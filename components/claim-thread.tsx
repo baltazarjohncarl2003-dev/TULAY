@@ -10,7 +10,7 @@ import { date } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const messageSchema = z.object({
-  body: z.string().trim().min(1, "Write a message").max(2000, "Messages are 1 to 2000 characters"),
+  body: z.string().trim().min(1, "Write a message").max(2000, "Messages are 1 to 2,000 characters."),
 });
 
 const PLACEHOLDER = {

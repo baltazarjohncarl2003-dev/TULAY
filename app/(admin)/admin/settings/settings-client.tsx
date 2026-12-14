@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CommissionRow, SettingRow } from "@/lib/data/admin";
 import { CATEGORIES } from "@/lib/categories";
-import { date, dateTime, php, sentence } from "@/lib/format";
+import { centavosToInput, date, dateTime, php, sentence, toCentavos } from "@/lib/format";
 import { percentLabel } from "@/lib/offers";
 import {
   addBannedTerm,
@@ -168,10 +168,10 @@ function unitHint(key: string, text: string): string | null {
 
 // The unit the value is typed in, said in the label instead of a raw key suffix.
 const UNIT_SUFFIX: [RegExp, string][] = [
-  [/_centavos$/, " (centavos, 100 = ₱1)"],
+  [/_centavos$/, " (₱)"],
   [/_bps$/, " (basis points, 100 = 1%)"],
 ];
-/** "fee_card_bps" -> "Fee card (basis points, 100 = 1%)"; "cod_max_order_centavos" -> "COD max order (centavos, 100 = ₱1)". */
+/** "fee_card_bps" -> "Fee card (basis points, 100 = 1%)"; "cod_max_order_centavos" -> "COD max order (₱)". */
 function settingLabel(key: string): string {
   const unit = UNIT_SUFFIX.find(([re]) => re.test(key));
   const base = sentence(unit ? key.replace(unit[0], "") : key).replace(/\b(cod|ai|rfq|qrph)\b/gi, (w) => (w.toLowerCase() === "qrph" ? "QR Ph" : w.toUpperCase()));
@@ -179,25 +179,53 @@ function settingLabel(key: string): string {
 }
 
 const OPEN_ITEM = /^OPEN ITEM[^:]*:\s*/;
+/** Database descriptions of money settings speak in centavos; the field is in pesos, so drop that wording. */
+function pesoWording(text: string): string {
+  return text
+    .replace(/\s*\((?:in centavos)\)|\s+in centavos/gi, "")
+    .replace(/\s*\(?\b\d[\d,]* = PHP [\d,.]*\d\)?\.?/g, "")
+    .replace(/\s+([,.])/g, "$1");
+}
 // Fees and COD move buyers' and suppliers' money, so saving them asks first.
-const NEEDS_CONFIRM = /^(fee_|cod_)/;
+const NEEDS_CONFIRM = /^(fee_|cod_)|_centavos$/;
 
 function SettingForm({ setting }: { setting: SettingRow }) {
   const { key, value, description, updatedAt } = setting;
   const { errors, onSubmit, pending } = useServerForm(settingSchema, updateSetting, "Setting saved");
-  const [text, setText] = useState(typeof value === "string" ? value : String(value));
+  // Money settings are typed in pesos and sent as whole centavos (F-ADM-019); the server still checks the value.
+  const money = key.endsWith("_centavos") && typeof value === "number";
+  const [text, setText] = useState(typeof value === "string" ? value : money ? centavosToInput(value) : String(value));
+  // Shown only after a save attempt, so typing "12." is not flagged mid-entry.
+  const [tried, setTried] = useState(false);
+  let sent = text;
+  let moneyError: string | null = null;
+  if (money) {
+    try {
+      const c = toCentavos(text);
+      if (c === null) moneyError = "Enter an amount in pesos, like 50.00.";
+      else if (c > 2147483647) moneyError = "At most ₱21,474,836.47.";
+      else sent = String(c);
+    } catch {
+      moneyError = "Enter an amount in pesos, like 50.00.";
+    }
+  }
   const [asking, setAsking] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
   const open = OPEN_ITEM.test(description);
   const name = settingLabel(key);
-  const converted = typeof value === "number" ? unitHint(key, text) : null;
-  const hint = `${description.replace(OPEN_ITEM, "")}${converted ? ` Now: ${converted}.` : ""} Last changed ${dateTime(updatedAt)}.`;
+  const converted = typeof value === "number" && !money ? unitHint(key, text) : null;
+  const hint = `${(money ? pesoWording(description) : description).replace(OPEN_ITEM, "")}${converted ? ` Now: ${converted}.` : ""} Last changed ${dateTime(updatedAt)}.`;
   // CLAUDE.md: COD is off (cod_max_order_centavos = 0) by owner decision; any other value turns it on.
-  const codOn = key === "cod_max_order_centavos" && /^\d+$/.test(text.trim()) && Number(text.trim()) > 0;
+  const codOn = key === "cod_max_order_centavos" && /^\d+$/.test(sent) && Number(sent) > 0;
 
   // The first submit of a fee or COD setting only opens the confirmation; its button submits for real.
   function submit(e: React.FormEvent<HTMLFormElement>) {
+    if (moneyError) {
+      e.preventDefault();
+      setTried(true);
+      return;
+    }
     if (NEEDS_CONFIRM.test(key) && !confirmed.current) {
       e.preventDefault();
       setAsking(true);
@@ -211,14 +239,16 @@ function SettingForm({ setting }: { setting: SettingRow }) {
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <input type="hidden" name="key" value={key} />
+        {money && <input type="hidden" name="value" value={sent} />}
         {/* Field ids follow its `name`; the input keeps name="value" for the action, so errors are re-keyed to this setting. */}
-        <Field label={name} name={key} hint={hint} errors={errors.value ? { [key]: errors.value } : undefined} className="flex-1">
+        <Field label={name} name={key} hint={hint} errors={errors.value ? { [key]: errors.value } : moneyError && tried ? { [key]: [moneyError] } : undefined} className="flex-1">
           <Input
             id={key}
-            name="value"
+            name={money ? undefined : "value"}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            inputMode={typeof value === "number" ? "numeric" : undefined}
+            inputMode={money ? "decimal" : typeof value === "number" ? "numeric" : undefined}
+            placeholder={money ? "0.00" : undefined}
           />
         </Field>
         {open && <Badge variant="outline">Open item</Badge>}
@@ -244,7 +274,7 @@ function SettingForm({ setting }: { setting: SettingRow }) {
         }}
       >
         <p>
-          New value: <strong>{text.trim() || "(empty)"}</strong>
+          New value: <strong>{money && sent ? php(Number(sent)) : text.trim() || "(empty)"}</strong>
           {converted ? ` (${converted})` : ""}. It applies as soon as it is saved.
         </p>
         {codOn && <p className="mt-2 font-medium">This turns cash on delivery on, which needs a new owner decision.</p>}

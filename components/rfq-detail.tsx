@@ -194,6 +194,7 @@ export function RfqDetail({
                 selectionId={selection.id}
                 idempotencyKey={dealPayment.idempotencyKey}
                 addresses={dealPayment.addresses}
+                returnTo={`/buyer/rfqs/${rfq.id}`}
                 pickup={deals.quotes.find((q) => q.id === selection.quoteId)?.deliveryTerms === "buyer_pickup"}
               />
             </>
@@ -276,7 +277,7 @@ export function RfqDetail({
               const open = openCounter(thread, latest.find((q) => q.supplierId === o.supplierId)?.id);
               const canRespond = rfq.status === "quoting" && open?.id === o.id && o.actorId !== me && role !== "admin";
               const by = o.actorId === me ? "You" : o.actorId === rfq.buyerId ? "Buyer" : supplierName(deals, o.supplierId);
-              return <OfferItem key={o.id} offer={o} by={by} canRespond={canRespond} />;
+              return <OfferItem key={o.id} offer={o} by={by} canRespond={canRespond} unit={rfq.unit} />;
             })}
           </ul>
         ) : (
@@ -344,8 +345,7 @@ async function LatestQuotes({
 
   return (
     <Panel
-      eyebrow={isSeller ? undefined : "Compare with clarity"}
-      title={isBuyer ? "Quotes Received" : isSeller ? "Your Quote" : "Latest quotations"}
+            title={isBuyer ? "Quotes Received" : isSeller ? "Your Quote" : "Latest quotations"}
       aside={
         isBuyer
           ? `${quotes.length} quote${quotes.length === 1 ? "" : "s"}`
@@ -375,7 +375,7 @@ async function LatestQuotes({
                 buyerCanAct={buyerCanAct}
                 canSelect={canSelect}
                 canCounter={!(open && open.actorId === deals.viewer.userId)}
-                acceptOptions={acceptOptionsFor(thread, q.id)}
+                acceptOptions={acceptOptionsFor(thread, q.id, rfq.unit)}
                 showRevise={role === "supplier" && !terminal}
                 isBuyer={isBuyer}
                 isSeller={isSeller}
@@ -397,12 +397,12 @@ async function LatestQuotes({
 }
 
 /** Accepted counteroffers on this quote; select_supplier takes the accept row's id and its copied terms. */
-function acceptOptionsFor(thread: Offer[], quoteId: string) {
+function acceptOptionsFor(thread: Offer[], quoteId: string, unit: string) {
   return thread
     .filter((o) => o.quoteId === quoteId && o.action === "accept")
     .map((o) => ({
       id: o.id,
-      label: `Accepted negotiation: ${php(o.unitPriceCentavos)}/unit · ${qty(o.quantity)} units`,
+      label: `Accepted negotiation: ${php(o.unitPriceCentavos)} / ${unitWord(1, unit)} · ${qty(o.quantity)} ${unitWord(o.quantity, unit)}`,
       quantity: o.quantity,
       unitPriceCentavos: o.unitPriceCentavos,
     }));
@@ -447,10 +447,10 @@ function QuoteCard({
       </div>
 
       <p className="text-2xl font-bold">
-        {php(q.unitPriceCentavos)} <span className="text-sm font-normal text-muted-foreground">/ {rfq.unit}</span>
+        {php(q.unitPriceCentavos)} <span className="text-sm font-normal text-muted-foreground">/ {unitWord(1, rfq.unit)}</span>
       </p>
       <p className="text-sm text-muted-foreground">
-        {qty(q.quantity)} units quoted · {plain ? "indicative price" : "indicative offer"}
+        {qty(q.quantity)} {unitWord(q.quantity, rfq.unit)} quoted · {plain ? "indicative price" : "indicative offer"}
         {q.quantity !== rfq.quantity && ` · differs from the requested ${qty(rfq.quantity)}`}
       </p>
 
@@ -489,6 +489,7 @@ function QuoteCard({
           quote={q}
           supplierName={supplierName}
           minQuantity={1}
+          unit={rfq.unit}
           canSelect={canSelect}
           canCounter={canCounter}
           acceptOptions={acceptOptions}
@@ -505,17 +506,17 @@ function QuoteCard({
   );
 }
 
-function OfferItem({ offer: o, by, canRespond }: { offer: Offer; by: string; canRespond: boolean }) {
+function OfferItem({ offer: o, by, canRespond, unit }: { offer: Offer; by: string; canRespond: boolean; unit: string }) {
   return (
     <li className="flex flex-col gap-1 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-sm font-medium">
-          {by}: {sentence(o.action)} · {php(o.unitPriceCentavos)}/unit
+          {by}: {sentence(o.action)} · {php(o.unitPriceCentavos)} / {unitWord(1, unit)}
         </strong>
         <span className="text-xs text-muted-foreground">{date(o.createdAt)}</span>
       </div>
       <p className="text-xs text-muted-foreground">
-        {qty(o.quantity)} units · {o.leadDays} days · {o.paymentTerms}
+        {qty(o.quantity)} {unitWord(o.quantity, unit)} · {o.leadDays} days · {o.paymentTerms}
       </p>
       {o.message && <p className="text-sm">{o.message}</p>}
       {canRespond && (

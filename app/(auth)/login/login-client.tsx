@@ -143,7 +143,7 @@ export function LoginClient() {
                   Forgot password?
                 </Link>
                 <Button type="submit" className="w-full" disabled={signInForm.pending}>
-                  Sign in
+                  Sign In
                 </Button>
                 {unconfirmed && (
                   <Button
@@ -200,7 +200,7 @@ export function LoginClient() {
                 <>
                   {mode === "signup" ? "Already have an account? " : "Remembered it? "}
                   <Link href={`/login${keepNext ? `?${keepNext}` : ""}`} className={linkClass}>
-                    Sign in
+                    Sign In
                   </Link>
                 </>
               )}

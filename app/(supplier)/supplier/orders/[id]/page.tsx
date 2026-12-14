@@ -8,7 +8,7 @@ import { manualRefundsByOrder } from "@/lib/data/claims";
 import { getOrder, payoutDelayDays, signedOrderFileUrls } from "@/lib/data/orders";
 import { orderPayableNets, payoutEligibleAt, payoutsForOrder, youReceive } from "@/lib/data/payouts";
 import { mySupplierId } from "@/lib/data/supplier";
-import { date, label, php, qty } from "@/lib/format";
+import { date, dateTime, label, php, qty } from "@/lib/format";
 import { getCourier } from "@/lib/shipping";
 import { carrierLabel } from "@/lib/shipping/couriers";
 import { FulfilmentActions, HandoverCard } from "./fulfilment-actions";
@@ -279,7 +279,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
                 <li key={`${e.occurredAt}-${i}`} className="flex flex-col gap-1 border-l-2 pl-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusPill status={e.status} />
-                    <span className="text-muted-foreground">{date(e.occurredAt)}</span>
+                    <span className="text-muted-foreground">{dateTime(e.occurredAt)}</span>
                   </div>
                   {e.note && <p className="text-muted-foreground">{e.note}</p>}
                 </li>
@@ -298,7 +298,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
             <li key={`${h.createdAt}-${i}`} className="flex flex-col gap-1 border-l-2 pl-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill status={h.toStatus} />
-                <span className="text-muted-foreground">{date(h.createdAt)}</span>
+                <span className="text-muted-foreground">{dateTime(h.createdAt)}</span>
               </div>
               {h.reason && <p className="text-muted-foreground">{h.reason}</p>}
             </li>

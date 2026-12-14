@@ -215,6 +215,7 @@ export async function loadDealPage(view: DealListView, params: ListParams): Prom
   if (view === "buyer_rfqs" || view === "admin_rfqs") {
     let q = supabase.from("rfqs").select(RFQ_DEEP, { count: "exact" });
     let review: RfqRow[] = [];
+    let reviewCount = 0;
     if (view === "buyer_rfqs") {
       q = q.eq("buyer_id", viewer.userId);
     } else {
@@ -233,6 +234,14 @@ export async function loadDealPage(view: DealListView, params: ListParams): Prom
           const res = await r.order("created_at", { ascending: false });
           if (res.error) fail(res.error);
           review = res.data;
+          reviewCount = review.length;
+        } else {
+          // Later pages still count the review queue, so "N results" is the same on every page (F-ADM-034).
+          let r = supabase.from("rfqs").select("id", { count: "exact", head: true }).eq("status", "under_review");
+          if (like) r = r.or(`ref.ilike.${like},product.ilike.${like}`);
+          const res = await r;
+          if (res.error) fail(res.error);
+          reviewCount = res.count ?? 0;
         }
       }
     }
@@ -241,7 +250,7 @@ export async function loadDealPage(view: DealListView, params: ListParams): Prom
     const rows = [...review, ...data];
     return {
       deals: await bundleFor(supabase, viewer, rows),
-      paged: paged(rows.map((r) => r.id), (count ?? 0) + review.length, params.page, count),
+      paged: paged(rows.map((r) => r.id), (count ?? 0) + reviewCount, params.page, count),
     };
   }
 
@@ -271,12 +280,11 @@ export async function loadDealPage(view: DealListView, params: ListParams): Prom
     return { deals, paged: paged(data.map((q) => q.id), count, params.page) };
   }
 
-  // admin_selections
-  const { data, count, error } = await supabase
-    .from("selections")
-    .select(`id, rfqs(${RFQ_DEEP})`, { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  // admin_selections; q searches the request's ref or product (F-ADM-030). Every selection has an RFQ, so !inner keeps all rows.
+  let s = supabase.from("selections").select(`id, rfqs!inner(${RFQ_DEEP})`, { count: "exact" });
+  const like = params.q ? orValue(`%${params.q}%`) : null;
+  if (like) s = s.or(`ref.ilike.${like},product.ilike.${like}`, { referencedTable: "rfqs" });
+  const { data, count, error } = await s.order("created_at", { ascending: false }).range(from, to);
   if (error) fail(error);
   const deals = await bundleFor(supabase, viewer, uniqueRfqs(data.map((s) => s.rfqs)));
   return { deals, paged: paged(data.map((s) => s.id), count, params.page) };

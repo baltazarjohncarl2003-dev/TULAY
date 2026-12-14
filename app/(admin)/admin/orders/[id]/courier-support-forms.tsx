@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { z } from "zod";
 import { ConfirmDialog } from "@/components/confirm-button";
 import { useServerAction } from "@/components/form";
@@ -25,6 +25,7 @@ function RecordBookingForm({ orderId }: { orderId: string }) {
   const [price, setPrice] = useState("");
   const [shareLink, setShareLink] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
   const [ready, setReady] = useState<z.output<typeof recordSchema> | null>(null);
 
   function submit() {
@@ -52,18 +53,18 @@ function RecordBookingForm({ orderId }: { orderId: string }) {
       </p>
       <label className="flex flex-col gap-1 text-sm">
         Lalamove order ID
-        <Input maxLength={100} value={trackingRef} onChange={(e) => setTrackingRef(e.target.value)} />
+        <Input maxLength={100} aria-describedby={error ? errorId : undefined} value={trackingRef} onChange={(e) => setTrackingRef(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Booked price (₱)
-        <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+        <Input inputMode="decimal" aria-describedby={error ? errorId : undefined} value={price} onChange={(e) => setPrice(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Tracking link (optional)
         <Input maxLength={500} value={shareLink} onChange={(e) => setShareLink(e.target.value)} />
       </label>
       {error && (
-        <p className="text-xs text-destructive" role="alert">
+        <p id={errorId} className="text-xs text-destructive" role="alert">
           {error}
         </p>
       )}
@@ -108,6 +109,7 @@ function ReasonForm({
   const { run, pending } = useServerAction();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
   const [ready, setReady] = useState<string | null>(null);
 
   function submit() {
@@ -126,13 +128,14 @@ function ReasonForm({
       <p className="text-sm text-muted-foreground">{help}</p>
       <Textarea
         aria-label={`Reason: ${title}`}
+        aria-describedby={error ? errorId : undefined}
         maxLength={500}
         value={reason}
         aria-invalid={error !== null}
         onChange={(e) => setReason(e.target.value)}
       />
       {error && (
-        <p className="text-xs text-destructive" role="alert">
+        <p id={errorId} className="text-xs text-destructive" role="alert">
           {error}
         </p>
       )}

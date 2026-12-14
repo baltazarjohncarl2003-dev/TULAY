@@ -15,7 +15,7 @@ const ITEM =
   "flex min-h-11 w-full cursor-default items-center gap-2 rounded-md px-3 text-sm outline-none select-none data-highlighted:bg-muted";
 
 /**
- * The avatar button and its menu: the account's pages, the workspace switch (or Start Selling) and Log Out.
+ * The avatar button and its menu: the account's pages, the workspace switch (or Start Selling) and Sign Out.
  * On phones this is the switch's home: two taps (open, choose).
  */
 export function AccountMenu({
@@ -88,7 +88,7 @@ export function AccountMenu({
             <Menu.Separator className="my-1 h-px bg-border" />
             <Menu.Item className={ITEM} onClick={() => signOutForm.current?.requestSubmit()}>
               <LogOutIcon aria-hidden="true" className="size-4" />
-              Log Out
+              Sign Out
             </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>

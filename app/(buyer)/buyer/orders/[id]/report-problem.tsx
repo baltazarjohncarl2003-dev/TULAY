@@ -163,7 +163,7 @@ export function ReportProblem({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-2" aria-describedby={errors.type ? "type-error" : undefined}>
+      <fieldset role="radiogroup" className="flex flex-col gap-2" aria-invalid={errors.type ? true : undefined} aria-describedby={errors.type ? "type-error" : undefined}>
         <legend className="mb-1 font-medium">What happened?</legend>
         {available.length === 0 && <p className="text-sm text-muted-foreground">Nothing can be reported for the items you checked.</p>}
         {available.map((k) => (

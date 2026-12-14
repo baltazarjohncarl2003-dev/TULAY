@@ -6,7 +6,7 @@ import { canAdmin, requireRole } from "@/lib/auth";
 import { ordersBySelection, parseListParams } from "@/lib/data/admin-money";
 import { loadDealPage } from "@/lib/data/deals";
 import { php } from "@/lib/format";
-import { NeedsRole, Pager } from "../orders/list-controls";
+import { ListFilters, NeedsRole, Pager } from "../orders/list-controls";
 
 export const metadata = { title: "Transactions" };
 
@@ -37,9 +37,10 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
   return (
     <>
       {header}
+      <ListFilters params={params} statuses={[]} placeholder="Search by request ref or product" />
 
       {selections.length === 0 ? (
-        <EmptyState title="No selections recorded yet." />
+        <EmptyState title={params.q ? "No selections match." : "No selections recorded yet."} />
       ) : (
         <div className="overflow-x-auto">
           <Table>

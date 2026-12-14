@@ -144,7 +144,7 @@ function SidebarBody({ chats, activeId, onNew, onSelect, onDelete }: SidebarBody
       <div className="space-y-2 px-2 text-sm text-muted-foreground">
         <p>Sign in to save your chats and find them here.</p>
         <Link href="/login?next=%2Fsearch" className="font-medium text-primary underline-offset-4 hover:underline">
-          Sign in
+          Sign In
         </Link>
       </div>
     );

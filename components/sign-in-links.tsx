@@ -17,7 +17,7 @@ export function SignInLinks() {
   return (
     <div className="hidden items-center gap-2 md:flex">
       <Link href={q ? `/login?${q}` : "/login"} className={buttonVariants({ variant: "outline", size: "sm" }) + " whitespace-nowrap"}>
-        Sign in
+        Sign In
       </Link>
       <Link href={q ? `/register?${q}` : "/register"} className={buttonVariants({ size: "sm" }) + " whitespace-nowrap"}>
         Create Account

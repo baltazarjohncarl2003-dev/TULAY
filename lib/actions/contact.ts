@@ -9,7 +9,7 @@ import { visitorHash } from "@/lib/visitor";
 
 /** Public contact form: stored for BUYSON support (and support is notified). */
 export async function submitContact(raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
-  if (!z.string().uuid().safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!z.string().uuid().safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(contactSchema, raw);
   if (!input.ok) return input;
   const { topic, name, email, reference, message } = input.data;
@@ -31,7 +31,7 @@ export async function submitContact(raw: Record<string, unknown>, idempotencyKey
 
 /** Support: mark a contact message handled. */
 export async function handleContactMessage(id: string): Promise<ActionResult> {
-  if (!z.string().uuid().safeParse(id).success) return { ok: false, error: "Not found" };
+  if (!z.string().uuid().safeParse(id).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_handle_contact_message", { p_id: id });
   return error ? dbError(error) : { ok: true };

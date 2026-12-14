@@ -79,7 +79,7 @@ function OptionsEditor({
     const message = !parsed.success
       ? parsed.error.issues[0].message
       : new Set(names).size !== names.length
-        ? "Option names must be unique"
+        ? "Option names must be different"
         : null;
     setError(message);
     if (message) return;

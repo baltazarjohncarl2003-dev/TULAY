@@ -42,7 +42,7 @@ test("sign-in never ends on another site", async ({ page }) => {
   await page.goto("/login?next=" + encodeURIComponent("/.//example.org/landing"));
   await page.getByLabel("Your business email").fill("buyer2@tulay.test");
   await page.getByLabel("Password", { exact: true }).fill(/crypt\('([^']+)'/.exec(readFileSync(join(process.cwd(), "supabase", "seed.sql"), "utf8"))![1]);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   expect(new URL(page.url()).hostname).toBe("localhost");
 });

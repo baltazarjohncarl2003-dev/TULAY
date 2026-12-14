@@ -45,7 +45,9 @@ export default async function SupplierPage({
   const reviews = await supplierReviews(s.id);
   const location = [s.city, s.province].filter(Boolean).join(", ");
   // "Preview Store" from the seller workspace: only the store's own account sees the preview banner.
-  const preview = previewParam === "1" && (await getSessionUser())?.supplier?.id === s.id;
+  const viewer = await getSessionUser();
+  const own = viewer?.supplier?.id === s.id;
+  const preview = previewParam === "1" && own;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
@@ -67,8 +69,10 @@ export default async function SupplierPage({
           <p className="text-sm">{location}</p>
         </div>
         <div className="flex flex-col gap-2 sm:w-44">
-          {preview ? (
+          {own ? (
             <p className="text-sm">Buyers see an Ask for a Quote button here.</p>
+          ) : viewer?.role === "admin" ? (
+            <p className="text-sm">Staff view: admin accounts cannot ask for quotes.</p>
           ) : (
             <Link href={`/messages?supplier=${s.id}&rfq=1`} className={cn(buttonVariants(), "bg-white text-ink hover:bg-white/90")}>
               Ask for a Quote

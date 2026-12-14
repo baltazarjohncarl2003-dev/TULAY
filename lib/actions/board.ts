@@ -10,7 +10,7 @@ const rfqId = z.string().uuid();
 /** A verified supplier asks to quote on a board request. The database checks the supplier, the request and the owner. */
 export async function respondToBoardRequest(id: string): Promise<ActionResult> {
   const parsed = rfqId.safeParse(id);
-  if (!parsed.success) return { ok: false, error: "Not found" };
+  if (!parsed.success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const user = await getSessionUser();
   if (!user) return { ok: false, error: "Sign in first." };
   const supabase = await createClient();

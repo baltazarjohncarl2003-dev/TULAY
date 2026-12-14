@@ -89,7 +89,7 @@ export function DecideClaim({ claimId, claimableCentavos }: { claimId: string; c
       </div>
 
       <form ref={formRef} onSubmit={beforeSubmit} noValidate className="flex flex-col gap-4">
-        <fieldset className="flex flex-col gap-2 text-sm" aria-describedby={errors.outcome?.[0] ? "outcome-error" : undefined}>
+        <fieldset role="radiogroup" className="flex flex-col gap-2 text-sm" aria-invalid={errors.outcome?.[0] ? true : undefined} aria-describedby={errors.outcome?.[0] ? "outcome-error" : undefined}>
           <legend className="mb-1 font-medium">Outcome</legend>
           {OUTCOMES.map((o) => (
             <label key={o.value} className="flex items-center gap-2">

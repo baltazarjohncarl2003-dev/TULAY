@@ -4,7 +4,8 @@ export type Role = "buyer" | "supplier" | "admin";
 
 export type Category = { id: string; slug: string; name: string; parentSlug: string | null };
 
-export type SupplierStatus = "pending" | "approved" | "rejected" | "suspended";
+/** Public summary of the database `supplier_status`: `under_review` shows as pending, `restricted` as suspended. */
+export type SupplierStatus = "pending" | "verified" | "rejected" | "suspended";
 export type Supplier = {
   id: string;
   ownerId: string;
@@ -198,7 +199,7 @@ export type PaymentMethod = "qrph" | "card" | "ewallet" | "online_banking";
 export type OrderStatus =
   | "pending_payment"
   | "paid"
-  | "confirmed" // COD order accepted; balance collected on delivery
+  | "confirmed" // first payment in (split downpayment, or COD while it was on); a balance may still be due
   | "in_production"
   | "shipped"
   | "delivered"
@@ -354,4 +355,6 @@ export type Review = {
   hidden: boolean;
   hiddenReason: string;
   createdAt: string;
+  /** The reviewed order's reference; only listReviews fills it. */
+  orderRef?: string;
 };

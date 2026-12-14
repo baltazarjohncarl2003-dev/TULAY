@@ -18,7 +18,7 @@ export const BUSINESS_TYPE_LABEL: Record<BusinessType, string> = {
 };
 
 /**
- * Only shown for status "approved": it reflects BUYSON's document review, nothing more. Links to the page that
+ * Only shown for status "verified": it reflects BUYSON's document review, nothing more. Links to the page that
  * explains the checks. relative z-10 keeps it clickable above a card's full-card link overlay.
  */
 export function ApprovedBadge({ className }: { className?: string }) {
@@ -85,7 +85,7 @@ export function SupplierCard({ supplier, mainProducts = [] }: { supplier: Suppli
           <span className="text-xs text-muted-foreground">
             {BUSINESS_TYPE_LABEL[s.businessType]} · {categoryName(s.categorySlug)}
           </span>
-          {s.status === "approved" && <ApprovedBadge />}
+          {s.status === "verified" && <ApprovedBadge />}
         </div>
         <SaveButton kind="supplier" id={s.id} label={s.businessName} className="relative z-10 ml-auto" />
       </div>

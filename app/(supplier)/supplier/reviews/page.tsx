@@ -59,7 +59,7 @@ export default async function SupplierReviewsPage() {
                 <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
                   {date(r.createdAt)}
                   <Link href={`/supplier/orders/${r.orderId}`} className="text-primary underline">
-                    View Sales Order
+                    {r.orderRef ? `Sales Order ${r.orderRef}` : "View Sales Order"}
                   </Link>
                 </span>
               </div>

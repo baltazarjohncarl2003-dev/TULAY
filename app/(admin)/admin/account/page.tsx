@@ -15,7 +15,7 @@ export default async function Page() {
         Your admin roles:{" "}
         <strong>{user.subRoles.length ? user.subRoles.map(sentence).join(", ") : "none yet. Ask a super admin to grant one."}</strong>
       </Notice>
-      <AccountForm profile={profile} role="admin" />
+      <AccountForm profile={profile} role="admin" section="personal" />
     </div>
   );
 }

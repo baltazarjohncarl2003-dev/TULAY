@@ -37,6 +37,7 @@ function FileLink({ url, name }: { url: string | undefined; name: string }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
       {name}
+      <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }

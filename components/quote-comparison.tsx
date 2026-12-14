@@ -142,7 +142,7 @@ export function QuoteComparison({
               <TableHead key={q.id} scope="col" className="h-auto py-2 align-top whitespace-normal">
                 <div className="flex flex-col items-start gap-0.5">
                   <span>{supplier?.businessName ?? "Assigned supplier"}</span>
-                  {supplier?.status === "approved" && <ApprovedBadge />}
+                  {supplier?.status === "verified" && <ApprovedBadge />}
                   <span className="text-xs font-normal text-muted-foreground">
                     Quote {q.ref} · Revision {q.revision}
                   </span>

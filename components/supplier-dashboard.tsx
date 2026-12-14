@@ -243,9 +243,12 @@ export async function SupplierDashboard() {
                           {isMissing ? (
                             <span className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
                               <TriangleAlert aria-hidden className="size-4" /> Missing
-                              <Link href="/supplier/profile" className="text-primary underline">
-                                Upload
-                              </Link>
+                              {/* Store Profile accepts uploads only while pending or rejected (F-SEL-011). */}
+                              {(app.status === "pending" || app.status === "rejected") && (
+                                <Link href="/supplier/profile" className="text-primary underline">
+                                  Upload
+                                </Link>
+                              )}
                             </span>
                           ) : (
                             <span className="flex items-center gap-1 font-medium text-success">

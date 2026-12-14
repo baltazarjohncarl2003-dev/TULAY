@@ -394,6 +394,7 @@ export const assignSuppliersSchema = z.object({
 // Contact and Data Privacy Act requests (RA 10173 data subject rights).
 export const CONTACT_TOPICS = {
   general: "General question",
+  listing_report: "Report a listing",
   order: "Order, return or refund",
   supplier: "Becoming a supplier",
   privacy_access: "Privacy: access or copy of my data",

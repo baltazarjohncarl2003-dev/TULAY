@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { EmptyState, Notice, PageHeader, StatusPill } from "@/components/common";
+import { SellerGateNotice } from "@/components/seller-gate-notice";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listPayouts, myPayableBalance, payoutDelayDays } from "@/lib/data/orders";
 import { date, php } from "@/lib/format";
@@ -32,6 +33,7 @@ export default async function SupplierPayoutsPage() {
         title="Payouts"
         description="Payouts scheduled for your business and the payouts released to you."
       />
+      <SellerGateNotice />
 
       <section className="mb-8 flex flex-col gap-3 rounded-lg border bg-card p-4">
         <h2 className="text-sm text-muted-foreground">Not yet paid out to you</h2>

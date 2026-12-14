@@ -33,14 +33,16 @@ export function ListFilters({
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       <Input name="q" defaultValue={params.q} placeholder={placeholder} aria-label={placeholder} maxLength={80} className="sm:max-w-sm" />
-      <NativeSelect name="status" defaultValue={params.status} aria-label={filterLabel} className="sm:w-48">
-        <option value="">{allLabel}</option>
-        {statuses.map((s) => (
-          <option key={s} value={s}>
-            {optionLabel(s)}
-          </option>
-        ))}
-      </NativeSelect>
+      {statuses.length > 0 && (
+        <NativeSelect name="status" defaultValue={params.status} aria-label={filterLabel} className="sm:w-48">
+          <option value="">{allLabel}</option>
+          {statuses.map((s) => (
+            <option key={s} value={s}>
+              {optionLabel(s)}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
       <Button type="submit" variant="outline">
         Search
       </Button>

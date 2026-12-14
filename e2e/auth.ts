@@ -15,6 +15,6 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Your business email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(seedPassword());
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
 }

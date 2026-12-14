@@ -4,7 +4,7 @@ import { LoginClient } from "./login-client";
 import { getSessionUser, lastHomeFor } from "@/lib/auth";
 import { safeNextPath } from "@/lib/next-path";
 
-export const metadata = { title: "Sign in" };
+export const metadata = { title: "Sign In" };
 
 type Search = { searchParams: Promise<{ next?: string; forgot?: string; new?: string }> };
 

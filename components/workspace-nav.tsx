@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ClipboardListIcon,
   FileTextIcon,
@@ -94,10 +94,16 @@ export function WorkspaceSubnav({ groups, label }: { groups: NavGroup[]; label: 
 
 function ActiveSubnav({ groups, label }: { groups: NavGroup[]; label: string }) {
   const active = useActive(groups);
+  const ref = useRef<HTMLElement>(null);
+  const activeHref = active?.item.href;
+  // Keeps the current page's link in view on phones, where the strip scrolls sideways (F-SHR-024).
+  useEffect(() => {
+    ref.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeHref]);
   const group = active?.group ?? (groups.length === 1 ? groups[0] : undefined);
   if (!group || group.items.length < 2) return null;
   return (
-    <nav aria-label={group.label === label ? label : `${label}: ${group.label}`} className="relative flex gap-1 overflow-x-auto border-t px-2 py-1 lg:hidden">
+    <nav ref={ref} aria-label={group.label === label ? label : `${label}: ${group.label}`} className="relative flex gap-1 overflow-x-auto border-t px-2 py-1 lg:hidden">
       {group.items.map((item) => (
         <ItemLink
           key={item.href}
@@ -132,12 +138,15 @@ export function WorkspaceBottomBar({
   groups,
   label,
   more,
+  moreBadge,
   hideFrom = "lg",
 }: {
   tabs: MobileTab[];
   groups: NavGroup[];
   label: string;
   more: boolean;
+  /** Unread marker for the More tab (server-rendered). */
+  moreBadge?: ReactNode;
   /** Where the desktop navigation takes over: lg in the workspace shell, md on the public pages. */
   hideFrom?: "md" | "lg";
 }) {
@@ -146,18 +155,30 @@ export function WorkspaceBottomBar({
       aria-label={`${label} tabs`}
       className={cn("fixed inset-x-0 bottom-0 z-40 h-16 border-t bg-background", hideFrom === "md" ? "md:hidden" : "lg:hidden")}
     >
-      <Suspense fallback={<BottomTabs tabs={tabs} groups={groups} more={more} active={undefined} />}>
-        <ActiveBottomTabs tabs={tabs} groups={groups} more={more} />
+      <Suspense fallback={<BottomTabs tabs={tabs} groups={groups} more={more} moreBadge={moreBadge} active={undefined} />}>
+        <ActiveBottomTabs tabs={tabs} groups={groups} more={more} moreBadge={moreBadge} />
       </Suspense>
     </nav>
   );
 }
 
-function ActiveBottomTabs(props: { tabs: MobileTab[]; groups: NavGroup[]; more: boolean }) {
+function ActiveBottomTabs(props: { tabs: MobileTab[]; groups: NavGroup[]; more: boolean; moreBadge?: ReactNode }) {
   return <BottomTabs {...props} active={useActive(props.groups)} />;
 }
 
-function BottomTabs({ tabs, groups, more, active }: { tabs: MobileTab[]; groups: NavGroup[]; more: boolean; active: Active }) {
+function BottomTabs({
+  tabs,
+  groups,
+  more,
+  moreBadge,
+  active,
+}: {
+  tabs: MobileTab[];
+  groups: NavGroup[];
+  more: boolean;
+  moreBadge?: ReactNode;
+  active: Active;
+}) {
   const [open, setOpen] = useState(false);
   const inTabs = tabs.some((t) => t.group === active?.group.label);
   return (
@@ -176,9 +197,10 @@ function BottomTabs({ tabs, groups, more, active }: { tabs: MobileTab[]; groups:
       {more && (
         <li>
           <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger className={TAB} aria-current={active && !inTabs ? "true" : undefined}>
+            <DialogTrigger className={cn(TAB, "relative")} aria-current={active && !inTabs ? "true" : undefined}>
               <MenuIcon className="size-5" aria-hidden="true" />
               <span>More</span>
+              {moreBadge}
             </DialogTrigger>
             <DialogContent className="max-h-[85dvh] overflow-y-auto">
               <DialogHeader>

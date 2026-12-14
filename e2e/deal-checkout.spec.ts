@@ -33,7 +33,7 @@ test("an agreed offer is paid as downpayment, then balance", async ({ browser })
   await form.getByLabel("Product", { exact: true }).fill("Printed Shirt");
   await form.getByLabel("Price per unit (₱)").fill("125");
   await form.getByLabel("Quantity").fill("50");
-  await form.getByLabel("Shipping / delivery fee (₱)").fill("250");
+  await form.getByLabel("Shipping / delivery fee (₱, optional)").fill("250");
   await form.getByLabel("Lead time (days)").fill("7");
   await form.getByLabel("Downpayment (%)").fill("50");
   await form.getByRole("button", { name: "Send offer" }).click();

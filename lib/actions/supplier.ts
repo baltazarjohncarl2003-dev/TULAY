@@ -39,9 +39,9 @@ const LOGO_FILE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
  */
 export async function setSupplierLogo(storagePath: unknown): Promise<ActionResult> {
   const sid = (await getSessionUser())?.supplier?.id;
-  if (!sid) return { ok: false, error: "Apply as a supplier first." };
+  if (!sid) return { ok: false, error: "Start Selling first to set up your store." };
   if (typeof storagePath !== "string" || !LOGO_FILE.test(storagePath) || !storagePath.startsWith(`${sid}/`)) {
-    return { ok: false, error: "Invalid file path" };
+    return { ok: false, error: "That file could not be used. Upload it again." };
   }
   const error = await saveSupplierLogo(await createClient(), sid, storagePath);
   if (error) return { ok: false, error };

@@ -78,7 +78,7 @@ async function RegisterOptions({ searchParams }: Search) {
       <p className="text-sm">
         Already have an account?{" "}
         <Link href={`/login${keepNext ? `?${keepNext.slice(1)}` : ""}`} className="font-medium text-primary underline-offset-4 hover:underline">
-          Sign in
+          Sign In
         </Link>
       </p>
       <Notice>One account can buy and sell. Start as either; you can switch between the Buyer workspace and the Seller workspace any time.</Notice>

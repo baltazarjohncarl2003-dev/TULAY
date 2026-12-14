@@ -188,14 +188,14 @@ export async function listReviews(view: "supplier" | "admin"): Promise<Review[]>
   const user = await getSessionUser();
   if (!user) return [];
   const supabase = await createClient();
-  let q = supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(200);
+  let q = supabase.from("reviews").select("*, order:orders(ref)").order("created_at", { ascending: false }).limit(200);
   if (view === "supplier") {
     if (!user.supplier) return [];
     q = q.eq("supplier_id", user.supplier.id);
   }
   const { data, error } = await q;
   if (error) fail(error);
-  return data.map(toReview);
+  return data.map(({ order, ...r }) => ({ ...toReview(r), orderRef: order?.ref }));
 }
 
 /** COD cash paid back directly, per order, from claims that count against the refund cap (refund_pending, resolved). RLS scopes the rows. */

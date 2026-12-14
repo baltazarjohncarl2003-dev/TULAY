@@ -4,7 +4,7 @@ import type { Product, Supplier } from "@/lib/types";
 
 const supplier = (over: Partial<Supplier> = {}): Supplier => ({
   id: "s1", ownerId: "", businessName: "S", legalName: "S", categorySlug: "", city: "", province: "", description: "",
-  moq: 1, leadDays: 7, status: "approved", deliveryAreas: [], keywords: "", autoInvites: false, maxQuantity: null,
+  moq: 1, leadDays: 7, status: "verified", deliveryAreas: [], keywords: "", autoInvites: false, maxQuantity: null,
   businessType: "supplier", yearsOperating: null, ...over,
 });
 const product = (id: string, over: Partial<Product> = {}): Product => ({

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmptyState, PageHeader } from "@/components/common";
+import { SellerGateNotice } from "@/components/seller-gate-notice";
 import { OrderPills } from "@/components/order-status";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -93,6 +94,7 @@ export default async function SupplierOrdersPage({
         ))}
       </nav>
 
+      <SellerGateNotice />
       {/* Only a store can have orders to book; an account that never applied sees no booking panel. */}
       {courier && supplierId && (
         <BulkBook courierLabel={carrierLabel(courier)} orders={open.filter(readyToBook).map((o) => ({ id: o.id, ref: o.ref }))} />
@@ -107,7 +109,7 @@ export default async function SupplierOrdersPage({
                   <TableHead>Order</TableHead>
                   <TableHead>Items</TableHead>
                   <TableHead>Total</TableHead>
-                  <TableHead>You receive</TableHead>
+                  <TableHead>You receive (estimate)</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Next step</TableHead>
                   <TableHead>Tracking</TableHead>

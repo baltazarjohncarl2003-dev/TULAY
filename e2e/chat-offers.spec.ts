@@ -50,7 +50,7 @@ test("buyer and supplier negotiate to an accepted offer", async ({ browser }) =>
   await openCard(buyer).getByRole("button", { name: "Counteroffer" }).click();
   form = offerForm(buyer);
   await form.getByLabel("Price per unit (₱)").fill("125");
-  await form.getByLabel("Shipping / delivery fee (₱)").fill("250");
+  await form.getByLabel("Shipping / delivery fee (₱, optional)").fill("250");
   await expect(form).toContainText("₱6,500.00"); // live preview
   await form.getByRole("button", { name: "Send offer" }).click();
 

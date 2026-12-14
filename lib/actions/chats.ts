@@ -11,7 +11,7 @@ import { chatOfferSchema, directRfqSchema, messageSchema } from "@/lib/validatio
 const uuid = z.string().uuid();
 const threadId = z.string().max(73);
 type Fail = Exclude<ActionResult, { ok: true }>;
-const notFound: Fail = { ok: false, error: "Conversation not found" };
+const notFound: Fail = { ok: false, error: "Conversation not found. Reload the page and try again." };
 
 const timestamp = z.string().datetime({ offset: true });
 const inboxCursor = z.object({ at: z.union([timestamp, z.literal("-infinity")]), id: threadId });
@@ -59,7 +59,7 @@ export async function sendDirectMessage(
   if (conversationId === null && supplierId === null) return notFound;
   if (conversationId !== null && !uuid.safeParse(conversationId).success) return notFound;
   if (supplierId !== null && !uuid.safeParse(supplierId).success) return notFound;
-  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(messageSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
@@ -81,7 +81,7 @@ export async function sendDirectRfq(
 ): Promise<{ ok: true; conversationId: string } | Fail> {
   const { supplierId, productId } = target;
   if (!uuid.safeParse(supplierId).success || (productId !== null && !uuid.safeParse(productId).success)) return notFound;
-  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(directRfqSchema, raw);
   if (!input.ok) return input;
   const d = input.data;
@@ -120,7 +120,7 @@ export async function makeChatOffer(
   if (!uuid.safeParse(conversationId).success || (relatedOfferId !== null && !uuid.safeParse(relatedOfferId).success)) {
     return notFound;
   }
-  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(chatOfferSchema, raw);
   if (!input.ok) return input;
   const d = input.data;
@@ -153,9 +153,9 @@ export async function respondChatOffer(
   action: "accept" | "reject" | "withdraw",
   idempotencyKey: string,
 ): Promise<ActionResult> {
-  if (!uuid.safeParse(offerId).success) return { ok: false, error: "Offer not found" };
-  if (!offerAnswer.safeParse(action).success) return { ok: false, error: "Unknown action" };
-  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!uuid.safeParse(offerId).success) return { ok: false, error: "That offer was not found. Reload the page and try again." };
+  if (!offerAnswer.safeParse(action).success) return { ok: false, error: "That reply is not valid. Reload the page and try again." };
+  if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("respond_chat_offer", {
     p_offer_id: offerId,
@@ -175,11 +175,11 @@ export async function updateAgreement(
   acceptId: string,
   change: { addressId: string } | { returnClass: "standard" | "custom" | "final_sale" },
 ): Promise<ActionResult> {
-  if (!uuid.safeParse(acceptId).success) return { ok: false, error: "Offer not found" };
+  if (!uuid.safeParse(acceptId).success) return { ok: false, error: "That offer was not found. Reload the page and try again." };
   const addressId = "addressId" in change ? change.addressId : null;
   const cls = "returnClass" in change ? change.returnClass : null;
-  if (addressId !== null && !uuid.safeParse(addressId).success) return { ok: false, error: "Choose a delivery address" };
-  if (cls !== null && !returnClass.safeParse(cls).success) return { ok: false, error: "Choose a return class" };
+  if (addressId !== null && !uuid.safeParse(addressId).success) return { ok: false, error: "Choose a delivery address." };
+  if (cls !== null && !returnClass.safeParse(cls).success) return { ok: false, error: "Choose a return class." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("update_agreement", {
     p_accept_id: acceptId,
@@ -191,7 +191,7 @@ export async function updateAgreement(
 
 /** Confirms one exact, complete, latest version of the order details. */
 export async function confirmAgreement(agreementId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(agreementId).success) return { ok: false, error: "Order details not found" };
+  if (!uuid.safeParse(agreementId).success) return { ok: false, error: "Order details not found." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("confirm_agreement", { p_agreement_id: agreementId });
   return error ? dbError(error) : { ok: true };

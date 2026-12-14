@@ -53,7 +53,7 @@ const UTILITY_LINKS: Record<Exclude<Audience, "buyer">, NavLink[]> = {
     { href: "/buyers", label: "For Buyers" },
     { href: "/sell", label: "Sell on BUYSON" },
     { href: "/contact", label: "Contact Us" },
-    { href: "/login", label: "Sign in" },
+    { href: "/login", label: "Sign In" },
     { href: "/register", label: "Create Account" },
   ],
   admin: [
@@ -73,7 +73,7 @@ const GUEST_TABS: BottomTab[] = [
   { key: "account", label: "Account", href: "/login" },
 ];
 
-/** Signed out: Sign in and Create account, keeping the current page to come back to. */
+/** Signed out: Sign In and Create Account, keeping the current page to come back to. */
 function AuthButtons() {
   return (
     <Suspense fallback={null}>
@@ -139,7 +139,8 @@ async function SessionLabel() {
 
 function LogoLink({ href }: { href: string }) {
   return (
-    <Link href={href} className="flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tight text-brand md:h-12 md:text-2xl lg:text-5xl">
+    // The word is hidden on phones, so the link carries its own name there.
+    <Link href={href} aria-label={href === "/" ? "BUYSON home" : "BUYSON, Buyer workspace home"} className="flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tight text-brand md:h-12 md:text-2xl lg:text-5xl">
       <LogoMark className="h-9 lg:h-12" />
       <span className="hidden sm:inline">BUYSON</span>
     </Link>
@@ -180,6 +181,12 @@ async function LiveMegaMenu() {
   return <MegaMenu categories={counts ? liveCategories(counts) : undefined} />;
 }
 
+/** Search suggestions name only categories with live listings (F-SHR-041); every category until the counts load. */
+async function LiveHeaderSearch({ className }: { className: string }) {
+  const counts = await countLiveByCategory().catch(() => null);
+  return <HeaderSearch className={className} categories={counts ? liveCategories(counts) : undefined} />;
+}
+
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
@@ -193,7 +200,9 @@ export function SiteHeader() {
             <SessionLabel />
           </Suspense>
         </div>
-        <HeaderSearch className="hidden w-full md:flex" />
+        <Suspense fallback={<HeaderSearch className="hidden w-full md:flex" />}>
+          <LiveHeaderSearch className="hidden w-full md:flex" />
+        </Suspense>
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3 md:ml-0 md:h-12">
           <Suspense fallback={null}>
             <SessionMenu />
@@ -205,7 +214,9 @@ export function SiteHeader() {
         </div>
       </div>
       <div className="px-4 pb-2 md:hidden">
-        <HeaderSearch className="w-full" />
+        <Suspense fallback={<HeaderSearch className="w-full" />}>
+          <LiveHeaderSearch className="w-full" />
+        </Suspense>
       </div>
       <div className="hidden h-12 border-t md:block">
         <div className="relative mx-auto flex h-full w-full max-w-7xl items-center gap-6 px-4">

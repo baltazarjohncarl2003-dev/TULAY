@@ -32,6 +32,8 @@ export const qty = (n: number) => n.toLocaleString("en-PH");
 const UNIT_ONE: Record<string, string> = { pcs: "pc", boxes: "box", packs: "pack", sets: "set", kg: "kg" };
 /** The unit word for a quantity: "1 pc", "10 pcs" (units are stored plural: pcs, boxes, packs, sets, kg). */
 export const unitWord = (n: number, unit: string) => (n === 1 ? (UNIT_ONE[unit] ?? unit) : unit);
+/** Unit names in pickers (one list for requests, offers and listings). */
+export const UNIT_LABEL: Record<string, string> = { pcs: "pieces", boxes: "boxes", packs: "packs", sets: "sets", kg: "kilograms" };
 
 /** Attached file size: whole B/KB, one decimal for MB/GB (".0" dropped). Negative or non-finite shows "0 B". */
 export function fileSize(bytes: number): string {

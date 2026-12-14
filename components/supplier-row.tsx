@@ -30,7 +30,7 @@ export function SupplierRow({ supplier, products }: { supplier: Supplier; produc
               <span>
                 {BUSINESS_TYPE_LABEL[s.businessType]} · {s.city}, {s.province}
               </span>
-              {s.status === "approved" && <ApprovedBadge />}
+              {s.status === "verified" && <ApprovedBadge />}
               {s.yearsOperating !== null && (
                 <span>
                   {s.yearsOperating} {s.yearsOperating === 1 ? "year" : "years"} in business <span className="italic">(self-reported)</span>

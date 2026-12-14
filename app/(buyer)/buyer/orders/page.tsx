@@ -18,7 +18,7 @@ export default async function BuyerOrdersPage({ searchParams }: { searchParams: 
     <>
       <PageHeader eyebrow="Purchases" title="My Purchases" description="Payments, production and deliveries for everything you bought." />
 
-      {orders.total ? (
+      {orders.rows.length ? (
         <>
           <div className="overflow-x-auto rounded-lg border">
             <Table>
@@ -76,6 +76,13 @@ export default async function BuyerOrdersPage({ searchParams }: { searchParams: 
           </div>
           {orders.pages > 1 && <Pager data={orders} params={params} />}
         </>
+      ) : orders.total ? (
+        // ?page= past the last page: the account has purchases, just none on this page (F-BUY-029).
+        <EmptyState title="No purchases on this page">
+          <Link href="/buyer/orders" className={buttonVariants({ variant: "outline" })}>
+            Go to First Page
+          </Link>
+        </EmptyState>
       ) : (
         <EmptyState title="No purchases yet">
           <p>Orders you place from your cart or from an accepted quote show up here.</p>

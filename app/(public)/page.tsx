@@ -35,7 +35,7 @@ function SectionHead({ title, href, note }: { title: string; href: string; note?
         <h2 className="text-heading">{title}</h2>
         {note && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
-      <Link href={href} className="text-sm font-medium text-primary hover:underline">
+      <Link href={href} className="inline-flex min-h-6 items-center text-sm font-medium text-primary hover:underline">
         View All
       </Link>
     </div>
@@ -172,7 +172,7 @@ export default async function HomePage() {
       {suppliers.length > 0 && (
       <section className="flex flex-col gap-3">
         <SectionHead title="Suppliers" href="/suppliers" />
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {suppliers.map((s) => (
             <li key={s.id} className="flex">
               <div className="min-w-0 flex-1">
@@ -196,7 +196,7 @@ export default async function HomePage() {
 
       {products.length > 0 && (
       <section className="flex flex-col gap-3">
-        <SectionHead title="New Listings" href="/marketplace" note="Prices are indicative." />
+        <SectionHead title="New Listings" href="/marketplace" note="Prices are per unit, before delivery." />
         <ProductFeed products={products} suppliers={productSuppliers} total={productResult.total} />
       </section>
       )}

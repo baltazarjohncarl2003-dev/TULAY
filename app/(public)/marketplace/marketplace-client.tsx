@@ -317,7 +317,7 @@ export function MarketplaceClient({
           <h1 className="text-title tracking-tight break-words">
             {params.q ? `“${params.q}”` : (activeCategory?.name ?? "All Products")}
           </h1>
-          <p className="text-xs text-muted-foreground">Unit prices are indicative only.</p>
+          <p className="text-xs text-muted-foreground">Prices are per unit, before delivery. Ask for a quote for custom terms.</p>
         </div>
         <Link href="/buyer/rfqs/new" className={buttonVariants()}>
           Request Quotations
@@ -648,7 +648,7 @@ export function MarketplaceClient({
                   v={
                     selected.indicativePriceCentavos === null
                       ? "Price on request"
-                      : `${php(selected.indicativePriceCentavos)} / ${selected.unit}`
+                      : `${php(selected.indicativePriceCentavos)} / ${unitWord(1, selected.unit)}`
                   }
                 />
                 <Row

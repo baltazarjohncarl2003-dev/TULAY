@@ -75,7 +75,7 @@ export async function updateSetting(raw: Record<string, unknown>): Promise<Actio
 
 /** Finance: schedules a commission step. A retry with the same key adds nothing (CLAUDE.md rule 5). */
 export async function addCommissionSchedule(raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
-  if (!z.string().uuid().safeParse(idempotencyKey).success) return { ok: false, error: "Please reload and try again." };
+  if (!z.string().uuid().safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(commissionScheduleSchema, raw);
   if (!input.ok) return input;
   const { ratePercent, startsOn, categorySlug, note } = input.data;

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { sendDirectRfq } from "@/lib/actions/chats";
 import type { RfqProduct } from "@/lib/chats";
+import { UNIT_LABEL } from "@/lib/format";
 import { directRfqSchema, unitSchema } from "@/lib/validation/forms";
 
 type Errors = Record<string, string[] | undefined>;
@@ -93,7 +94,7 @@ export function RfqMessageForm({ supplierId, supplierName, product, defaults, on
         </Field>
       )}
 
-      <Field label="Product type or variant" name="productType" errors={errors}>
+      <Field label="Product type or variant (optional)" name="productType" errors={errors}>
         <Input id="productType" name="productType" maxLength={80} list={variants.length ? "rfq-variants" : undefined} />
       </Field>
       {variants.length > 0 && (
@@ -120,7 +121,7 @@ export function RfqMessageForm({ supplierId, supplierName, product, defaults, on
         <NativeSelect id="unit" name="unit" defaultValue={product?.unit ?? "pcs"}>
           {unitSchema.options.map((u) => (
             <option key={u} value={u}>
-              {u}
+              {UNIT_LABEL[u]}
             </option>
           ))}
         </NativeSelect>
@@ -130,7 +131,7 @@ export function RfqMessageForm({ supplierId, supplierName, product, defaults, on
         <Input id="targetPrice" name="targetPrice" inputMode="decimal" placeholder="e.g. 120.00" />
       </Field>
 
-      <Field label="Specifications" name="specs" errors={errors}>
+      <Field label="Specifications (optional)" name="specs" errors={errors}>
         <Textarea id="specs" name="specs" maxLength={1000} placeholder="Material, sizes, colours, printing…" />
       </Field>
 
@@ -147,7 +148,7 @@ export function RfqMessageForm({ supplierId, supplierName, product, defaults, on
         <Input id="requiredBy" name="requiredBy" type="date" />
       </Field>
 
-      <Field label="Additional requirements" name="notes" errors={errors}>
+      <Field label="Additional requirements (optional)" name="notes" errors={errors}>
         <Textarea id="notes" name="notes" maxLength={1000} />
       </Field>
 
