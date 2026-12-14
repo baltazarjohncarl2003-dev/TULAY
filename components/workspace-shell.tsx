@@ -236,12 +236,13 @@ function Nav({ role, variant }: { role: Role; variant: "subnav" | "sidebar" }) {
  * (top bar on wide screens, account menu everywhere) crosses to the other side.
  */
 export function WorkspaceShell({ role, children }: { role: Role; children: React.ReactNode }) {
-  const home = `/${role}`;
+  // Admins' logo leads to the storefront (owner, 2026-12-14); Overview is in their sidebar.
+  const home = role === "admin" ? "/" : `/${role}`;
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
         <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-4">
-          <Link href={home} aria-label={`BUYSON, ${role === "admin" ? "admin overview" : WORKSPACE_NAME[role]} home`} className="flex shrink-0 items-center gap-1.5 text-xl font-extrabold tracking-tight text-brand">
+          <Link href={home} aria-label={role === "admin" ? "BUYSON home" : `BUYSON, ${WORKSPACE_NAME[role]} home`} className="flex shrink-0 items-center gap-1.5 text-xl font-extrabold tracking-tight text-brand">
             <LogoMark className="h-8" />
             <span aria-hidden="true" className="hidden xl:inline">
               BUYSON
