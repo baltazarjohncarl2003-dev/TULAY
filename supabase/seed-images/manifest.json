@@ -1,0 +1,275 @@
+{
+  "note": "Product photos: Pexels (Pexels License, free commercial use); one jersey illustration and the supplier logos were made for BUYSON seed data. Load with npm run seed:images after supabase db reset.",
+  "products": [
+    {
+      "title": "Contractor tool set, bulk order",
+      "file": "contractor-tool-set.jpg",
+      "source": "https://www.pexels.com/photo/175039/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Portland cement, 40 kg bag",
+      "file": "portland-cement.jpg",
+      "source": "https://www.pexels.com/photo/29817952/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Green Arabica coffee beans, washed",
+      "file": "green-coffee-beans.jpg",
+      "source": "https://www.pexels.com/photo/4815900/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Highland mixed vegetable crate",
+      "file": "vegetable-crate.jpg",
+      "source": "https://www.pexels.com/photo/33438410/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "11 oz sublimation mug, full wrap",
+      "file": "sublimation-mug.jpg",
+      "source": "https://www.pexels.com/photo/6312237/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Stainless tumbler 20 oz, laser engraved",
+      "file": "stainless-tumbler.jpg",
+      "source": "https://www.pexels.com/photo/7879832/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Sublimation-ready polyester fabric roll",
+      "file": "fabric-roll.jpg",
+      "source": "https://www.pexels.com/photo/12008104/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Full-truckload hauling, Luzon routes",
+      "file": "truckload-hauling.jpg",
+      "source": "https://www.pexels.com/photo/15595843/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Monthly pallet storage and pick-and-pack",
+      "file": "pallet-storage.jpg",
+      "source": "https://www.pexels.com/photo/4481326/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "A4 bond paper 80gsm, box of 5 reams",
+      "file": "a4-bond-paper.jpg",
+      "source": "https://www.pexels.com/photo/4792289/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Hotel amenity set: soap, shampoo, comb",
+      "file": "hotel-amenity-set.jpg",
+      "source": "https://www.pexels.com/photo/32740880/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Private-label lip tint, 3 mL",
+      "file": "lip-tint.jpg",
+      "source": "https://www.pexels.com/photo/3373740/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Printed lanyard with metal hook",
+      "file": "printed-lanyard.jpg",
+      "source": "https://www.pexels.com/photo/8761297/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "PVC ID card, both sides printed",
+      "file": "pvc-id-card.jpg",
+      "source": "https://www.pexels.com/photo/8533647/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Vinyl sticker labels, die-cut",
+      "file": "vinyl-sticker-labels.jpg",
+      "source": "https://www.pexels.com/photo/16605271/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Kraft linerboard, jumbo rolls",
+      "file": "kraft-linerboard.jpg",
+      "source": "https://www.pexels.com/photo/3720483/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Kraft paper bag with twisted handle",
+      "file": "kraft-paper-bag.jpg",
+      "source": "https://www.pexels.com/photo/25533235/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Plain folding carton (stock)",
+      "file": "folding-carton.jpg",
+      "source": "https://www.pexels.com/photo/12039676/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Printed corrugated mailer box",
+      "file": "corrugated-mailer.jpg",
+      "source": "https://www.pexels.com/photo/28316095/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Printed rigid gift box, magnetic lid",
+      "file": "rigid-gift-box.jpg",
+      "source": "https://www.pexels.com/photo/4271698/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Stainless steel cooking kettle, 100 L",
+      "file": "cooking-kettle.jpg",
+      "source": "https://www.pexels.com/photo/25858432/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Cotton crew-neck shirt with 1-colour print",
+      "file": "crew-neck-shirt.jpg",
+      "source": "https://www.pexels.com/photo/34156906/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Embroidered polo shirt",
+      "file": "polo-shirt.jpg",
+      "source": "https://www.pexels.com/photo/20763273/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Business laptop 15.6 in, 8 GB / 256 GB",
+      "file": "business-laptop.jpg",
+      "source": "https://www.pexels.com/photo/8534385/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Touchscreen POS terminal with receipt printer",
+      "file": "pos-terminal.jpg",
+      "source": "https://www.pexels.com/photo/9755391/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Mahogany dining set, 6 seats",
+      "file": "dining-set.jpg",
+      "source": "https://www.pexels.com/photo/269262/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Office workstation desk with partition",
+      "file": "office-workstation.jpg",
+      "source": "https://www.pexels.com/photo/8453810/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Monthly bookkeeping and BIR filing package",
+      "file": "bookkeeping.jpg",
+      "source": "https://www.pexels.com/photo/7680681/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "PET resin pellets, food grade",
+      "file": "pet-resin-pellets.jpg",
+      "source": "https://www.pexels.com/photo/38741337/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Thermal barcode labels, 100×150 mm roll",
+      "file": "thermal-labels.jpg",
+      "source": "https://www.pexels.com/photo/6250876/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Cotton scrub suit set for clinics",
+      "file": "scrub-suit.jpg",
+      "source": "https://www.pexels.com/photo/4021779/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Stainless steel food pan set",
+      "file": "food-pan-set.jpg",
+      "source": "https://www.pexels.com/photo/39388324/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "DTF transfer sheets, gang sheet 22×60 in",
+      "file": "dtf-transfer.jpg",
+      "source": "https://www.pexels.com/photo/27893069/",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Full-sublimation basketball jersey set",
+      "file": "basketball-jersey.jpg",
+      "source": "illustration made for BUYSON seed data",
+      "license": "own work"
+    },
+    {
+      "title": "Brand identity package: logo, palette, guidelines",
+      "file": "brand-identity.jpg",
+      "source": "https://www.pexels.com/photo/7598019/ (cropped)",
+      "license": "Pexels License"
+    },
+    {
+      "title": "Heat press machine, 40×60 cm",
+      "file": "heat-press.jpg",
+      "source": "https://www.pexels.com/photo/9314012/",
+      "license": "Pexels License"
+    }
+  ],
+  "logos": [
+    {
+      "supplier": "Bato at Buhangin Supply",
+      "file": "bato-at-buhangin-supply.png"
+    },
+    {
+      "supplier": "Bukid Fresh Trading",
+      "file": "bukid-fresh-trading.png"
+    },
+    {
+      "supplier": "Cebu SubliPrints",
+      "file": "cebu-subliprints.png"
+    },
+    {
+      "supplier": "Daloy Freight & Storage",
+      "file": "daloy-freight-storage.png"
+    },
+    {
+      "supplier": "Hiyas General Merchandise",
+      "file": "hiyas-general-merchandise.png"
+    },
+    {
+      "supplier": "IDentity Cards PH",
+      "file": "identity-cards-ph.png"
+    },
+    {
+      "supplier": "Kahon Packaging Co.",
+      "file": "kahon-packaging-co.png"
+    },
+    {
+      "supplier": "Makina Diwa Industrial",
+      "file": "makina-diwa-industrial.png"
+    },
+    {
+      "supplier": "PrintHaus Manila",
+      "file": "printhaus-manila.png"
+    },
+    {
+      "supplier": "Salamin Digital Systems",
+      "file": "salamin-digital-systems.png"
+    },
+    {
+      "supplier": "Supot Pouch Works",
+      "file": "supot-pouch-works.png"
+    },
+    {
+      "supplier": "Tahanan Muwebles Co.",
+      "file": "tahanan-muwebles-co.png"
+    },
+    {
+      "supplier": "Tulong Negosyo Advisory",
+      "file": "tulong-negosyo-advisory.png"
+    }
+  ]
+}
