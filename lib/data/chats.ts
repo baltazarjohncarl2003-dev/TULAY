@@ -17,6 +17,7 @@ import { getProduct } from "@/lib/data/catalog";
 import { getNumberSettings } from "@/lib/data/settings";
 import type { Agreement, DealOrder } from "@/lib/agreements";
 import { listMyAddresses } from "@/lib/data/orders";
+import { CHAT_RFQ_CAP, toChatRfqRows, type ChatRfqRow } from "@/lib/chat-rfq-rows";
 import type { Side } from "@/lib/notifications";
 import type { ChatOffer } from "@/lib/offers";
 import type { ShipTo } from "@/lib/types";
@@ -343,3 +344,27 @@ export async function loadOlderMessages(
   return messagePage(await createClient(), chat, before);
 }
 
+
+/**
+ * Quote requests sent through chat ("Ask for a Quote") on the viewer's side, newest first, at most CHAT_RFQ_CAP.
+ * Buyer side: chats the viewer started as a buyer; supplier side: chats with the viewer's store (none without one).
+ */
+export async function listChatQuoteRequests(side: "buyer" | "supplier"): Promise<{ rows: ChatRfqRow[]; capped: boolean }> {
+  const user = await getSessionUser();
+  const partyId = side === "buyer" ? user?.id : user?.supplier?.id;
+  if (!partyId) return { rows: [], capped: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("direct_messages")
+    .select("id, conversation_id, created_at, payload, direct_conversations!inner(buyer_name, suppliers(business_name))")
+    .eq("kind", "rfq")
+    .eq(side === "buyer" ? "direct_conversations.buyer_id" : "direct_conversations.supplier_id", partyId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(CHAT_RFQ_CAP + 1);
+  if (error) throw new Error(error.message);
+  return toChatRfqRows(data, side, (p) => {
+    const r = rfqPayload.safeParse(p);
+    return r.success ? { ...r.data, productId: null } : null;
+  });
+}

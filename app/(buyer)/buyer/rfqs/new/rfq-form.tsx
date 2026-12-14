@@ -372,7 +372,9 @@ function RfqFormFields({
           showErrors(res.fieldErrors ?? {});
           return;
         }
-        toast.success(isDraft ? "Saved for later" : "Quote request posted. BUYSON will check it soon.");
+        if (isDraft) toast.success("Saved for later");
+        else if (res.posted) toast.success("Quote request posted. Matching suppliers are being invited.");
+        else toast.warning(res.reason ? `Not posted: ${res.reason}` : "Your request was saved but not posted yet. Open it and send it again.");
         setDone(true);
         router.push(`/buyer/rfqs/${res.id}`);
       } catch {

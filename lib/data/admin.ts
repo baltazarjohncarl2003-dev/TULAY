@@ -51,7 +51,10 @@ export const SUPPLIER_TABS = ["pending", "under_review", "verified", "rejected",
 
 /** One page of applications. Only the shown page gets signed document links. */
 export async function listSupplierApplications(p: ListParams): Promise<Paged<AdminSupplierRow>> {
-  await requireRole("admin");
+  const me = await requireRole("admin");
+  // Owner's personal name and email are for super admins only on this list (owner, 2026-12-14, Q8). The profiles policy
+  // also lets support read people's details, because support contacts users.
+  const seeOwners = me.subRoles.includes("super_admin");
   const supabase = await createClient();
   const from = (p.page - 1) * PAGE_SIZE;
   const queue = !p.status || p.status === "pending" || p.status === "under_review";
@@ -73,7 +76,7 @@ export async function listSupplierApplications(p: ListParams): Promise<Paged<Adm
   const rows = data ?? [];
 
   const owners = new Map<string, { full_name: string; email: string }>(); // supplier id -> owner profile
-  if (rows.length) {
+  if (rows.length && seeOwners) {
     const { data: links, error: linkError } = await supabase.rpc("admin_supplier_owners", { p_supplier_ids: rows.map((s) => s.id), p_owner_ids: null as unknown as string[], p_name_like: null as unknown as string });
     if (linkError) fail(linkError);
     const ownerIds = (links ?? []).map((l) => l.owner_id);
@@ -430,7 +433,7 @@ export async function adminWorkQueue(user: Pick<SessionUser, "subRoles">): Promi
   return [
     { key: "suppliers", count: suppliers, singular: "supplier to review", plural: "suppliers to review", href: "/admin/suppliers" },
     { key: "products", count: products, singular: "listing to review", plural: "listings to review", href: "/admin/products" },
-    { key: "rfqs", count: rfqs, singular: "request to review", plural: "requests to review", href: "/admin/rfqs" },
+    { key: "rfqs", count: rfqs, singular: "request still being checked", plural: "requests still being checked", href: "/admin/rfqs?status=under_review" },
     { key: "claims", count: claims, singular: "escalated claim", plural: "escalated claims", href: "/admin/claims" },
     { key: "payments", count: payments, singular: "payment to check", plural: "payments to check", href: "/admin/payments" },
     { key: "payouts", count: payouts, singular: "scheduled payout", plural: "scheduled payouts", href: "/admin/payouts" },

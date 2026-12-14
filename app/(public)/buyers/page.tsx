@@ -16,6 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { liveCategories } from "@/lib/categories";
 import { getCatalogOverview, listSuppliers } from "@/lib/data/catalog";
 import { getNumberSettings } from "@/lib/data/settings";
+import { PrelaunchNotice } from "@/components/prelaunch-notice";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -68,6 +69,7 @@ export default async function BuyersPage() {
 
   return (
     <main className="flex flex-1 flex-col">
+      <PrelaunchNotice />
       <section aria-labelledby="buyers-hero-title" className="bg-accent">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-12 sm:py-16">
           <p className="text-sm font-semibold text-primary">For Buyers</p>

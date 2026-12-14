@@ -247,7 +247,7 @@ function TermsCheckbox({ error }: { error?: string }) {
           <Link href="/privacy" target="_blank" className={linkClass}>
             Privacy Policy{newTab}
           </Link>
-          .
+          . The terms are still being finalised; we will ask you to accept the final version before it takes effect.
         </span>
       </label>
       {error && (

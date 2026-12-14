@@ -31,14 +31,21 @@ export function ReleasePayout({
   const { run, pending } = useServerAction();
   const [open, setOpen] = useState(false);
   const [reference, setReference] = useState("");
+  const [earlyNote, setEarlyNote] = useState("");
+  const [noteError, setNoteError] = useState<string | null>(null);
 
-  // Early release is an open owner question (docs/ui-audit/feature-decisions.md Q1): warn, do not block.
+  // Owner, 2026-12-14 (Q1): payouts follow the payment provider's release schedule. Before the scheduled date,
+  // releasing needs that provider's release reference or date; the database refuses it otherwise.
   const allWarnings = early && scheduledAt
-    ? [`Scheduled for ${date(scheduledAt)}. Releasing it now pays the supplier before the hold after delivery ends, while the buyer can still report a problem.`, ...warnings]
+    ? [`Scheduled for ${date(scheduledAt)}. Release it earlier only when the payment provider has released the money; record its release reference or date below.`, ...warnings]
     : warnings;
 
   function confirm() {
-    run(() => releasePayout(payoutId, reference.trim()), "Payout released", () => setOpen(false));
+    if (early && earlyNote.trim().length < 5) {
+      setNoteError("Enter the payment provider's release reference or date.");
+      return;
+    }
+    run(() => releasePayout(payoutId, reference.trim(), early ? earlyNote.trim() : ""), "Payout released", () => setOpen(false));
   }
 
   return (
@@ -69,6 +76,11 @@ export function ReleasePayout({
           <Field label="Transfer reference (optional)" name="reference">
             <Input id="reference" maxLength={200} value={reference} onChange={(e) => setReference(e.target.value)} />
           </Field>
+          {early && (
+            <Field label="Payment provider's release reference or date" name="earlyNote" errors={noteError ? { earlyNote: [noteError] } : undefined}>
+              <Input id="earlyNote" maxLength={300} value={earlyNote} aria-required="true" onChange={(e) => setEarlyNote(e.target.value)} />
+            </Field>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel

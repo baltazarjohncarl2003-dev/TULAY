@@ -109,7 +109,7 @@ export const SELLER_NAV: NavGroup[] = [
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/products", label: "Review Products", roles: ["verifier"] },
-  { href: "/admin/rfqs", label: "RFQ Queue", roles: ["support"] },
+  { href: "/admin/rfqs", label: "Quote Requests", roles: ["support"] },
   { href: "/admin/suppliers", label: "Supplier Reviews", roles: ["verifier"] },
   { href: "/admin/transactions", label: "Transactions", roles: ["support"] }, // selections are support-only (RLS)
   { href: "/admin/orders", label: "Orders", roles: ["finance", "support"] },

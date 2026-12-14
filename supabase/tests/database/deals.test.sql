@@ -1,7 +1,7 @@
 -- Stage 3 deals: RFQ lifecycle, invites, quotes, negotiation, selection, messages, notifications.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(57);
 
 -- Hide local seed data (supabase/seed.sql) so counts only see this file's fixtures; rolled back at the end.
 update public.suppliers set status = 'suspended';
@@ -47,24 +47,29 @@ select throws_ok($$ select public.save_rfq(pg_temp.rfq(), null, 'Staff shirts', 
 select lives_ok($$ select public.save_rfq(pg_temp.rfq(), null, 'Staff shirts', 'custom-shirts', 'Logo shirts', 'Cotton 180gsm', 40, 'pcs',
   'Quezon City', 'Metro Manila', current_date + 30, 1400000, true, 'any', true, true) $$, 'buyer submits');
 select is((select status::text from public.rfqs where id = pg_temp.rfq()), 'under_review', 'submitted for review');
-select throws_ok($$ select public.admin_review_rfq(pg_temp.rfq(), 'approve') $$, '42501', null, 'buyer cannot approve');
+select throws_ok($$ select public.system_review_rfq(pg_temp.rfq(), false) $$, '42501', null, 'buyer cannot skip the automatic check');
 
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000002');
 select is((select count(*)::int from public.rfqs), 0, 'another buyer sees nothing');
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000003');
 select is((select count(*)::int from public.rfqs), 0, 'suppliers see nothing before an invite');
 
--- ------------------------------------------------------------ admin review and invites
+-- ------------------------------------------------------------ automatic check (owner, 2026-12-14: no manual review)
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000005', 'aal2');
-select throws_ok($$ select public.admin_review_rfq(pg_temp.rfq(), 'reject', '') $$, '22023', null, 'rejecting needs a note');
-select lives_ok($$ select public.admin_review_rfq(pg_temp.rfq(), 'approve') $$, 'support approves');
-select is((select status::text from public.rfqs where id = pg_temp.rfq()), 'invited', 'approval auto-invited');
+select throws_ok($$ select public.system_review_rfq(pg_temp.rfq(), false) $$, '42501', null, 'support cannot approve by hand either');
+select is((select count(*)::int from public.profiles where id = 'd1000000-0000-4000-8000-000000000001'), 1, 'support reads a buyer''s details (Q8)');
+select set_config('test.rfq', pg_temp.rfq()::text, true) is not null as stashed \gset
+set local role service_role;
+select is(public.system_review_rfq(current_setting('test.rfq')::uuid, false), 'invited', 'a clean request goes live and auto-invites');
+select is(public.system_review_rfq(current_setting('test.rfq')::uuid, true, 'x'), 'invited', 'a decided request is not decided again');
+set local role authenticated;
+select is((select status::text from public.rfqs where id = pg_temp.rfq()), 'invited', 'live with invites');
 select is((select array_agg(supplier_id::text) from public.rfq_invites where rfq_id = pg_temp.rfq()),
   array['d2000000-0000-4000-8000-000000000001'], 'only the opted-in supplier, never the buyer''s own');
-select is((select count(*)::int from public.admin_suggest_suppliers(pg_temp.rfq())), 2, 'suggestions exclude the buyer''s own supplier');
-select throws_ok($$ select public.admin_invite_suppliers(pg_temp.rfq(), array['d2000000-0000-4000-8000-000000000003'::uuid]) $$,
-  '22023', null, 'cannot invite the buyer''s own supplier');
-select is(public.admin_invite_suppliers(pg_temp.rfq(), array['d2000000-0000-4000-8000-000000000002'::uuid]), 1, 'support invites S2');
+-- S2 joins (as a seller would from the request board); the manual invite tool is retired.
+reset role;
+select is(private.invite(pg_temp.rfq(), 'd2000000-0000-4000-8000-000000000002', false), true, 'S2 is invited');
+set local role authenticated;
 
 -- ------------------------------------------------------------ supplier quotes
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000003');
@@ -74,8 +79,10 @@ select throws_ok($$ select public.submit_quote(pg_temp.rfq(), gen_random_uuid(),
   '50% down', '', 'supplier_delivery', 'vat', '[{"minQty": 40, "unitPriceCentavos": 29000}]') $$, '22023', null, 'tier must start above the quantity');
 select throws_ok($$ select public.submit_quote(pg_temp.rfq(), gen_random_uuid(), 40, 32000, 50000, null, 0, 7, current_date - 1,
   '50% down', '', 'supplier_delivery', 'vat') $$, '22023', null, 'valid-until cannot be in the past');
+select throws_ok($$ select public.submit_quote(pg_temp.rfq(), gen_random_uuid(), 40, 32000, 50000, null, 0, 7, current_date + 10,
+  '50% down', '', 'supplier_delivery', 'vat', '[]', 0) $$, '22023', null, 'a downpayment of 0% is refused');
 select lives_ok($$ select public.submit_quote(pg_temp.rfq(), 'e2000000-0000-4000-8000-000000000001', 40, 32000, 50000, null, 0, 7,
-  current_date + 10, '50% down', '', 'supplier_delivery', 'vat', '[{"minQty": 100, "unitPriceCentavos": 29000}]') $$, 'supplier quotes');
+  current_date + 10, '50% down', '', 'supplier_delivery', 'vat', '[{"minQty": 100, "unitPriceCentavos": 29000}]', 50) $$, 'supplier quotes with a 50% downpayment');
 select lives_ok($$ select public.submit_quote(pg_temp.rfq(), 'e2000000-0000-4000-8000-000000000001', 40, 1, 1, 1, 1, 1,
   current_date + 10, 'x', '', 'supplier_delivery', 'vat') $$, 'retry with the same key');
 select is((select count(*)::int from public.quotes), 1, 'retry created no second quote');
@@ -129,10 +136,14 @@ select is((select count(*)::int from public.profiles where id = 'd1000000-0000-4
 reset role;
 insert into public.addresses (user_id, recipient, phone, line1, city, province)
 values ('d1000000-0000-4000-8000-000000000001', 'Buyer', '09171234567', '1 Test St', 'Quezon City', 'Metro Manila');
+-- Stage G (Q6): the quote's 50% downpayment is due now and the balance before shipment (a split order).
 set local role authenticated;
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000001');
 select is((select amount_centavos from public.start_selection_checkout((select id from public.selections), gen_random_uuid(), 'card', (select id from public.addresses))),
-  1170000::bigint, 'deal checkout charges the recorded amount');
+  585000::bigint, 'deal checkout charges the quoted downpayment now');
+select is((select payment_option::text from public.orders), 'split', 'the order is a split order');
+select is((select downpayment_centavos from public.orders), 585000::bigint, 'downpayment recorded on the order');
+select is((select total_centavos from public.orders), 1170000::bigint, 'the order keeps the full contract price');
 select is((select fees_centavos from public.orders), 50000::bigint, 'quoted fees are kept apart from the items');
 select throws_ok($$ select * from public.start_selection_checkout((select id from public.selections), gen_random_uuid(), 'card', (select id from public.addresses)) $$,
   '22023', null, 'a deal has one open checkout');
@@ -149,7 +160,7 @@ select throws_ok($$ select public.save_rfq(null, gen_random_uuid(), 'Mugs', 'cus
 
 reset role;
 select throws_ok($$ delete from public.quotes $$, '42501', null, 'quotes are append-only');
-select ok((select count(*) from public.audit_log where action in ('rfq.submit', 'rfq.review', 'quote.submit', 'offer.accept', 'rfq.select')) = 5,
+select ok((select count(*) from public.audit_log where action in ('rfq.submit', 'rfq.auto_review', 'quote.submit', 'offer.accept', 'rfq.select')) = 5,
   'every step audited');
 
 select * from finish();

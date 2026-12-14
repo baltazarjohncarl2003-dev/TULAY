@@ -53,3 +53,21 @@ test("Preview Store opens a labelled preview for the owner only", async ({ page 
   await expect(page.getByText("Preview of your store.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ask for a Quote" })).toBeVisible();
 });
+
+test("Listing History: a deleted listing is archived and can be restored", async ({ page }) => {
+  await signIn(page, "supplier1@tulay.test");
+  await page.goto("/supplier/products");
+  const card = page.locator("div.rounded-lg.border", { has: page.getByRole("heading", { name: "DTF transfer sheets, gang sheet 22×60 in", level: 3 }) });
+  await card.getByRole("button", { name: "Delete Listing" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete Listing" }).click();
+  await expect(card).toHaveCount(0);
+
+  const history = page.getByRole("region", { name: "Listing History" }).or(page.locator("section", { has: page.getByRole("heading", { name: "Listing History" }) }));
+  await history.first().getByRole("link", { name: /^Archived/ }).click();
+  await page.waitForURL(/history=archived/);
+  await page.getByRole("button", { name: /^Restore/ }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByText("Listing restored")).toBeVisible();
+  await page.goto("/supplier/products");
+  await expect(page.getByRole("heading", { name: "DTF transfer sheets, gang sheet 22×60 in", level: 3 })).toBeVisible();
+});

@@ -16,9 +16,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { answerCounter, cancelRfq, selectSupplier, sendCounter, sendRfqMessage } from "@/lib/actions/deals";
+import { answerCounter, cancelRfq, selectSupplier, sendCounter, sendRfqMessage, recheckRfq } from "@/lib/actions/deals";
 import { startDealCheckout } from "@/lib/actions/orders";
 import { centavosToInput, dateTime, php, qty, unitWord } from "@/lib/format";
+import { downpaymentSplit } from "@/lib/pricing";
 import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, paymentMethodSchema } from "@/lib/payment-display";
 import type { PaymentMethod } from "@/lib/payments/types";
 import { quoteTotal } from "@/lib/quotes";
@@ -54,6 +55,7 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, unit, ca
   );
   const [pickedOffer, setPickedOffer] = useState("");
   const chosen = quoteTotal(quote, acceptOptions.find((o) => o.id === pickedOffer));
+  const due = downpaymentSplit(chosen.totalCentavos, quote.downpaymentPercent);
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -121,13 +123,23 @@ export function QuoteActions({ rfqId, quote, supplierName, minQuantity, unit, ca
           <DialogHeader>
             <DialogTitle>Confirm Supplier Selection</DialogTitle>
             <DialogDescription>
-              Selecting a supplier shares your name, business name, email and mobile number with them. You will pay{" "}
-              {php(chosen.totalCentavos)} through BUYSON next.
+              Selecting a supplier shares your name, business name, email and mobile number with them. You pay through BUYSON
+              next.
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm">
-            <strong className="font-medium">Amount to pay:</strong> {php(chosen.totalCentavos)} for {qty(chosen.quantity)}{" "}
-            {unitWord(chosen.quantity, unit)}.
+            <strong className="font-medium">Total contract price:</strong> {php(chosen.totalCentavos)} for {qty(chosen.quantity)}{" "}
+            {unitWord(chosen.quantity, unit)}.{" "}
+            {due.laterCentavos > 0 ? (
+              <>
+                <strong className="font-medium">Pay now:</strong> {php(due.nowCentavos)} ({quote.downpaymentPercent}% downpayment).{" "}
+                <strong className="font-medium">Balance before shipment:</strong> {php(due.laterCentavos)}.
+              </>
+            ) : (
+              <>
+                <strong className="font-medium">Pay now:</strong> {php(due.nowCentavos)} (full payment).
+              </>
+            )}
             {chosen.missing.length > 0 && " Fees the supplier did not quote are not included; settle them with the supplier."}
           </p>
           <form onSubmit={select.onSubmit} noValidate className="flex flex-col gap-4">
@@ -397,5 +409,15 @@ export function DealCheckout({
         Proceed to Payment
       </Button>
     </div>
+  );
+}
+
+/** Buyer: the automatic check did not finish (still "Being checked"); run it again. */
+export function RecheckRfqButton({ rfqId }: { rfqId: string }) {
+  const { run, pending } = useServerAction();
+  return (
+    <Button size="sm" disabled={pending} onClick={() => run(() => recheckRfq(rfqId), "Request checked")}>
+      Check Again
+    </Button>
   );
 }

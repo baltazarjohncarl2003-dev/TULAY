@@ -230,6 +230,7 @@ export const quoteSchema = z.object({
   leadDays: int(1, 365),
   validUntil: isoDate,
   paymentTerms: text(300),
+  downpaymentPercent: int(1, 100),
   notes: optionalText(1200),
   deliveryTerms: deliveryTermsSchema,
   birInvoice: birInvoiceSchema,
@@ -242,7 +243,7 @@ export const quoteSchema = z.object({
     return {
       idempotencyKey: q.idempotencyKey,
       quantity: q.quantity, unitPrice: q.unitPrice, setupFee: q.setupFee, shippingFee: q.shippingFee, tax: q.tax,
-      leadDays: q.leadDays, validUntil: q.validUntil, paymentTerms: q.paymentTerms, notes: q.notes,
+      leadDays: q.leadDays, validUntil: q.validUntil, paymentTerms: q.paymentTerms, downpaymentPercent: q.downpaymentPercent, notes: q.notes,
       deliveryTerms: q.deliveryTerms, birInvoice: q.birInvoice, priceTiers,
     };
   });
@@ -387,9 +388,6 @@ export const discoverySchema = z.object({
   maxQuantity: optionalInt(1),
 });
 
-export const assignSuppliersSchema = z.object({
-  supplierIds: z.array(z.string()).min(1, "Pick at least one supplier").max(10, "Up to 10 suppliers"),
-});
 
 // Contact and Data Privacy Act requests (RA 10173 data subject rights).
 export const CONTACT_TOPICS = {

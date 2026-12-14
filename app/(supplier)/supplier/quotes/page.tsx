@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChatRfqList } from "@/components/chat-rfq-list";
 import { EmptyState, PageHeader, StatusPill } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -111,6 +112,7 @@ export default async function SupplierQuotesPage({ searchParams }: { searchParam
         </EmptyState>
       )}
       {paged.pages > 1 && <Pager data={paged} params={params} />}
+      <ChatRfqList side="supplier" />
     </>
   );
 }

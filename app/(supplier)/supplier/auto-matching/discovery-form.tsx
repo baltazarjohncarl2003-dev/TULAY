@@ -36,7 +36,7 @@ export function DiscoveryForm({
           Invite me to matching quote requests automatically
         </label>
         <p className="text-sm text-muted-foreground">
-          When BUYSON approves a quote request, it automatically invites only sellers who turned this on and whose
+          When a quote request passes BUYSON&apos;s automatic check, it automatically invites only sellers who turned this on and whose
           category matches.
         </p>
 

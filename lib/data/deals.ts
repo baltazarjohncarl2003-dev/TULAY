@@ -129,7 +129,7 @@ async function bundleFor(
     quotes: quotes.map((q) => ({
       id: q.id, ref: q.ref, rfqId: q.rfq_id, supplierId: q.supplier_id, revision: q.revision, quantity: q.quantity,
       unitPriceCentavos: q.unit_price_centavos, setupFeeCentavos: q.setup_fee_centavos, shippingFeeCentavos: q.shipping_fee_centavos,
-      taxCentavos: q.tax_centavos, leadDays: q.lead_days, validUntil: q.valid_until, paymentTerms: q.payment_terms, notes: q.notes,
+      taxCentavos: q.tax_centavos, leadDays: q.lead_days, validUntil: q.valid_until, paymentTerms: q.payment_terms, downpaymentPercent: q.downpayment_percent, notes: q.notes,
       createdAt: q.created_at, priceTiers: q.price_tiers as PriceTier[], deliveryTerms: q.delivery_terms, birInvoice: q.bir_invoice,
     })),
     offers: offers.map((o) => ({
@@ -328,14 +328,3 @@ export const getDealCounts = cache(async (): Promise<DealCounts> => {
   };
 });
 
-/** Admin: verified suppliers matching an RFQ, best first. Empty without a support MFA session. */
-export async function suggestSuppliers(rfqId: string): Promise<{ supplier: Supplier; score: number }[]> {
-  const supabase = await createClient();
-  const { data: ranked, error } = await supabase.rpc("admin_suggest_suppliers", { p_rfq_id: rfqId });
-  if (error) return [];
-  if (!ranked.length) return [];
-  const { data, error: e2 } = await supabase.from("suppliers").select(SUPPLIER_COLUMNS).in("id", ranked.map((r) => r.supplier_id));
-  if (e2) fail(e2);
-  const byId = new Map(data.map((s) => [s.id, toSupplier(s)]));
-  return ranked.flatMap((r) => (byId.has(r.supplier_id) ? [{ supplier: byId.get(r.supplier_id)!, score: r.score }] : []));
-}

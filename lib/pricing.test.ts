@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unitPriceFor } from "./pricing";
+import { downpaymentSplit, unitPriceFor } from "./pricing";
 
 const tiers = [
   { minQty: 50, unitPriceCentavos: 9000 },
@@ -21,5 +21,16 @@ describe("unitPriceFor (matches start_checkout)", () => {
   it("is null for price on request or a non-positive result", () => {
     expect(unitPriceFor(null, [], 10)).toBeNull();
     expect(unitPriceFor(1000, [], 1, -1000)).toBeNull();
+  });
+});
+
+describe("downpaymentSplit", () => {
+  it("splits a 50% downpayment, rounding like the database", () => {
+    expect(downpaymentSplit(1170000, 50)).toEqual({ nowCentavos: 585000, laterCentavos: 585000 });
+    expect(downpaymentSplit(1001, 50)).toEqual({ nowCentavos: 501, laterCentavos: 500 });
+  });
+  it("charges everything now at 100% or 0%", () => {
+    expect(downpaymentSplit(5000, 100)).toEqual({ nowCentavos: 5000, laterCentavos: 0 });
+    expect(downpaymentSplit(5000, 0)).toEqual({ nowCentavos: 5000, laterCentavos: 0 });
   });
 });

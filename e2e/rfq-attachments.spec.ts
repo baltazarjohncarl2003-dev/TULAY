@@ -58,6 +58,8 @@ test("buyer posts a request with photos and a PDF", async ({ page }) => {
 
   await page.getByRole("button", { name: "Request Quotations" }).click();
   await page.waitForURL(/\/buyer\/rfqs\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+  // No manual review (owner, 2026-12-14): a clean request is live at once.
+  await expect(page.getByText("Finding suppliers").first()).toBeVisible();
 
   await expect(page.locator('img[src^="/rfq-files/"]')).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Open design.pdf" })).toHaveAttribute("href", /^\/rfq-files\/[0-9a-f-]{36}$/);
@@ -74,7 +76,7 @@ test("a double click on Post creates one request and shows no error", async ({ p
   await page.waitForURL(/\/buyer\/rfqs\/[0-9a-f-]{36}$/, { timeout: 60_000 });
 
   await expect(shown(page.locator('img[src^="/rfq-files/"]'))).toHaveCount(1);
-  await expect(page.getByText("Quote request posted. BUYSON will check it soon.")).toHaveCount(1);
+  await expect(page.getByText("Quote request posted. Matching suppliers are being invited.")).toHaveCount(1);
   await expect(page.getByText(/could not|were not|was saved/i)).toHaveCount(0);
   await page.goto("/buyer/rfqs");
   await expect(shown(page.getByRole("cell", { name: product, exact: true }))).toHaveCount(1);

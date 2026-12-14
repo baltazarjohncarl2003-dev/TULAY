@@ -5,9 +5,10 @@ import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { unreadNotificationIds } from "@/lib/data/notifications";
+import { moderateRequest } from "@/lib/ai/moderate";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
-  assignSuppliersSchema,
   counterOfferSchema,
   discoverySchema,
   messageSchema,
@@ -36,7 +37,7 @@ export async function saveRfq(
   raw: Record<string, unknown>,
   submit: boolean,
   attachments?: unknown,
-): Promise<{ ok: true; id: string } | (Fail & { id?: string })> {
+): Promise<{ ok: true; id: string; posted?: boolean; reason?: string } | (Fail & { id?: string })> {
   if (rfqId !== null && !uuid.safeParse(rfqId).success) return notFound;
   const input = submit ? parseInput(rfqSchema, raw) : parseInput(rfqDraftSchema, raw);
   if (!input.ok) return input;
@@ -89,7 +90,48 @@ export async function saveRfq(
     const sent = await save(data, true);
     if (sent.error) return { ...(dbError(sent.error) as Fail), id: data };
   }
-  return { ok: true, id: data };
+  if (!submit) return { ok: true, id: data };
+  return { ok: true, id: data, ...(await autoReview(data)) };
+}
+
+/**
+ * No manual review (owner, 2026-12-14). The banned-words list already blocked the save if it matched (database
+ * trigger); BUYSON AI then checks for items or purposes that are not allowed. Clean: the request goes live and
+ * opted-in matching suppliers are invited. Flagged: it goes back to the buyer with the reason. The decision runs
+ * with the service role, so nobody can post a request without this check. The AI being unavailable lets the
+ * request through on the words list alone (support can still take it down).
+ */
+async function autoReview(rfqId: string): Promise<{ posted: boolean; reason: string }> {
+  const notYet = { posted: false, reason: "Your request was saved but not posted yet. Open it and choose Check Again." };
+  try {
+    const admin = createAdminClient();
+    // Check the text as stored, not as sent: the row is what suppliers will see.
+    const { data: row, error: readError } = await admin.rpc("system_rfq_text", { p_rfq_id: rfqId }).single();
+    if (readError) throw new Error(readError.message);
+    if (row.status !== "under_review") return { posted: row.status !== "needs_information" && row.status !== "draft", reason: "" };
+    const verdict = await moderateRequest({ product: row.product, description: row.description, specs: row.specs });
+    const flagged = verdict?.flagged === true;
+    const { data, error } = await admin.rpc("system_review_rfq", { p_rfq_id: rfqId, p_flagged: flagged, p_reason: verdict?.reason ?? "" });
+    if (error) throw new Error(error.message);
+    return { posted: data !== "needs_information", reason: flagged ? (verdict?.reason ?? "") : "" };
+  } catch (e) {
+    console.error("automatic request check failed", e);
+    return notYet;
+  }
+}
+
+/** Buyer: run the automatic check again on a request it did not finish (still "Being checked"). */
+export async function recheckRfq(rfqId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(rfqId).success) return notFound;
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return notFound;
+  const { data } = await supabase.from("rfqs").select("id, status").eq("id", rfqId).eq("buyer_id", auth.user.id).maybeSingle();
+  if (!data) return notFound;
+  if (data.status !== "under_review") return { ok: true };
+  const result = await autoReview(rfqId);
+  if (result.posted) return { ok: true };
+  return result.reason === "" ? { ok: true } : { ok: true, notice: `Not posted: ${result.reason}` };
 }
 
 export async function cancelRfq(rfqId: string, reason = ""): Promise<ActionResult> {
@@ -99,33 +141,14 @@ export async function cancelRfq(rfqId: string, reason = ""): Promise<ActionResul
   return error ? dbError(error) : { ok: true };
 }
 
-const reviewSchema = z.object({
-  rfqId: uuid,
-  decision: z.enum(["approve", "needs_information", "reject"]),
-  note: z.string().trim().max(500).optional().default(""),
-});
+const takeDownSchema = z.object({ rfqId: uuid, reason: z.string().trim().min(3, "Give the buyer a reason").max(500) });
 
-/** Admin (support): approve (auto-invites opted-in matches), ask for information, or reject with a note. */
-export async function reviewRfq(raw: Record<string, unknown>): Promise<ActionResult> {
-  const input = parseInput(reviewSchema, raw);
+/** Admin (support): take down a live request that should not be on BUYSON; the buyer is told why. */
+export async function takeDownRfq(raw: Record<string, unknown>): Promise<ActionResult> {
+  const input = parseInput(takeDownSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_review_rfq", {
-    p_rfq_id: input.data.rfqId,
-    p_decision: input.data.decision,
-    p_note: input.data.note,
-  });
-  return error ? dbError(error) : { ok: true };
-}
-
-/** Admin (support): invite suppliers; already-invited ones are skipped. */
-export async function inviteSuppliers(rfqId: string, raw: Record<string, unknown>): Promise<ActionResult> {
-  if (!uuid.safeParse(rfqId).success) return notFound;
-  const input = parseInput(assignSuppliersSchema, raw);
-  if (!input.ok) return input;
-  if (!input.data.supplierIds.every((id) => uuid.safeParse(id).success)) return { ok: false, error: "A chosen supplier was not found. Reload the page and try again." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_invite_suppliers", { p_rfq_id: rfqId, p_supplier_ids: input.data.supplierIds });
+  const { error } = await supabase.rpc("admin_take_down_rfq", { p_rfq_id: input.data.rfqId, p_reason: input.data.reason });
   return error ? dbError(error) : { ok: true };
 }
 
@@ -161,6 +184,7 @@ export async function submitQuote(rfqId: string, raw: Record<string, unknown>): 
     p_delivery_terms: q.deliveryTerms,
     p_bir_invoice: q.birInvoice,
     p_price_tiers: q.priceTiers,
+    p_downpayment_percent: q.downpaymentPercent,
   });
   return error ? dbError(error) : { ok: true };
 }

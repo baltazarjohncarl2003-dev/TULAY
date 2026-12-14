@@ -1,7 +1,7 @@
 -- Stage 4 money: cart, checkout, stock, payment webhook, ledger, refunds, payouts, expiry.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(61);
+select plan(64);
 
 -- Audit 2026-12-01: attach_payment_session is service-only. Tests attach as the server does, for the signed-in buyer.
 create function pg_temp.attach(p_checkout uuid, p_provider text, p_ref text) returns void language plpgsql as $f$
@@ -155,9 +155,16 @@ reset role;
 update public.orders set status = 'delivered', delivered_at = now() - interval '8 days' where supplier_id = 'e2000000-0000-4000-8000-000000000001';
 select is(private.schedule_payouts(), 1, 'one payout scheduled (the cancelled order owes only a fee)');
 select is((select amount_centavos from public.payouts), 441125::bigint, 'payout = what is owed after the refund');
+-- Stage G (Q1): before its scheduled date a payout needs the payment provider's release reference.
+update public.payouts set scheduled_at = now() + interval '2 days';
 set local role authenticated;
 select pg_temp.as_user('e1000000-0000-4000-8000-000000000004', 'aal2');
-select lives_ok($$ select public.admin_release_payout((select id from public.payouts), 'manual-1') $$, 'finance releases the payout');
+select is((select count(*)::int from public.profiles where id <> auth.uid()), 0, 'finance reads no one else''s personal details (Q8)');
+select throws_ok($$ select public.admin_release_payout((select id from public.payouts), 'manual-1') $$, '22023', null,
+  'an early release needs the provider''s release reference');
+select lives_ok($$ select public.admin_release_payout((select id from public.payouts), 'manual-1', 'PayMongo payout po_123 on 2026-12-14') $$,
+  'finance releases the payout early with the provider reference');
+select is((select early_release_note from public.payouts), 'PayMongo payout po_123 on 2026-12-14', 'the reference is kept on the payout');
 select throws_ok($$ select public.admin_release_payout((select id from public.payouts), '') $$, '22023', null, 'a payout is released once');
 
 -- ------------------------------------------------------------ a refund after payout comes out of the next payout

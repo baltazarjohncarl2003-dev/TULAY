@@ -56,9 +56,10 @@ set local role anon;
 select pg_temp.as_anon();
 select is((select count(*)::int from public.list_board_requests()), 0, 'nothing shows before BUYSON approves');
 
+select set_config('test.rfq', pg_temp.rfq('Board shirts')::text, true) is not null as stashed \gset
+set local role service_role;
+select public.system_review_rfq(current_setting('test.rfq')::uuid, false);
 set local role authenticated;
-select pg_temp.as_user('b1000000-0000-4000-8000-000000000005', 'aal2');
-select public.admin_review_rfq(pg_temp.rfq('Board shirts'), 'approve');
 
 -- ------------------------------------------------------------ anyone can read the board, safely
 set local role anon;

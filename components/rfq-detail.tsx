@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { DealBundle } from "@/lib/data/deals";
 import { date, php, qty, quoteKnownTotal, sentence, unitWord } from "@/lib/format";
+import { downpaymentSplit } from "@/lib/pricing";
 import { orderForSelection } from "@/lib/data/orders";
 import { latestQuotesOf } from "@/lib/quotes";
 import { ORDER_STATUS_LABEL } from "@/lib/order-display";
@@ -21,6 +22,7 @@ import {
   OfferResponse,
   QuoteActions,
   type MessageThreadData,
+  RecheckRfqButton,
 } from "@/components/rfq-detail-client";
 
 const STEPS: { status: RfqStatus; label: string; buyerLabel?: string }[] = [
@@ -38,7 +40,7 @@ const BACK_LINK: Record<Role, { href: string; label: string }> = {
   buyer: { href: "/buyer/rfqs", label: "← My Quote Requests" },
   // Seller: arrow added at render, hidden from screen readers (F-SEL-039).
   supplier: { href: "/supplier/invites", label: "Invitations" },
-  admin: { href: "/admin/rfqs", label: "← RFQ queue" },
+  admin: { href: "/admin/rfqs", label: "← Quote requests" },
 };
 
 // Buyer view: "Accepted" alone reads like an accepted quote (F-BUY-039).
@@ -151,8 +153,18 @@ export function RfqDetail({
       />
 
       {isSeller && sellerNotice}
+      {rfq.status === "under_review" && role === "buyer" && (
+        <Notice>
+          <div className="flex flex-col items-start gap-2">
+            <p>BUYSON is checking this request automatically. If this message stays, run the check again.</p>
+            <RecheckRfqButton rfqId={rfq.id} />
+          </div>
+        </Notice>
+      )}
       {rfq.reviewNote && (rfq.status === "needs_information" || rfq.status === "cancelled") && role !== "supplier" && (
-        <Notice tone="warn">Note from BUYSON: {rfq.reviewNote}</Notice>
+        <Notice tone="warn">
+          {rfq.status === "needs_information" ? `Not posted: ${rfq.reviewNote} Edit your request and send it again.` : `Note from BUYSON: ${rfq.reviewNote}`}
+        </Notice>
       )}
       {selection && (
         <Notice>
@@ -187,7 +199,14 @@ export function RfqDetail({
           ) : (
             <>
               <p className="text-sm">
-                Pay {php(selection.amountCentavos)} securely through BUYSON. The supplier is paid after delivery.
+                {(() => {
+                  const pct = deals.quotes.find((q) => q.id === selection.quoteId)?.downpaymentPercent ?? 100;
+                  const due = downpaymentSplit(selection.amountCentavos, pct);
+                  return due.laterCentavos > 0
+                    ? `Pay the ${pct}% downpayment of ${php(due.nowCentavos)} now; the balance of ${php(due.laterCentavos)} is due before shipment. `
+                    : `Pay ${php(selection.amountCentavos)} now. `;
+                })()}
+                Payment goes securely through BUYSON. The supplier is paid after delivery.
                 {selection.amountIsEstimate && " Fees the supplier did not quote are not included; settle them with the supplier."}
               </p>
               <DealCheckout
@@ -463,9 +482,7 @@ function QuoteCard({
         <Row k={plain ? "Valid until" : "Valid through"} v={date(q.validUntil)} />
       </div>
 
-      <p className="text-sm">
-        <strong className="font-medium">Payment terms:</strong> {q.paymentTerms}
-      </p>
+      <PaymentTerms totalCentavos={totalCentavos} estimate={partial} percent={q.downpaymentPercent} terms={q.paymentTerms} />
       {q.notes && <p className="text-sm text-muted-foreground">{q.notes}</p>}
 
       {partial ? (
@@ -503,6 +520,26 @@ function QuoteCard({
         </div>
       )}
     </article>
+  );
+}
+
+/** The quote's payment terms, set apart so nobody misses them (owner, 2026-12-14, Q6). Amounts are from the quote. */
+function PaymentTerms({ totalCentavos, estimate, percent, terms }: { totalCentavos: number; estimate: boolean; percent: number; terms: string }) {
+  const { nowCentavos, laterCentavos } = downpaymentSplit(totalCentavos, percent);
+  return (
+    <section aria-label="Payment terms" className="flex flex-col gap-1 rounded-lg border-2 border-primary/40 bg-primary/5 p-3 text-sm">
+      <h4 className="font-semibold">Payment Terms</h4>
+      <Row k={estimate ? "Total contract price (estimate)" : "Total contract price"} v={php(totalCentavos)} />
+      {laterCentavos > 0 ? (
+        <>
+          <Row k={`Downpayment at selection (${percent}%)`} v={php(nowCentavos)} />
+          <Row k="Balance before shipment" v={php(laterCentavos)} />
+        </>
+      ) : (
+        <Row k="Full payment at selection" v={php(nowCentavos)} />
+      )}
+      {terms && <p className="text-muted-foreground">Supplier&apos;s terms: {terms}</p>}
+    </section>
   );
 }
 

@@ -377,6 +377,37 @@ export async function listMyProducts(): Promise<{ supplierId: string | null; can
   };
 }
 
+type DbProductStatus = Database["public"]["Enums"]["product_status"];
+export type ListingHistoryRow = {
+  id: string;
+  title: string;
+  status: DbProductStatus;
+  updatedAt: string;
+  history: { from: DbProductStatus | null; to: DbProductStatus; reason: string; at: string }[];
+};
+
+/** The signed-in seller's listings of every status (archived too), newest first, each with its status changes oldest first. */
+export async function listMyListingHistory(): Promise<ListingHistoryRow[]> {
+  const [user, supabase] = await Promise.all([getSessionUser(), createClient()]);
+  const s = user?.supplier;
+  if (!s) return [];
+  const { data, error } = await supabase
+    .from("products")
+    .select("id, title, status, updated_at, product_status_history(id, from_status, to_status, reason, created_at)")
+    .eq("supplier_id", s.id)
+    .order("created_at", { ascending: false })
+    .order("created_at", { referencedTable: "product_status_history", ascending: true })
+    .order("id", { referencedTable: "product_status_history", ascending: true });
+  if (error) fail(error);
+  return data.map((p) => ({
+    id: p.id,
+    title: p.title,
+    status: p.status,
+    updatedAt: p.updated_at,
+    history: p.product_status_history.map((h) => ({ from: h.from_status, to: h.to_status, reason: h.reason, at: h.created_at })),
+  }));
+}
+
 // ---------------------------------------------------------------- admin
 
 // ---------------------------------------------------------------- saved items

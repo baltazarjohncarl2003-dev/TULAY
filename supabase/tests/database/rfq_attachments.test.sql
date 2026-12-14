@@ -144,9 +144,14 @@ select is((select count(*)::int from public.rfq_attachments_for(array[pg_temp.rf
 -- ------------------------------------------------------------ who sees a private request's files
 set local role authenticated;
 select pg_temp.as_user('7a000000-0000-4000-8000-000000000005', 'aal2');
-select public.admin_review_rfq(pg_temp.rfq('Private caps'), 'approve');
-select public.admin_review_rfq(pg_temp.rfq('Board caps'), 'approve');
-select public.admin_invite_suppliers(pg_temp.rfq('Private caps'), array['7b000000-0000-4000-8000-000000000001'::uuid]);
+select set_config('test.rfq1', pg_temp.rfq('Private caps')::text, true) is not null as stashed \gset
+select set_config('test.rfq2', pg_temp.rfq('Board caps')::text, true) is not null as stashed \gset
+set local role service_role;
+select public.system_review_rfq(current_setting('test.rfq1')::uuid, false);
+select public.system_review_rfq(current_setting('test.rfq2')::uuid, false);
+reset role;
+select private.invite(pg_temp.rfq('Private caps'), '7b000000-0000-4000-8000-000000000001', false);
+set local role authenticated;
 select is((select count(*)::int from public.rfq_attachments_for(array[pg_temp.rfq('Private caps')])), 2, 'support sees the files');
 
 select pg_temp.as_user('7a000000-0000-4000-8000-000000000004');

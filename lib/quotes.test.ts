@@ -3,7 +3,7 @@ import type { Quote } from "@/lib/types";
 import { compareQuotes, latestQuotesOf, quoteTotal, unitPriceAt } from "./quotes";
 
 const base: Quote = {
-  id: "q", ref: "QT", rfqId: "r", supplierId: "s", revision: 1, quantity: 100,
+  id: "q", ref: "QT", rfqId: "r", supplierId: "s", revision: 1, quantity: 100, downpaymentPercent: 100,
   unitPriceCentavos: 1000, setupFeeCentavos: 500, shippingFeeCentavos: null, taxCentavos: 0,
   leadDays: 7, validUntil: "2026-12-01", paymentTerms: "", notes: "", createdAt: "2026-11-01",
   priceTiers: [{ minQty: 500, unitPriceCentavos: 800 }, { minQty: 200, unitPriceCentavos: 900 }],

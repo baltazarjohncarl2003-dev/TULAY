@@ -2,7 +2,6 @@ import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from
 import { EmptyState, PageHeader, StatusPill } from "@/components/common";
 import { canAdmin, requireRole } from "@/lib/auth";
 import { parseListParams } from "@/lib/data/admin-money";
-import { listSuppliers } from "@/lib/data/catalog";
 import { loadDealPage } from "@/lib/data/deals";
 import { qty, titleCase, unitWord } from "@/lib/format";
 import { RFQ_STATUS_LABEL } from "@/lib/rfq-display";
@@ -10,7 +9,7 @@ import { NeedsRole, Pager } from "../orders/list-controls";
 import { StatusTabs } from "../suppliers/status-tabs";
 import { RfqQueueActions } from "./rfq-queue-actions";
 
-export const metadata = { title: "RFQ Queue" };
+export const metadata = { title: "Quote Requests" };
 
 const STATUSES = ["under_review", "needs_information", "matching", "invited", "quoting", "supplier_selected", "cancelled"] as const;
 // Tabs use the shared quote request words; "matching" and "invited" share one word, so the tab adds the step.
@@ -18,7 +17,7 @@ const TAB_DETAIL: Partial<Record<(typeof STATUSES)[number], string>> = { matchin
 const TABS = [{ value: "", label: "All" }, ...STATUSES.map((value) => ({ value, label: titleCase(RFQ_STATUS_LABEL[value]) + (TAB_DETAIL[value] ?? "") }))];
 
 export default async function AdminRfqsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [user, sp, suppliers] = await Promise.all([requireRole("admin"), searchParams, listSuppliers()]);
+  const [user, sp] = await Promise.all([requireRole("admin"), searchParams]);
   const params = parseListParams(sp, STATUSES);
   // The database filters (no drafts, status, ref/product) and puts the review queue first.
   const { deals, paged } = await loadDealPage("admin_rfqs", params);
@@ -29,8 +28,8 @@ export default async function AdminRfqsPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         eyebrow="Sourcing operations"
-        title="RFQ Queue"
-        description="Review quote requests (RFQs), approve matching and invite verified suppliers."
+        title="Quote Requests"
+        description="Buyer requests go live after an automatic check (banned words and BUYSON AI). Take down any that should not be on BUYSON."
       />
 
       {!can && <NeedsRole role="support" />}
@@ -64,8 +63,6 @@ export default async function AdminRfqsPage({ searchParams }: { searchParams: Pr
                     rfqId={r.id}
                     rfqRef={r.ref}
                     status={r.status}
-                    invitedSupplierIds={invitedSupplierIds}
-                    suppliers={suppliers}
                     can={can}
                   />
                 </CardFooter>

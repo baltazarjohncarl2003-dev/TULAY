@@ -12,6 +12,7 @@ The buyer/seller workspace redesign and whole-product consistency audit (owner b
 | D | Seller workspace: overview, products, sales orders, quotes, finance, business, seller search, previews | done |
 | E | Atomic audit of every remaining surface (public, auth, admin, shared) | done (47 findings open or partly fixed, listed in findings.md) |
 | F | Verification and final report | done (see verification.md and final-report.md; 11 findings wait for owner answers) |
+| G | Owner answers Q1–Q9 (2026-12-14): payouts, automatic request check, chat quotes in lists, legal copy, fallback fees, quote downpayments, Listing History, admin access tiers | done (see feature-decisions.md and verification.md) |
 
 ## Files
 

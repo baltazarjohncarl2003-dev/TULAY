@@ -17,6 +17,7 @@ import { getNumberSettings } from "@/lib/data/settings";
 import { php } from "@/lib/format";
 import { REQUIRED_DOCUMENTS } from "@/lib/supplier-stats";
 import { SUPPLIER_DOCUMENT_KINDS } from "@/lib/validation/forms";
+import { PrelaunchNotice } from "@/components/prelaunch-notice";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -48,6 +49,7 @@ const ICON = "flex size-10 shrink-0 items-center justify-center rounded-full bg-
 export default function SellPage() {
   return (
     <main className="flex flex-1 flex-col">
+      <PrelaunchNotice />
       <section aria-labelledby="sell-hero" className="bg-accent">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-16">
           <p className="text-sm font-semibold tracking-wide text-primary uppercase">Sell on BUYSON</p>

@@ -445,11 +445,15 @@ export async function reissueRefund(refundId: string, idempotencyKey: string): P
   return settleRefund(newId);
 }
 
-/** Finance: record a scheduled payout as sent. */
-export async function releasePayout(payoutId: string, providerRef: string): Promise<ActionResult> {
+/** Finance: record a scheduled payout as sent. Before its scheduled date it needs the provider's release reference (earlyNote). */
+export async function releasePayout(payoutId: string, providerRef: string, earlyNote = ""): Promise<ActionResult> {
   if (!uuid.safeParse(payoutId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_release_payout", { p_payout_id: payoutId, p_provider_ref: String(providerRef).slice(0, 200) });
+  const { error } = await supabase.rpc("admin_release_payout", {
+    p_payout_id: payoutId,
+    p_provider_ref: String(providerRef).slice(0, 200),
+    p_early_note: String(earlyNote).slice(0, 300),
+  });
   return error ? dbError(error) : { ok: true };
 }
 

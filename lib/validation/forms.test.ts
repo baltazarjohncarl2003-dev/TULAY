@@ -44,7 +44,7 @@ describe("supplier document path", () => {
 describe("quoteSchema price tiers", () => {
   const base = {
     quantity: "100", unitPrice: "10", setupFee: "", shippingFee: "", tax: "", leadDays: "7",
-    validUntil: "2026-12-01", paymentTerms: "50% down", deliveryTerms: "buyer_pickup", birInvoice: "vat",
+    validUntil: "2026-12-01", paymentTerms: "50% down", downpaymentPercent: "50", deliveryTerms: "buyer_pickup", birInvoice: "vat",
   };
   it("parses repeated rows into sorted centavo tiers and drops blank rows", () => {
     const r = quoteSchema.parse({ ...base, tierMinQty: ["500", "", "200"], tierUnitPrice: ["8.50", "", "9"] });

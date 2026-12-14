@@ -129,6 +129,8 @@ export type Quote = {
   leadDays: number;
   validUntil: string; // YYYY-MM-DD
   paymentTerms: string;
+  /** Share of the total paid at selection (1–100); the balance is due before shipment. */
+  downpaymentPercent: number;
   notes: string;
   createdAt: string;
   /** Extra quantity breaks, ascending minQty. Empty = unitPriceCentavos at every quantity. */

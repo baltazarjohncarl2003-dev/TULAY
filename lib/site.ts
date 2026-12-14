@@ -11,6 +11,9 @@ export const SITE = {
   phone: "[Contact number]",
   venue: "[City]", // courts with jurisdiction over disputes
   legalStatus: "Draft for legal review. Not yet in effect.",
+  // Until PayMongo and Lalamove are live (they wait for the business registration). Set to "" at launch.
+  prelaunch:
+    "BUYSON is getting ready for launch: online payment through PayMongo, Lalamove delivery booking and supplier payouts are being set up and are not live yet.",
 } as const;
 
 /**

@@ -102,8 +102,9 @@ export default function PrivacyPage() {
           <strong>Service providers (personal information processors)</strong> bound by data sharing or processing
           agreements: Supabase (database, sign-in and file storage), Vercel (website hosting), PayMongo (payments),
           Lalamove (delivery prices and bookings, using the names, mobile numbers, addresses and map locations of the
-          sender and recipient), Resend (account and order emails) and
-          Sentry (error monitoring).
+          sender and recipient), Resend (account and order emails), Google (the Gemini API behind BUYSON AI: the text
+          you type into BUYSON AI search, and the words of buyer requests when they are checked for items BUYSON does
+          not allow) and Sentry (error monitoring).
         </li>
         <li>
           <strong>Government authorities</strong> when the law requires it, such as the BIR, courts, or the NPC.
@@ -160,7 +161,9 @@ export default function PrivacyPage() {
 
       <h2>9. Cookies</h2>
       <p>
-        We use only essential cookies that keep you signed in and protect your session. We do not use advertising
+        We use only the cookies the site needs to work: your sign-in session, which workspace (buying or selling) you
+        last used, a one-time message after an action, and a short-lived check while you reset your password. Your
+        browser also keeps your saved items and compare list on your device. We do not use advertising or analytics
         cookies. If we add analytics later, we will update this notice and ask for your consent where required.
       </p>
 

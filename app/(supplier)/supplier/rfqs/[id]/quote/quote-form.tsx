@@ -125,6 +125,15 @@ export function QuoteForm({
         </Field>
 
         <Field
+          label="Downpayment (%)"
+          name="downpaymentPercent"
+          errors={errors}
+          hint="Agreed between you and the buyer. The buyer pays this share when choosing you and the balance before shipment. 100 = full payment up front."
+        >
+          <Input id="downpaymentPercent" name="downpaymentPercent" type="number" inputMode="numeric" min={1} max={100} defaultValue={latest?.downpaymentPercent ?? 50} />
+        </Field>
+
+        <Field
           label="Delivery terms"
           name="deliveryTerms"
           errors={errors}

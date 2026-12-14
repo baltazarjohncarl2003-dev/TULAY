@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrelaunchNotice } from "@/components/prelaunch-notice";
 import { PageHeader, Notice } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -16,6 +17,7 @@ const STEPS = [
 export default function HowItWorksPage() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6">
+      <PrelaunchNotice />
       <PageHeader
         eyebrow="The BUYSON advantage · Philippine B2B marketplace"
         title={

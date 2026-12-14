@@ -1661,6 +1661,7 @@ export type Database = {
       payouts: {
         Row: {
           amount_centavos: number
+          early_release_note: string
           id: string
           provider_ref: string
           ref: string
@@ -1672,6 +1673,7 @@ export type Database = {
         }
         Insert: {
           amount_centavos: number
+          early_release_note?: string
           id?: string
           provider_ref?: string
           ref?: string
@@ -1683,6 +1685,7 @@ export type Database = {
         }
         Update: {
           amount_centavos?: number
+          early_release_note?: string
           id?: string
           provider_ref?: string
           ref?: string
@@ -2072,6 +2075,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           delivery_terms: Database["public"]["Enums"]["delivery_terms"]
+          downpayment_percent: number
           id: string
           idempotency_key: string
           lead_days: number
@@ -2094,6 +2098,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           delivery_terms: Database["public"]["Enums"]["delivery_terms"]
+          downpayment_percent?: number
           id?: string
           idempotency_key: string
           lead_days: number
@@ -2116,6 +2121,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           delivery_terms?: Database["public"]["Enums"]["delivery_terms"]
+          downpayment_percent?: number
           id?: string
           idempotency_key?: string
           lead_days?: number
@@ -3305,10 +3311,6 @@ export type Database = {
         Args: { p_hidden: boolean; p_reason: string; p_review_id: string }
         Returns: undefined
       }
-      admin_invite_suppliers: {
-        Args: { p_rfq_id: string; p_supplier_ids: string[] }
-        Returns: number
-      }
       admin_mark_delivered: {
         Args: { p_note: string; p_order_id: string }
         Returns: string
@@ -3340,7 +3342,11 @@ export type Database = {
         Returns: undefined
       }
       admin_release_payout: {
-        Args: { p_payout_id: string; p_provider_ref?: string }
+        Args: {
+          p_early_note?: string
+          p_payout_id: string
+          p_provider_ref?: string
+        }
         Returns: undefined
       }
       admin_remove_banned_term: { Args: { p_term: string }; Returns: undefined }
@@ -3354,10 +3360,6 @@ export type Database = {
           p_reason?: string
           p_status: Database["public"]["Enums"]["product_status"]
         }
-        Returns: undefined
-      }
-      admin_review_rfq: {
-        Args: { p_decision: string; p_note?: string; p_rfq_id: string }
         Returns: undefined
       }
       admin_revoke_role: {
@@ -3383,13 +3385,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      admin_suggest_suppliers: {
-        Args: { p_rfq_id: string }
-        Returns: {
-          score: number
-          supplier_id: string
-        }[]
-      }
       admin_supplier_owners: {
         Args: {
           p_name_like: string
@@ -3401,6 +3396,10 @@ export type Database = {
           owner_id: string
           supplier_id: string
         }[]
+      }
+      admin_take_down_rfq: {
+        Args: { p_reason: string; p_rfq_id: string }
+        Returns: undefined
       }
       admin_update_setting: {
         Args: { p_key: string; p_value: Json }
@@ -3772,6 +3771,10 @@ export type Database = {
         Returns: undefined
       }
       respond_to_board_request: { Args: { p_rfq_id: string }; Returns: boolean }
+      restore_product: {
+        Args: { p_product_id: string }
+        Returns: Database["public"]["Enums"]["product_status"]
+      }
       rfq_attachment_path: { Args: { p_id: string }; Returns: string }
       rfq_attachments_for: {
         Args: { p_rfq_ids: string[] }
@@ -4032,6 +4035,7 @@ export type Database = {
         Args: {
           p_bir_invoice: Database["public"]["Enums"]["bir_invoice"]
           p_delivery_terms: Database["public"]["Enums"]["delivery_terms"]
+          p_downpayment_percent?: number
           p_idempotency_key: string
           p_lead_days: number
           p_notes: string
@@ -4059,6 +4063,19 @@ export type Database = {
           p_province: string
         }
         Returns: string
+      }
+      system_review_rfq: {
+        Args: { p_flagged: boolean; p_reason?: string; p_rfq_id: string }
+        Returns: string
+      }
+      system_rfq_text: {
+        Args: { p_rfq_id: string }
+        Returns: {
+          description: string
+          product: string
+          specs: string
+          status: Database["public"]["Enums"]["rfq_status"]
+        }[]
       }
       take_ai_call: { Args: { p_client: string }; Returns: boolean }
       update_agreement: {

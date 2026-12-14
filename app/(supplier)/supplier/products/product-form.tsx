@@ -141,7 +141,7 @@ function DeleteListingButton({ product }: { product: Product }) {
       <DialogContent showCloseButton={false}>
         <DialogTitle>Delete this listing?</DialogTitle>
         <DialogDescription>
-          “{product.title}” will be removed from your storefront and listings. Existing orders and messages will keep their listing details.
+          “{product.title}” will be removed from your storefront and listings. Existing orders and messages will keep their listing details. You can restore it later from Listing History.
         </DialogDescription>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" disabled={pending} />}>Cancel</DialogClose>

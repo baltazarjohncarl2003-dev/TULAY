@@ -3,8 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
 /**
- * Service-role client for the gateway-only database functions (confirm_payment, fail_payment, complete_refund).
- * Use it only in the payment webhook route and the refund settlement step, never for reads a user asks for.
+ * Service-role client for server-only database functions: the payment webhook and refund settlement
+ * (confirm_payment, fail_payment, complete_refund), courier bookings, contact messages, and the automatic check
+ * of buyer requests (system_review_rfq). Never use it for reads a user asks for.
  * The key comes from the environment and never reaches the browser.
  */
 export function createAdminClient() {

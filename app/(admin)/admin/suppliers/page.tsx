@@ -67,7 +67,7 @@ export default async function AdminSuppliersPage({ searchParams }: { searchParam
                   Category: {s.categoryName} · Minimum order (MOQ) {qty(s.moq)} · Lead {s.leadDays} days
                 </p>
                 <p className="text-muted-foreground">
-                  Applicant: {s.ownerName || s.ownerEmail} ({s.ownerEmail}) · Submitted {date(s.submittedAt)}
+                  {s.ownerEmail ? `Applicant: ${s.ownerName || s.ownerEmail} (${s.ownerEmail}) · ` : "Applicant details: super admins only · "}Submitted {date(s.submittedAt)}
                 </p>
                 {s.history.length > 0 && (
                   <div className="flex flex-col gap-1">

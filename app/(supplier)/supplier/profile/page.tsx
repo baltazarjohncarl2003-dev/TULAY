@@ -124,7 +124,7 @@ export default async function SupplierProfilePage() {
             {app.status === "verified" && shipping && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Shipping Fees</CardTitle>
+                  <CardTitle>Fallback Delivery Fees</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ShippingRatesForm rates={shipping.rates} flatFeeCentavos={shipping.flatFeeCentavos} />

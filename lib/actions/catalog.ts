@@ -69,6 +69,16 @@ export async function deleteProduct(productId: string): Promise<ActionResult> {
   return { ok: true };
 }
 
+/** Brings back an archived listing as it was before it was deleted; the database decides which status it returns to. */
+export async function restoreProduct(productId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found. Reload the page and try again." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_product", { p_product_id: productId });
+  if (error) return dbError(error);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
 /** Admin: approve or reject a pending listing (or take a live one down by rejecting it). */
 export async function reviewProduct(raw: Record<string, unknown>): Promise<ActionResult> {
   const input = parseInput(productReviewSchema, raw);

@@ -95,7 +95,7 @@ export default async function Page() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Quote request (RFQ) conversations are on each request in the <Link href="/admin/rfqs" className="text-primary underline">RFQ Queue</Link>.
+        Quote request (RFQ) conversations are on each request in the <Link href="/admin/rfqs" className="text-primary underline">Quote Requests</Link>.
       </p>
     </div>
   );

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('78530000-0000-4000-8000-000000000001', 'seller-management-owner@test.ph'),
@@ -76,5 +76,16 @@ select is((select business_name from public.suppliers where id = '78530000-0000-
 
 reset role;
 select is((select status::text from public.products where id = '78530000-0000-4000-8000-000000000004'), 'archived', 'the listing row remains available for historical references');
+
+-- Stage G (Q7): the owner restores an archived listing to the state it had; nobody else can.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"78530000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}', true);
+select throws_ok($$ select public.restore_product('78530000-0000-4000-8000-000000000004') $$, 'P0002', null, 'another user cannot restore it');
+select set_config('request.jwt.claims', '{"sub":"78530000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
+select is(public.restore_product('78530000-0000-4000-8000-000000000004')::text, 'approved', 'a live listing of a verified store goes live again');
+select throws_ok($$ select public.restore_product('78530000-0000-4000-8000-000000000004') $$, '22023', null, 'only archived listings are restored');
+reset role;
+select is((select count(*) from public.product_status_history where product_id = '78530000-0000-4000-8000-000000000004' and reason = 'Restored by seller'),
+  1::bigint, 'the restore is recorded');
 select * from finish();
 rollback;

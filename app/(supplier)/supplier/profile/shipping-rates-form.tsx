@@ -20,7 +20,8 @@ export function ShippingRatesForm({
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Courier fee charged to the buyer per order, by delivery province. Leave blank to use the platform fee of{" "}
+        Used only when a live courier price is unavailable. Courier fee charged to the buyer per order, by delivery
+        province. Leave blank to use the platform fee of{" "}
         {php(flatFeeCentavos)}.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
