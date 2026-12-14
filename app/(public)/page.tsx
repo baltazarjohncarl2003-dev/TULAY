@@ -134,6 +134,23 @@ export default async function HomePage() {
         </div>
         <div className="flex min-w-0 flex-col gap-3">
           <h1 className="sr-only">BUYSON: Philippine B2B marketplace</h1>
+          {products.length === 0 && services.length === 0 && (
+            <section className="flex flex-col items-start gap-3 rounded-lg border bg-card p-6">
+              <h2 className="text-heading">Listings Are Coming Soon</h2>
+              <p className="text-sm text-muted-foreground">
+                Suppliers are joining BUYSON, and their listings show here after they are checked. You can already post
+                what you need, and matching suppliers can send you quotes.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/buyer/rfqs/new" className={buttonVariants({ size: "sm" })}>
+                  Request Quotations
+                </Link>
+                <Link href="/sell" className={buttonVariants({ size: "sm", variant: "outline" })}>
+                  Sell on BUYSON
+                </Link>
+              </div>
+            </section>
+          )}
           {popular.length > 0 && (
             <SwipeRow label="Search Ideas">
               {popular.map(({ term, image }, i) => (

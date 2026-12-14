@@ -124,6 +124,8 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/settings", label: "Settings", roles: ["finance", "verifier"] },
   { href: "/admin/audit", label: "Audit Log", roles: ["super_admin"] },
   { href: "/admin/account", label: "My Account" },
+  // The admin frame has no public header, so this is the way out to the storefront.
+  { href: "/marketplace", label: "View Marketplace", newTab: true },
 ];
 
 /** Every page a role's sidebar links to, flattened (tests and the admin filter use this). */

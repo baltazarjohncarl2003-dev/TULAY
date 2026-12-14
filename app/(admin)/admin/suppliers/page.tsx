@@ -105,6 +105,12 @@ export default async function AdminSuppliersPage({ searchParams }: { searchParam
               </CardContent>
               <CardFooter className="flex-wrap gap-2">
                 {canReview && <SupplierReviewButtons supplierId={s.id} name={s.businessName} status={s.status} hasDocuments={s.documents.length > 0} />}
+                {/* Only a verified store has a public page. */}
+                {s.status === "verified" && (
+                  <a href={`/suppliers/${s.id}`} target="_blank" rel="noopener" className="text-sm text-primary underline">
+                    View Store<span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )}
               </CardFooter>
             </Card>
           ))}
