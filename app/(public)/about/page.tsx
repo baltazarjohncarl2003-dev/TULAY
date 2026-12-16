@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
+import { CATEGORIES } from "@/lib/categories";
 
 export const metadata = { title: "About Us" };
 
-const LAUNCH_FOCUS = ["Custom shirts", "DTF", "Sublimation", "Packaging", "Customized mugs", "Customized IDs"];
+const TOP_CATEGORIES = CATEGORIES.filter((c) => c.parentSlug === null);
 
 const HOW_IT_WORKS = [
   "Suppliers sell.",
@@ -26,17 +27,17 @@ export default function AboutPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-labelledby="about-launch-title" className={CARD}>
-          <h2 id="about-launch-title" className="text-heading">
-            Launch Focus
+        <section aria-labelledby="about-categories-title" className={CARD}>
+          <h2 id="about-categories-title" className="text-heading">
+            What You Can Buy
           </h2>
           <p className="text-sm text-muted-foreground">
-            Custom print and packaging is where BUYSON starts.
+            Raw materials, finished goods and made-to-order items for every kind of business.
           </p>
           <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-            {LAUNCH_FOCUS.map((item) => (
-              <li key={item} className="rounded-md border bg-background px-3 py-2">
-                {item}
+            {TOP_CATEGORIES.map((c) => (
+              <li key={c.slug} className="rounded-md border bg-background px-3 py-2">
+                {c.name}
               </li>
             ))}
           </ul>
