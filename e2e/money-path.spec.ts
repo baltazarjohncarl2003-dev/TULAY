@@ -36,12 +36,13 @@ test("add to cart with and without an option, twice each", async ({ page }) => {
   await expect(page.getByRole("spinbutton", { name: /^Quantity for Cotton crew-neck shirt/ })).toHaveValue("30");
 });
 
-test("checkout shows a live delivery quote, and cancelling the paid order sends the refund", async ({ page }) => {
+test("checkout shows a held delivery price, and cancelling the paid order sends the refund", async ({ page }) => {
   await signIn(page, "buyer@tulay.test");
   await add(page, PLAIN, "5");
   await expect(page.getByText("Added to cart")).toBeVisible();
   await page.goto("/buyer/cart");
-  await expect(page.getByText("Live courier price, held until")).toBeVisible({ timeout: 20_000 });
+  // The fake courier has no live prices, so the rate card estimates it (docs/delivery/estimates.md); Lalamove gives a live one.
+  await expect(page.getByText(/(Live Lalamove price|BUYSON estimate), held until/)).toBeVisible({ timeout: 20_000 });
 
   await page.getByRole("button", { name: "Proceed to payment" }).click();
   await page.waitForURL(/\/pay\/fake\//);

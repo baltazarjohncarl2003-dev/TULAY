@@ -5,7 +5,7 @@ import { z } from "zod";
 import { type ActionResult, dbError, parseInput } from "@/lib/action-result";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { createClient } from "@/lib/supabase/server";
-import { commissionScheduleSchema, settingSchema, supplierStatusSchema } from "@/lib/validation/forms";
+import { commissionScheduleSchema, courierVehicleSchema, deliveryRateSchema, settingSchema, supplierStatusSchema } from "@/lib/validation/forms";
 
 // The Postgres functions check sub-role + MFA and write the audit log; these actions only validate and forward.
 
@@ -181,5 +181,49 @@ export async function removeBannedTerm(raw: Record<string, unknown>): Promise<Ac
   if (!input.ok) return input;
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_remove_banned_term", { p_term: input.data.bannedTerm });
+  return error ? dbError(error) : { ok: true };
+}
+
+// ---------------------------------------------------------------- delivery vehicles and rate card (docs/delivery/estimates.md)
+
+/** Super admin: adds or edits a courier vehicle (limits from Lalamove's vehicle list). */
+export async function saveCourierVehicle(raw: Record<string, unknown>): Promise<ActionResult> {
+  const input = parseInput(courierVehicleSchema, raw);
+  if (!input.ok) return input;
+  const v = input.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_save_courier_vehicle", {
+    p_key: v.key,
+    p_description: v.description,
+    p_max_load_grams: Math.max(1, Math.round(v.maxLoadKg * 1000)),
+    // The generated types say number; null = space unknown (only weight is checked).
+    p_length_cm: v.lengthCm as number,
+    p_width_cm: v.widthCm as number,
+    p_height_cm: v.heightCm as number,
+    p_enabled: v.enabled,
+  });
+  return error ? dbError(error) : { ok: true };
+}
+
+/** Super admin: removes a vehicle (and its rate). */
+export async function deleteCourierVehicle(key: string): Promise<ActionResult> {
+  if (!/^[A-Z0-9_]{1,40}$/.test(key)) return { ok: false, error: "Vehicle not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_delete_courier_vehicle", { p_key: key });
+  return error ? dbError(error) : { ok: true };
+}
+
+/** Super admin: sets a vehicle's rate card (the rates Lalamove forwards). */
+export async function saveDeliveryRate(raw: Record<string, unknown>): Promise<ActionResult> {
+  const input = parseInput(deliveryRateSchema, raw);
+  if (!input.ok) return input;
+  const r = input.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_save_delivery_rate", {
+    p_vehicle_key: r.vehicleKey,
+    p_base_fare_centavos: r.baseFare as number,
+    p_per_km_centavos: r.perKm as number,
+    p_included_km: r.includedKm,
+  });
   return error ? dbError(error) : { ok: true };
 }

@@ -15,6 +15,7 @@ import { UNIT_LABEL, centavosToInput, php, qty } from "@/lib/format";
 import { MAX_PRICE_TIERS, productSchema } from "@/lib/validation/forms";
 import { ProductImages } from "./product-images";
 import { ProductOptions } from "./product-options";
+import { ProductPacking } from "./product-packing";
 
 const UNITS = ["pcs", "boxes", "packs", "sets", "kg"] as const;
 const RETURN_CLASSES = [
@@ -124,7 +125,10 @@ function ProductRow({
       <ProductImages supplierId={supplierId} productId={p.id} productTitle={p.title} imageUrls={p.imageUrls ?? []} canList={canList} />
       {/* A service has no options or stock to track. */}
       {p.listingType !== "service" && (
-        <ProductOptions productId={p.id} variants={p.variants ?? []} stock={p.stock ?? null} canList={canList} />
+        <>
+          <ProductOptions productId={p.id} variants={p.variants ?? []} stock={p.stock ?? null} canList={canList} />
+          <ProductPacking product={p} canList={canList} />
+        </>
       )}
     </div>
   );

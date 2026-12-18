@@ -244,3 +244,18 @@ insert into public.addresses (user_id, label, recipient, phone, line1, barangay,
 insert into public.supplier_pickup_settings (supplier_id, sender_name, phone, line1, barangay, city, province, postal_code, parcel_weight_grams, lat, lng, lalamove_service_type) values
   ('b1000000-0000-4000-8000-000000000001', 'PrintHaus Manila', '09171234501', '5 Shaw Blvd', 'Kapitolyo', 'Pasig', 'Metro Manila', '1603', 1000, 14.5764, 121.0851, 'MOTORCYCLE'),
   ('b1000000-0000-4000-8000-000000000002', 'Kahon Packaging Co.', '09171234502', '20 MacArthur Hwy', 'Karuhatan', 'Valenzuela', 'Metro Manila', '1441', 2000, 14.6760, 120.9830, 'MOTORCYCLE');
+-- Delivery estimates (local only). SAMPLE vehicles and rates, NOT Lalamove's real limits or fares: the real ones come
+-- from Lalamove (cities API and their forwarded rate card) and are entered by admins. Keys match the fake courier.
+insert into public.courier_vehicles (key, description, max_load_grams, max_length_cm, max_width_cm, max_height_cm, source) values
+  ('MOTORCYCLE', 'Motorcycle (sample)', 20000, 50, 40, 50, 'admin'),
+  ('MPV', 'MPV (sample)', 200000, 120, 100, 90, 'admin'),
+  ('VAN', 'Van (sample)', 600000, 210, 120, 120, 'admin'),
+  ('TRUCK', 'Light truck (sample)', 2000000, 300, 170, 170, 'admin'),
+  ('BIG_TRUCK', 'Wing van truck (sample)', 7000000, 610, 240, 240, 'admin');
+insert into public.delivery_rate_card (vehicle_key, base_fare_centavos, per_km_centavos, included_km) values
+  ('MOTORCYCLE', 4900, 600, 2), ('MPV', 15000, 1500, 2), ('VAN', 35000, 2500, 2), ('TRUCK', 90000, 4000, 5), ('BIG_TRUCK', 250000, 6000, 5);
+-- Packing profiles on two listings, so the cart and product page show the vehicle steps after a reset.
+update public.products set pack_units = 25, pack_weight_grams = 25500, pack_length_cm = 70, pack_width_cm = 45, pack_height_cm = 15
+  where id = 'c1000000-0000-4000-8000-000000000036'; -- PET resin: 25 kg bags
+insert into public.supplier_pickup_settings (supplier_id, sender_name, phone, line1, barangay, city, province, postal_code, parcel_weight_grams, lat, lng, lalamove_service_type) values
+  ('b1000000-0000-4000-8000-000000000008', 'Makina Diwa Industrial', '09171234508', '8 Diezmo Rd', 'Diezmo', 'Cabuyao', 'Laguna', '4025', 5000, 14.2486, 121.1170, 'MOTORCYCLE');

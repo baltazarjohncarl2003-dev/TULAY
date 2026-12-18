@@ -60,6 +60,8 @@ export type Product = {
   variants?: ProductVariant[];
   /** Units on hand when the listing has no options; null = not tracked. */
   stock?: number | null;
+  /** Packing profile for delivery estimates (docs/delivery/estimates.md); weightGrams null = not set. */
+  packing?: import("@/lib/shipping/load").Packing;
   /** Admin's reason when rejected. Shown to the owner only. */
   reviewNote?: string;
 };

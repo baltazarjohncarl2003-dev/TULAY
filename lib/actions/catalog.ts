@@ -7,7 +7,7 @@ import { CATALOG_TAG, listLiveProductsByIds, listMySaved } from "@/lib/data/cata
 import { COMPARE_MAX } from "@/lib/compare";
 import { createClient } from "@/lib/supabase/server";
 import type { Product, Supplier } from "@/lib/types";
-import { productMediaSchema, productReviewSchema, productSchema } from "@/lib/validation/forms";
+import { packingSchema, productMediaSchema, productReviewSchema, productSchema } from "@/lib/validation/forms";
 
 // Listing workflow. The database checks who may do what (verified owner, verifier admin with MFA),
 // the allowed status moves and the tier rules; these actions only validate input and pass it on.
@@ -47,6 +47,31 @@ export async function updateProduct(productId: string, raw: Record<string, unkno
   if (!input.ok) return input;
   const supabase = await createClient();
   const { error } = await supabase.rpc("update_product", { p_product_id: productId, ...productArgs(input.data) });
+  if (error) return dbError(error);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
+/**
+ * Saves a listing's packing profile (docs/delivery/estimates.md): units per carton, carton weight and size, and whether
+ * it ships by courier. Logistics data, so it applies at once without review. Verified owner only (database checks).
+ */
+export async function saveProductPacking(productId: string, raw: Record<string, unknown>): Promise<ActionResult> {
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "Product not found. Reload the page and try again." };
+  const input = parseInput(packingSchema, raw);
+  if (!input.ok) return input;
+  const d = input.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_product_packing", {
+    p_product_id: productId,
+    p_pack_units: d.packUnits,
+    // The generated types say number; null clears the profile.
+    p_pack_weight_grams: d.packWeightGrams as number,
+    p_length_cm: (d.dimsCm?.[0] ?? null) as number,
+    p_width_cm: (d.dimsCm?.[1] ?? null) as number,
+    p_height_cm: (d.dimsCm?.[2] ?? null) as number,
+    p_ships_by_courier: d.shipsByCourier,
+  });
   if (error) return dbError(error);
   updateTag(CATALOG_TAG);
   return { ok: true };

@@ -235,10 +235,18 @@ function DeliveryNote({
     ) : (
       <p className="sm:text-right">
         Delivery {php(quote.amountCentavos)}
-        <span className="block">Live courier price, held until {timeText(quote.expiresAt)}</span>
+        {quote.vehicle && ` · ${quote.vehicle}`}
+        <span className="block">
+          {quote.basis === "live"
+            ? `Live Lalamove price, held until ${timeText(quote.expiresAt)}`
+            : `BUYSON estimate, held until ${timeText(quote.expiresAt)}. The exact courier price is settled when the supplier books: you pay or get back the difference.`}
+        </span>
+        {quote.rough && <span className="block">Rough: some items have no packing details yet.</span>}
       </p>
     );
   }
+  // No courier price exists for a blocking shipment, so no zone fee is shown either.
+  if (quote?.blocking) return <p className="text-destructive sm:text-right">{quote.error}</p>;
   return (
     <p className="sm:text-right">
       Delivery {php(zoneFee)}
@@ -274,11 +282,15 @@ export function CartClient({
   const [quoted, setQuoted] = useState<{ key: string; quotes: Record<string, CartQuote> }>({ key: "", quotes: {} });
   const [refreshRound, setRefreshRound] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const supplierKey = [...new Set(lines.map((l) => l.supplierId))].sort().join(",");
-  const quoteKey = `${addressId}:${refreshRound}:${supplierKey}`;
+  // The server picks the vehicle from the cart's load, so any quantity change re-quotes.
+  const loadKey = lines
+    .map((l) => `${l.supplierId}/${l.productId}/${l.variantId ?? ""}/${l.quantity}`)
+    .sort()
+    .join(",");
+  const quoteKey = `${addressId}:${refreshRound}:${loadKey}`;
 
   useEffect(() => {
-    if (!addressId || !supplierKey) return;
+    if (!addressId || !loadKey) return;
     let stale = false;
     quoteCartShipping(addressId)
       .then((res) => {
@@ -295,7 +307,7 @@ export function CartClient({
     return () => {
       stale = true;
     };
-  }, [addressId, supplierKey, quoteKey]);
+  }, [addressId, loadKey, quoteKey]);
 
   // Re-check expiry against the clock so a held price that lapses is noticed without a click.
   useEffect(() => {
@@ -362,13 +374,18 @@ export function CartClient({
       ? grandTotal
       : groups.reduce((sum, g) => sum + (g.lines.some((l) => l.custom) ? bpsOf(subtotal(g.lines) + fee(g.supplierId), options.codDownpaymentBps) : 0), 0);
   const nothingDueNow = paymentChoice === "cod" && dueNow === 0;
+  const noCourier = groups.some((g) => {
+    const q = quotes[g.supplierId];
+    return !!q && "error" in q && !!q.blocking;
+  });
   const blockReasons = [
     unavailable.length > 0 && `remove ${unavailable.map(lineName).join(", ")} (no longer available)`,
     anyUnpriced && "ask for a quote on items priced on request and remove them from the cart",
     lines.some((l) => l.quantity < l.moq) && "raise items below the minimum order quantity",
+    noCourier && "ask the supplier for a delivery quote for orders a courier cannot carry (or lower the quantity)",
   ].filter(Boolean);
   const checkoutLabel = nothingDueNow ? "Place COD Order" : "Proceed to Payment";
-  const checkoutDisabled = pending || blocked || noAddress || !!openCheckout || anyExpired || quoting;
+  const checkoutDisabled = pending || blocked || noCourier || noAddress || !!openCheckout || anyExpired || quoting;
 
   function cancelOpen(id: string) {
     startTransition(async () => {
@@ -622,7 +639,7 @@ export function CartClient({
             )}
           </fieldset>
         )}
-        {blocked && <Notice tone="warn">Before you can check out, {blockReasons.join("; ")}.</Notice>}
+        {(blocked || noCourier) && <Notice tone="warn">Before you can check out, {blockReasons.join("; ")}.</Notice>}
         {tooMany.length > 0 && (
           <Notice tone="warn">
             Not enough stock: {tooMany.map((l) => `${lineName(l)} (only ${qty(l.stock ?? 0)} left)`).join(", ")}. Lower the quantity, or

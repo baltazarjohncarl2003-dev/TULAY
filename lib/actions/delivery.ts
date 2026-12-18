@@ -195,7 +195,11 @@ export async function bookShipment(orderId: string): Promise<ActionResult> {
   if (!p || !pickup || !pickupFrom) return { ok: false, error: "Set your pickup pin first (Company Profile, Courier pickup)." };
   const dropoff = toStop(shipTo);
   if (!dropoff) return { ok: false, error: "The buyer's address has no map pin, so Lalamove cannot be booked. Ship with your own courier." };
-  const serviceType = p.lalamove_service_type ?? null;
+  // The vehicle the buyer's delivery price was made for (load-based, docs/delivery/estimates.md), else the supplier's default.
+  const { data: priced } = await admin.from("orders").select("courier_quotes(service_type)").eq("id", orderId).maybeSingle();
+  const pricedQuote = priced?.courier_quotes as { service_type: string } | { service_type: string }[] | null | undefined;
+  const pricedVehicle = (Array.isArray(pricedQuote) ? pricedQuote[0] : pricedQuote)?.service_type || null;
+  const serviceType = pricedVehicle ?? p.lalamove_service_type ?? null;
 
   // Quotes are safe to repeat; the booking below is not.
   let quote: CourierQuote;

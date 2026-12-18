@@ -122,6 +122,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/users", label: "Users", roles: ["support"] },
   // Finance schedules commission and verifiers edit synonyms and banned terms on this page; it shows each only theirs.
   { href: "/admin/settings", label: "Settings", roles: ["finance", "verifier"] },
+  { href: "/admin/delivery", label: "Delivery Rates", roles: ["super_admin"] },
   { href: "/admin/audit", label: "Audit Log", roles: ["super_admin"] },
   { href: "/admin/account", label: "My Account" },
   // The admin frame has no public header, so this is the way out to the storefront.

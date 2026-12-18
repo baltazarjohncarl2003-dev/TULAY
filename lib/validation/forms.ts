@@ -471,3 +471,60 @@ export const manualShipmentSchema = z
     trackingRef: text(100),
   })
   .refine((v) => v.carrier !== "other" || v.carrierName.length >= 2, { message: "Name the courier", path: ["carrierName"] });
+
+// ---------------------------------------------------------------- delivery estimates (docs/delivery/estimates.md)
+
+const blankNumber = (s: z.ZodNumber) => z.preprocess((v) => (v === "" || v == null ? null : Number(v)), s.nullable());
+
+/** A listing's packing profile. Weight is typed in kg and stored in whole grams; the carton size is all three sides or none. */
+export const packingSchema = z
+  .object({
+    packUnits: int(1, 1_000_000),
+    packWeightKg: blankNumber(z.number({ message: "Enter a weight" }).min(0.001, "At least 0.001 kg").max(5000, "5,000 kg at most")),
+    packLengthCm: optionalInt(1, 2000),
+    packWidthCm: optionalInt(1, 2000),
+    packHeightCm: optionalInt(1, 2000),
+    shipsByCourier: checkbox,
+  })
+  .superRefine((p, ctx) => {
+    const sides = [p.packLengthCm, p.packWidthCm, p.packHeightCm];
+    if (sides.some((s) => s === null) && sides.some((s) => s !== null)) {
+      for (const k of ["packLengthCm", "packWidthCm", "packHeightCm"] as const) {
+        if (p[k] === null) ctx.addIssue({ code: "custom", path: [k], message: "Enter all three sides, or none" });
+      }
+    }
+  })
+  .transform((p) => ({
+    packUnits: p.packUnits,
+    packWeightGrams: p.packWeightKg === null ? null : Math.max(1, Math.round(p.packWeightKg * 1000)),
+    dimsCm: p.packLengthCm !== null && p.packWidthCm !== null && p.packHeightCm !== null ? ([p.packLengthCm, p.packWidthCm, p.packHeightCm] as const) : null,
+    shipsByCourier: p.shipsByCourier,
+  }));
+
+/** Admin: one courier vehicle. Load in kg (whole grams stored); space in cm, all three sides or none. */
+export const courierVehicleSchema = z
+  .object({
+    key: z.string().trim().toUpperCase().regex(/^[A-Z0-9_]{1,40}$/, "Capital letters, digits and _ only (Lalamove's vehicle key)"),
+    description: text(100),
+    maxLoadKg: z.coerce.number({ message: "Enter a weight" }).min(0.001, "At least 0.001 kg").max(50_000, "50,000 kg at most"),
+    lengthCm: optionalInt(1, 3000),
+    widthCm: optionalInt(1, 3000),
+    heightCm: optionalInt(1, 3000),
+    enabled: checkbox,
+  })
+  .superRefine((v, ctx) => {
+    const sides = [v.lengthCm, v.widthCm, v.heightCm];
+    if (sides.some((s) => s === null) && sides.some((s) => s !== null)) {
+      for (const k of ["lengthCm", "widthCm", "heightCm"] as const) {
+        if (v[k] === null) ctx.addIssue({ code: "custom", path: [k], message: "Enter all three sides, or none" });
+      }
+    }
+  });
+
+/** Admin: a vehicle's rate card. Pesos typed, whole centavos stored. */
+export const deliveryRateSchema = z.object({
+  vehicleKey: z.string().regex(/^[A-Z0-9_]{1,40}$/),
+  baseFare: money.refine((v) => v !== null, "Required"),
+  perKm: money.refine((v) => v !== null, "Required"),
+  includedKm: int(0, 1000),
+});

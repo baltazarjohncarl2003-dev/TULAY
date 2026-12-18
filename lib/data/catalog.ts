@@ -32,7 +32,7 @@ type DbSupplierStatus = Database["public"]["Enums"]["supplier_status"];
 export const SUPPLIER_COLUMNS =
   "id, business_name, legal_name, city, province, moq, lead_days, description, status, business_type, years_operating, delivery_areas, keywords, max_quantity, auto_invites, restocking_fee_bps, logo_path, categories(slug)" as const;
 const PRODUCT_COLUMNS =
-  "id, supplier_id, title, description, moq, unit, indicative_price_centavos, lead_days, status, return_class, listing_type, created_at, stock, categories(slug), product_media(storage_path, sort_order)" as const;
+  "id, supplier_id, title, description, moq, unit, indicative_price_centavos, lead_days, status, return_class, listing_type, created_at, stock, pack_units, pack_weight_grams, pack_length_cm, pack_width_cm, pack_height_cm, ships_by_courier, categories(slug), product_media(storage_path, sort_order)" as const;
 
 export type CatalogSort = "relevance" | "newest" | "oldest" | "price_asc" | "price_desc" | "moq" | "name";
 export type CatalogSearch = {
@@ -93,6 +93,8 @@ type ProductRow = {
   indicative_price_centavos: number | null; lead_days: number | null; status: Product["status"];
   return_class: Product["returnClass"]; listing_type: Product["listingType"]; created_at: string;
   stock: number | null; categories: { slug: string } | null; product_media: { storage_path: string; sort_order: number }[];
+  pack_units: number; pack_weight_grams: number | null; pack_length_cm: number | null; pack_width_cm: number | null;
+  pack_height_cm: number | null; ships_by_courier: boolean;
 };
 type VariantRow = { id: string; name: string; price_delta_centavos: number; stock: number | null; active: boolean; sort_order: number };
 const VARIANT_COLUMNS = "product_variants(id, name, price_delta_centavos, stock, active, sort_order)" as const;
@@ -108,6 +110,11 @@ function toProduct(
     moq: p.moq, unit: p.unit, indicativePriceCentavos: p.indicative_price_centavos, leadDays: p.lead_days,
     imageUrl: imageUrls[0] ?? null, imageUrls, status: p.status, returnClass: p.return_class, createdAt: p.created_at,
     listingType: p.listing_type, stock: p.stock,
+    packing: {
+      units: p.pack_units, weightGrams: p.pack_weight_grams, byCourier: p.ships_by_courier,
+      dimsCm: p.pack_length_cm !== null && p.pack_width_cm !== null && p.pack_height_cm !== null
+        ? [p.pack_length_cm, p.pack_width_cm, p.pack_height_cm] : null,
+    },
     variants: variants
       ?.filter((v) => v.active)
       .sort((a, b) => a.sort_order - b.sort_order)

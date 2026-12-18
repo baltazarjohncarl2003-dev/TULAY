@@ -10,6 +10,9 @@ import { signFakeEvent } from "@/lib/payments/fake";
 import { retryPendingRefund, settleRefund, settleRefundGroup } from "@/lib/refunds";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { getCourier } from "@/lib/shipping";
+import { getDeliveryCatalog } from "@/lib/data/delivery";
+import type { LoadLine } from "@/lib/shipping/load";
+import { PACKING_COLUMNS, packingOf, planDelivery } from "@/lib/shipping/plan";
 import { toStop } from "@/lib/shipping/stops";
 import { CourierError } from "@/lib/shipping/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -87,11 +90,26 @@ const checkoutSchema = z.object({
   quoteIds: z.array(uuid).max(50).default([]),
 });
 
-export type CartQuote = { quoteId: string; amountCentavos: number; expiresAt: string } | { error: string };
+/** A delivery price for one supplier's shipment, or why there is none. */
+export type CartQuote =
+  | {
+      quoteId: string;
+      amountCentavos: number;
+      expiresAt: string;
+      /** The vehicle the load needs ("Van"); null while no vehicle catalogue is set up. */
+      vehicle: string | null;
+      /** live = Lalamove's own price; estimate = BUYSON's rate card. Either way the booking settles the exact difference. */
+      basis: "live" | "estimate";
+      /** A listing has no packing profile, so the supplier's usual parcel weight stood in for it. */
+      rough: boolean;
+    }
+  /** blocking = the shipment cannot go by courier (too big for one trip, or a listing never does), so checkout waits. */
+  | { error: string; blocking?: boolean };
 
 /**
- * Buyer: live courier price per supplier in the cart for one saved address. Each price is saved server side
- * (held for an admin-set time); the browser only gets the amount, expiry and id to send back at checkout.
+ * Buyer: a delivery price per supplier in the cart for one saved address (docs/delivery/estimates.md). The load picks
+ * the vehicle; Lalamove prices it live, or the rate card estimates it. Each price is saved server side (held for an
+ * admin-set time); the browser only gets the amount, expiry and id to send back at checkout.
  */
 export async function quoteCartShipping(addressId: string): Promise<{ ok: true; quotes: Record<string, CartQuote> } | Fail> {
   if (!uuid.safeParse(addressId).success) return { ok: false, error: "That record was not found. Reload the page and try again." };
@@ -108,80 +126,129 @@ export async function quoteCartShipping(addressId: string): Promise<{ ok: true; 
   const courier = getCourier();
   if (!courier.quote) return { ok: true, quotes: {} };
   const quote = courier.quote.bind(courier);
+  // Live prices come only from Lalamove (or its mock). The fake courier's flat price says nothing, so it gets estimates.
+  const live = courier.name === "lalamove";
 
-  const { data: cart, error: cartError } = await supabase.from("cart_items").select("products(supplier_id)");
+  const { data: cart, error: cartError } = await supabase.from("cart_items").select(`quantity, products(supplier_id, ${PACKING_COLUMNS})`);
   if (cartError) return dbError(cartError) as Fail;
+  const linesOf = new Map<string, LoadLine[]>();
+  for (const row of cart ?? []) {
+    const p = Array.isArray(row.products) ? row.products[0] : row.products;
+    if (!p) continue;
+    linesOf.set(p.supplier_id, [...(linesOf.get(p.supplier_id) ?? []), { quantity: row.quantity, packing: packingOf(p) }]);
+  }
   // shortcut: at most 10 suppliers are quoted per call and the rest keep the zone fee; upgrade if carts span more.
-  const supplierIds = [
-    ...new Set(
-      (cart ?? []).flatMap((r) => {
-        const p = r.products as { supplier_id: string } | { supplier_id: string }[] | null;
-        return (Array.isArray(p) ? p : p ? [p] : []).map((x) => x.supplier_id);
-      }),
-    ),
-  ].slice(0, 10);
+  const supplierIds = [...linesOf.keys()].slice(0, 10);
 
   const quotes: Record<string, CartQuote> = {};
   const unavailable = { error: "Live delivery price unavailable right now. The standard fee applies." };
-  const dropoff = toStop(address);
-  if (!dropoff) {
-    for (const id of supplierIds)
-      quotes[id] = { error: "Pin this address on the map (Addresses) to get a live delivery price. The standard fee applies." };
-    return { ok: true, quotes };
-  }
-
   const admin = createAdminClient();
-  const { data: pickups, error: pickupError } = await admin
-    .from("supplier_pickup_settings")
-    .select("supplier_id, lat, lng, lalamove_service_type, line1, line2, barangay, city, province, postal_code")
-    .in("supplier_id", supplierIds);
+  const [catalog, { data: pickups, error: pickupError }] = await Promise.all([
+    // A catalogue read failure falls back to the old behaviour instead of blocking checkout.
+    getDeliveryCatalog().catch((e) => {
+      console.error("quoteCartShipping: delivery catalogue read failed", e instanceof Error ? e.message : e);
+      return { vehicles: [], rates: new Map(), fillPct: 80, roadPct: 130 };
+    }),
+    admin
+      .from("supplier_pickup_settings")
+      .select("supplier_id, lat, lng, lalamove_service_type, parcel_weight_grams, line1, line2, barangay, city, province, postal_code")
+      .in("supplier_id", supplierIds),
+  ]);
   if (pickupError) {
     console.error("quoteCartShipping: pickup read failed", pickupError.code);
     for (const id of supplierIds) quotes[id] = unavailable;
     return { ok: true, quotes };
   }
   const pickupOf = new Map((pickups ?? []).map((p) => [p.supplier_id, p]));
+  const dropoff = toStop(address);
 
   await Promise.all(
     supplierIds.map(async (supplierId) => {
       const pickup = pickupOf.get(supplierId);
-      const from = pickup && toStop(pickup);
+      const from = pickup ? toStop(pickup) : null;
+      const plan = planDelivery({
+        catalog,
+        lines: linesOf.get(supplierId) ?? [],
+        usualParcelGrams: pickup?.parcel_weight_grams ?? 1000,
+        minimumKey: pickup?.lalamove_service_type ?? null,
+        from,
+        to: dropoff,
+      });
+      if (plan.kind === "too_big") {
+        quotes[supplierId] = { error: "Too big for one courier trip. Ask the supplier for a delivery quote, or order less.", blocking: true };
+        return;
+      }
+      if (plan.kind === "not_courier") {
+        quotes[supplierId] = { error: "An item here is not delivered by courier. Ask the supplier for a delivery quote.", blocking: true };
+        return;
+      }
+      if (!dropoff) {
+        quotes[supplierId] = { error: "Pin this address on the map (My Addresses) to get a delivery price. The standard fee applies." };
+        return;
+      }
       if (!pickup || !from) {
         quotes[supplierId] = { error: "This supplier has not set a pickup pin yet. The standard delivery fee applies." };
         return;
       }
+      // No catalogue yet: the supplier's default vehicle, live only (the behaviour before load-based pricing).
+      const vehicle = plan.kind === "vehicle" ? plan.vehicle : null;
+      const serviceType = vehicle?.key ?? pickup.lalamove_service_type ?? "";
+      const rough = plan.kind === "vehicle" && plan.load.rough;
+      const metrics =
+        plan.kind === "vehicle" ? { p_load_grams: plan.load.weightGrams, p_volume_cm3: plan.load.volumeCm3, p_distance_m: plan.meters ?? undefined } : {};
       try {
-        const serviceType = pickup.lalamove_service_type ?? "";
-        // Reuse the buyer's newest unexpired saved price: the courier limits quotations per minute.
+        // Reuse the buyer's newest unexpired saved price for this vehicle: the courier limits quotations per minute.
         const { data: held } = await admin
           .from("courier_quotes")
-          .select("id, amount_centavos, expires_at")
+          .select("id, amount_centavos, expires_at, carrier")
           .eq("buyer_id", buyerId)
           .eq("supplier_id", supplierId)
           .eq("address_id", addressId)
-          .eq("carrier", courier.name)
+          .in("carrier", [courier.name, "estimate"])
           .eq("service_type", serviceType)
           .gt("expires_at", new Date().toISOString())
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
         if (held) {
-          quotes[supplierId] = { quoteId: held.id, amountCentavos: held.amount_centavos, expiresAt: held.expires_at };
+          const basis = held.carrier === "estimate" ? "estimate" : "live";
+          quotes[supplierId] = { quoteId: held.id, amountCentavos: held.amount_centavos, expiresAt: held.expires_at, vehicle: vehicle?.description ?? null, basis, rough };
           return;
         }
-        const q = await quote({ pickup: from, dropoff, serviceType: pickup.lalamove_service_type ?? null });
+        let amount: number | null = null;
+        let carrier: string = courier.name;
+        if (live || plan.kind === "unset") {
+          try {
+            amount = (await quote({ pickup: from, dropoff, serviceType: serviceType || null })).amountCentavos;
+          } catch (e) {
+            // Lalamove down or the vehicle unknown to it: the rate card below still gives a price.
+            console.error("quoteCartShipping: live quote failed", e instanceof CourierError ? e.message : e instanceof Error ? e.name : "unknown");
+          }
+        }
+        if (amount === null && plan.kind === "vehicle" && plan.estimateCentavos !== null) {
+          amount = plan.estimateCentavos;
+          carrier = "estimate";
+        }
+        if (amount === null) {
+          quotes[supplierId] = unavailable;
+          return;
+        }
         const { data: saved, error } = await admin
           .rpc("save_courier_quote", {
             p_buyer: buyerId,
             p_supplier: supplierId,
             p_address: addressId,
-            p_carrier: courier.name,
+            p_carrier: carrier,
             p_service_type: serviceType,
-            p_amount_centavos: q.amountCentavos,
+            p_amount_centavos: amount,
+            ...metrics,
           })
           .single();
         if (error) throw error;
-        quotes[supplierId] = { quoteId: saved.id, amountCentavos: q.amountCentavos, expiresAt: saved.expires_at };
+        quotes[supplierId] = {
+          quoteId: saved.id, amountCentavos: amount, expiresAt: saved.expires_at, vehicle: vehicle?.description ?? null,
+          basis: carrier === "estimate" ? "estimate" : "live", rough,
+        };
       } catch (e) {
         // CourierError text is written for suppliers and logs, so buyers get the neutral message.
         console.error("quoteCartShipping failed", e instanceof CourierError ? e.message : e instanceof Error ? e.name : "unknown");

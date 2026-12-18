@@ -100,17 +100,20 @@ export function Field({
   hint,
   className,
   children,
+  id = name,
 }: {
   label: string;
   name: string;
+  /** Control id when the same field name repeats on a page (one form per row); defaults to name. */
+  id?: string;
   errors?: Errors;
   hint?: string;
   className?: string;
   children: React.ReactNode;
 }) {
   const err = errors?.[name]?.[0];
-  const errId = `${name}-error`;
-  const hintId = `${name}-hint`;
+  const errId = `${id}-error`;
+  const hintId = `${id}-hint`;
   const describedBy = err ? errId : hint ? hintId : undefined;
   // Links the control to its error or hint. Keeps any aria-describedby the child already sets.
   const control = isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>(children)
@@ -121,7 +124,7 @@ export function Field({
     : children;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       {control}
       {hint && !err && (
         <p id={hintId} className="text-xs text-muted-foreground">

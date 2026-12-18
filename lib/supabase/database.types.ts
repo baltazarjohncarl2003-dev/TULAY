@@ -882,10 +882,13 @@ export type Database = {
           buyer_id: string
           carrier: string
           created_at: string
+          distance_m: number | null
           expires_at: string
           id: string
+          load_grams: number | null
           service_type: string
           supplier_id: string
+          volume_cm3: number | null
         }
         Insert: {
           address_id: string
@@ -893,10 +896,13 @@ export type Database = {
           buyer_id: string
           carrier: string
           created_at?: string
+          distance_m?: number | null
           expires_at: string
           id?: string
+          load_grams?: number | null
           service_type?: string
           supplier_id: string
+          volume_cm3?: number | null
         }
         Update: {
           address_id?: string
@@ -904,10 +910,13 @@ export type Database = {
           buyer_id?: string
           carrier?: string
           created_at?: string
+          distance_m?: number | null
           expires_at?: string
           id?: string
+          load_grams?: number | null
           service_type?: string
           supplier_id?: string
+          volume_cm3?: number | null
         }
         Relationships: [
           {
@@ -932,6 +941,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      courier_vehicles: {
+        Row: {
+          description: string
+          enabled: boolean
+          key: string
+          max_height_cm: number | null
+          max_length_cm: number | null
+          max_load_grams: number
+          max_width_cm: number | null
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          description: string
+          enabled?: boolean
+          key: string
+          max_height_cm?: number | null
+          max_length_cm?: number | null
+          max_load_grams: number
+          max_width_cm?: number | null
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          description?: string
+          enabled?: boolean
+          key?: string
+          max_height_cm?: number | null
+          max_length_cm?: number | null
+          max_load_grams?: number
+          max_width_cm?: number | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       deal_agreement_confirmations: {
         Row: {
@@ -1013,6 +1058,41 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "direct_conversations"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_rate_card: {
+        Row: {
+          base_fare_centavos: number
+          included_km: number
+          per_km_centavos: number
+          updated_at: string
+          updated_by: string | null
+          vehicle_key: string
+        }
+        Insert: {
+          base_fare_centavos: number
+          included_km?: number
+          per_km_centavos: number
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_key: string
+        }
+        Update: {
+          base_fare_centavos?: number
+          included_km?: number
+          per_km_centavos?: number
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_rate_card_vehicle_key_fkey"
+            columns: ["vehicle_key"]
+            isOneToOne: true
+            referencedRelation: "courier_vehicles"
+            referencedColumns: ["key"]
           },
         ]
       }
@@ -1898,9 +1978,15 @@ export type Database = {
           lead_days: number | null
           listing_type: Database["public"]["Enums"]["listing_type"]
           moq: number
+          pack_height_cm: number | null
+          pack_length_cm: number | null
+          pack_units: number
+          pack_weight_grams: number | null
+          pack_width_cm: number | null
           return_class: Database["public"]["Enums"]["return_class"]
           review_note: string
           reviewed_at: string | null
+          ships_by_courier: boolean
           status: Database["public"]["Enums"]["product_status"]
           stock: number | null
           submitted_at: string | null
@@ -1919,9 +2005,15 @@ export type Database = {
           lead_days?: number | null
           listing_type?: Database["public"]["Enums"]["listing_type"]
           moq: number
+          pack_height_cm?: number | null
+          pack_length_cm?: number | null
+          pack_units?: number
+          pack_weight_grams?: number | null
+          pack_width_cm?: number | null
           return_class: Database["public"]["Enums"]["return_class"]
           review_note?: string
           reviewed_at?: string | null
+          ships_by_courier?: boolean
           status?: Database["public"]["Enums"]["product_status"]
           stock?: number | null
           submitted_at?: string | null
@@ -1940,9 +2032,15 @@ export type Database = {
           lead_days?: number | null
           listing_type?: Database["public"]["Enums"]["listing_type"]
           moq?: number
+          pack_height_cm?: number | null
+          pack_length_cm?: number | null
+          pack_units?: number
+          pack_weight_grams?: number | null
+          pack_width_cm?: number | null
           return_class?: Database["public"]["Enums"]["return_class"]
           review_note?: string
           reviewed_at?: string | null
+          ships_by_courier?: boolean
           status?: Database["public"]["Enums"]["product_status"]
           stock?: number | null
           submitted_at?: string | null
@@ -3309,6 +3407,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_delete_courier_vehicle: {
+        Args: { p_key: string }
+        Returns: undefined
+      }
       admin_grant_role: {
         Args: {
           p_sub_role: Database["public"]["Enums"]["admin_sub_role"]
@@ -3379,6 +3481,27 @@ export type Database = {
         Args: {
           p_sub_role: Database["public"]["Enums"]["admin_sub_role"]
           p_user_id: string
+        }
+        Returns: undefined
+      }
+      admin_save_courier_vehicle: {
+        Args: {
+          p_description: string
+          p_enabled: boolean
+          p_height_cm: number
+          p_key: string
+          p_length_cm: number
+          p_max_load_grams: number
+          p_width_cm: number
+        }
+        Returns: undefined
+      }
+      admin_save_delivery_rate: {
+        Args: {
+          p_base_fare_centavos: number
+          p_included_km: number
+          p_per_km_centavos: number
+          p_vehicle_key: string
         }
         Returns: undefined
       }
@@ -3827,8 +3950,11 @@ export type Database = {
           p_amount_centavos: number
           p_buyer: string
           p_carrier: string
+          p_distance_m?: number
+          p_load_grams?: number
           p_service_type: string
           p_supplier: string
+          p_volume_cm3?: number
         }
         Returns: {
           expires_at: string
@@ -3946,6 +4072,18 @@ export type Database = {
           p_province: string
           p_sender_name: string
           p_service_type?: string
+        }
+        Returns: undefined
+      }
+      set_product_packing: {
+        Args: {
+          p_height_cm: number
+          p_length_cm: number
+          p_pack_units: number
+          p_pack_weight_grams: number
+          p_product_id: string
+          p_ships_by_courier: boolean
+          p_width_cm: number
         }
         Returns: undefined
       }
