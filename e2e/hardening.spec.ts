@@ -42,12 +42,14 @@ test("buyer: pages load, an address and an RFQ message save once", async ({ page
 
   await page.goto("/buyer/addresses");
   await page.waitForLoadState("networkidle");
-  await page.getByLabel("Recipient", { exact: true }).fill("Audit Recipient");
-  await page.getByLabel("Mobile", { exact: true }).fill("09171234567");
-  await page.getByLabel("Address line 1").fill("7 Audit St");
+  // The empty state repeats the header button, so take the first.
+  await page.getByRole("button", { name: "Add New Address" }).first().click();
+  await page.getByLabel("Full name", { exact: true }).fill("Audit Recipient");
+  await page.getByLabel("Phone number", { exact: true }).fill("09171234567");
+  await page.getByLabel("Street name, building, house no.").fill("7 Audit St");
   await page.getByLabel("City / municipality").fill("Makati");
   await page.getByLabel("Province").selectOption({ index: 1 });
-  await page.getByRole("button", { name: "Add address" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Address saved")).toBeVisible({ timeout: 20_000 });
 
   await page.goto("/buyer/rfqs/c2000000-0000-4000-8000-000000000001");

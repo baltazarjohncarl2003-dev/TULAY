@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Loading from "@/app/(buyer)/buyer/loading";
-import { EmptyState, PageHeader, StatusPill } from "@/components/common";
+import { EmptyState, Notice, PageHeader, StatusPill } from "@/components/common";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { RFQ_STATUS_LABEL } from "@/lib/rfq-display";
 import { listClaims } from "@/lib/data/claims";
 import { getDealCounts, loadDashboardDeals } from "@/lib/data/deals";
 import { listMyNotifications } from "@/lib/data/notifications";
-import { listOpenOrders } from "@/lib/data/orders";
+import { listMyAddresses, listOpenOrders } from "@/lib/data/orders";
 import { date, dateTime, php } from "@/lib/format";
 import { compareQuotes, latestQuotesOf } from "@/lib/quotes";
 
@@ -28,12 +28,13 @@ export function BuyerDashboard() {
 /** Reads the clock (quote expiry) and the session, so it runs at request time behind Suspense (Cache Components). */
 async function DashboardBody() {
   await connection();
-  const [deals, counts, orders, claims, notifications] = await Promise.all([
+  const [deals, counts, orders, claims, notifications, addresses] = await Promise.all([
     loadDashboardDeals(),
     getDealCounts(),
     listOpenOrders("buyer"),
     listClaims("buyer"),
     listMyNotifications("buyer", 5),
+    listMyAddresses(),
   ]);
   const buyerId = deals.viewer.userId;
   const firstName = deals.buyers[buyerId]?.name.split(" ")[0] || "there";
@@ -79,6 +80,31 @@ async function DashboardBody() {
         }
       />
       <div className="flex flex-col gap-6">
+        {addresses.length === 0 ? (
+          <Card className="border-primary">
+            <CardHeader>
+              <CardTitle>Add Your Delivery Address</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-start gap-3">
+              <p className="text-sm text-muted-foreground">
+                Save the address where your orders should go. Checkout uses it, and delivery prices need its map pin.
+              </p>
+              <Link href="/buyer/addresses?next=%2Fbuyer" className={buttonVariants()}>
+                Add Address
+              </Link>
+            </CardContent>
+          </Card>
+        ) : (
+          addresses.every((a) => a.lat == null) && (
+            <Notice>
+              Pin your address on the map to see live delivery prices.{" "}
+              <Link href="/buyer/addresses" className="font-medium text-primary underline">
+                Pin It
+              </Link>
+            </Notice>
+          )
+        )}
+
         <form action="/marketplace" method="get" role="search" aria-label="Products and suppliers" className="flex gap-2">
           <label htmlFor="buyer-home-search" className="sr-only">
             Search products and suppliers

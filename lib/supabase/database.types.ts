@@ -41,6 +41,7 @@ export type Database = {
           created_at: string
           id: string
           idempotency_key: string
+          is_default: boolean
           label: string
           lat: number | null
           line1: string
@@ -58,6 +59,7 @@ export type Database = {
           created_at?: string
           id?: string
           idempotency_key?: string
+          is_default?: boolean
           label?: string
           lat?: number | null
           line1: string
@@ -75,6 +77,7 @@ export type Database = {
           created_at?: string
           id?: string
           idempotency_key?: string
+          is_default?: boolean
           label?: string
           lat?: number | null
           line1?: string
@@ -2890,6 +2893,7 @@ export type Database = {
       }
       supplier_pickup_settings: {
         Row: {
+          address_id: string | null
           barangay: string
           city: string
           lalamove_service_type: string | null
@@ -2906,6 +2910,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          address_id?: string | null
           barangay?: string
           city: string
           lalamove_service_type?: string | null
@@ -2922,6 +2927,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          address_id?: string | null
           barangay?: string
           city?: string
           lalamove_service_type?: string | null
@@ -2938,6 +2944,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "supplier_pickup_settings_address_id_fkey"
+            columns: ["address_id"]
+            isOneToOne: false
+            referencedRelation: "addresses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "supplier_pickup_settings_supplier_id_fkey"
             columns: ["supplier_id"]
@@ -3910,6 +3923,14 @@ export type Database = {
           p_supplier_id: string
         }
         Returns: number
+      }
+      set_default_address: {
+        Args: { p_address_id: string }
+        Returns: undefined
+      }
+      set_pickup_from_address: {
+        Args: { p_address_id: string }
+        Returns: undefined
       }
       set_pickup_settings: {
         Args: {

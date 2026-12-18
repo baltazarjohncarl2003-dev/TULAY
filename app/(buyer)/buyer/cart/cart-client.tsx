@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { MinusIcon, PlusIcon, ShoppingCartIcon, StoreIcon, Trash2Icon } from "lucide-react";
+import { MapPinIcon, MinusIcon, PlusIcon, ShoppingCartIcon, StoreIcon, Trash2Icon } from "lucide-react";
 import { Notice } from "@/components/common";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { type CartQuote, cancelCheckout, quoteCartShipping, removeCartItem, startCheckout, updateCartItem } from "@/lib/actions/orders";
 import type { OpenCheckout } from "@/lib/data/orders";
@@ -52,6 +54,32 @@ function bpsOf(centavos: number, bps: number): number {
 
 function addressLine(a: Address): string {
   return [a.line1, a.line2, a.barangay, a.city, a.province, a.postalCode].filter(Boolean).join(", ");
+}
+
+const ADDRESSES_HREF = "/buyer/addresses?next=%2Fbuyer%2Fcart";
+
+/** One address as shown on the checkout card and in the address picker. */
+function AddressSummary({ address: a }: { address: Address }) {
+  return (
+    <span className="flex min-w-0 flex-col gap-1 text-sm">
+      <span className="flex flex-wrap items-center gap-x-2">
+        <span className="font-semibold">{a.recipient}</span>
+        <span className="h-4 w-px bg-border" aria-hidden />
+        <span className="text-muted-foreground">{a.phone}</span>
+      </span>
+      <span className="text-muted-foreground">{addressLine(a)}</span>
+      {(a.isDefault || a.label) && (
+        <span className="flex flex-wrap gap-1">
+          {a.isDefault && (
+            <Badge variant="outline" className="border-primary text-primary">
+              Default
+            </Badge>
+          )}
+          {a.label && <Badge variant="outline">{a.label}</Badge>}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /** A cart line plus whether it is custom-made (from getCart). */
@@ -237,6 +265,9 @@ export function CartClient({
   const router = useRouter();
   const [method, setMethod] = useState<PaymentMethod>("qrph");
   const [addressId, setAddressId] = useState(options.addresses[0]?.id ?? "");
+  // The address picker dialog works on a draft; Confirm copies it to addressId.
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [draftAddressId, setDraftAddressId] = useState(addressId);
   const [paymentOption, setPaymentOption] = useState<"online" | "cod">("online");
   const [pending, startTransition] = useTransition();
   // Live delivery prices for the selected address. `key` says which address and refresh round they belong to.
@@ -319,6 +350,7 @@ export function CartClient({
   });
   const grandTotal = subtotal(lines) + groups.reduce((sum, g) => sum + fee(g.supplierId), 0);
   const noAddress = options.addresses.length === 0;
+  const selectedAddress = options.addresses.find((a) => a.id === addressId);
   const codOffered = options.codMaxOrderCentavos > 0;
   // Each supplier order (items plus courier fee) must fit under the COD limit.
   const overCodLimit = groups.some((g) => subtotal(g.lines) + fee(g.supplierId) > options.codMaxOrderCentavos);
@@ -437,38 +469,91 @@ export function CartClient({
             {anyUnpriced && <span className="block text-xs font-normal text-muted-foreground">+ items priced on request</span>}
           </span>
         </p>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-semibold">Deliver to</legend>
-          {noAddress ? (
-            <Notice tone="warn">
-              Add a delivery address before you pay. <Link href="/buyer/addresses?next=%2Fbuyer%2Fcart" className="underline">Manage Addresses</Link>
-            </Notice>
+        <section aria-labelledby="delivery-address-heading" className="flex flex-col gap-2">
+          <h2 id="delivery-address-heading" className="flex items-center gap-2 text-sm font-semibold text-primary">
+            <MapPinIcon className="size-4" aria-hidden />
+            Delivery Address
+          </h2>
+          {noAddress || !selectedAddress ? (
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-4 text-sm">
+              <p>Add your delivery address to check out.</p>
+              <Link href={ADDRESSES_HREF} className={buttonVariants({ size: "sm" })}>
+                Add Address
+              </Link>
+            </div>
           ) : (
             <>
+              <div className="flex items-start justify-between gap-3">
+                <AddressSummary address={selectedAddress} />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  disabled={pending}
+                  onClick={() => {
+                    setDraftAddressId(addressId);
+                    setPickerOpen(true);
+                  }}
+                >
+                  Change
+                </Button>
+              </div>
+              {selectedAddress.lat == null && (
+                <p className="text-xs text-amber-700">
+                  No map pin: the standard delivery fee applies.{" "}
+                  <Link href={ADDRESSES_HREF} className="underline">
+                    Pin It
+                  </Link>
+                </p>
+              )}
+            </>
+          )}
+        </section>
+        <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>My Addresses</DialogTitle>
+              <DialogDescription>Choose where this order is delivered.</DialogDescription>
+            </DialogHeader>
+            <fieldset className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
+              <legend className="sr-only">Delivery address</legend>
               {options.addresses.map((a) => (
-                <label key={a.id} className="flex items-start gap-2 text-sm">
+                <label
+                  key={a.id}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-checked:border-primary has-checked:bg-primary/5"
+                >
                   <input
                     type="radio"
                     name="addressId"
                     value={a.id}
-                    checked={addressId === a.id}
-                    onChange={() => setAddressId(a.id)}
-                    className="mt-1 size-4"
+                    checked={draftAddressId === a.id}
+                    onChange={() => setDraftAddressId(a.id)}
+                    className="mt-1 size-4 shrink-0"
                   />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-medium">{a.label ? `${a.label}: ${a.recipient}` : a.recipient}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {a.phone} · {addressLine(a)}
-                    </span>
-                  </span>
+                  <AddressSummary address={a} />
                 </label>
               ))}
-              <Link href="/buyer/addresses?next=%2Fbuyer%2Fcart" className="w-fit text-sm underline">
-                Manage addresses
-              </Link>
-            </>
-          )}
-        </fieldset>
+            </fieldset>
+            <Link href={ADDRESSES_HREF} className={buttonVariants({ variant: "outline", size: "sm", className: "w-fit" })}>
+              <PlusIcon aria-hidden />
+              Add New Address
+            </Link>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setPickerOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setAddressId(draftAddressId);
+                  setPickerOpen(false);
+                }}
+              >
+                Confirm
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         {!nothingDueNow && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-semibold">Payment method</legend>

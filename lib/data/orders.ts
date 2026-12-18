@@ -136,12 +136,13 @@ function toOrder(o: OrderRow): Order {
 
 export async function listMyAddresses(): Promise<Address[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("addresses").select("*").order("created_at");
+  // Default first (checkout preselects it), then oldest first.
+  const { data, error } = await supabase.from("addresses").select("*").order("is_default", { ascending: false }).order("created_at");
   if (error) fail(error);
   return data.map((a) => ({
     id: a.id, label: a.label, recipient: a.recipient, phone: a.phone, line1: a.line1, line2: a.line2,
     barangay: a.barangay, city: a.city, province: a.province, postalCode: a.postal_code,
-    lat: a.lat, lng: a.lng,
+    lat: a.lat, lng: a.lng, isDefault: a.is_default,
   }));
 }
 

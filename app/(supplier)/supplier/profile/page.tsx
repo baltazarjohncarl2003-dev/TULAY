@@ -3,6 +3,7 @@ import { AvatarUpload } from "@/components/avatar-upload";
 import { Notice, PageHeader, Row, StatusPill } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { listMyAddresses } from "@/lib/data/orders";
 import { getCourierVehicles, getMyApplication, getMyNinjaVan, getMyShippingRates, signedDocumentUrls } from "@/lib/data/supplier";
 import { categoryName } from "@/lib/categories";
 import { missingDocuments } from "@/lib/supplier-stats";
@@ -19,10 +20,10 @@ export const metadata = { title: "Store Profile" };
 export default async function SupplierProfilePage() {
   const app = await getMyApplication();
   const urls = await signedDocumentUrls(app?.documents.map((d) => d.storagePath) ?? []);
-  const [shipping, ninjavan, vehicles] =
+  const [shipping, ninjavan, vehicles, addresses] =
     app?.status === "verified"
-      ? await Promise.all([getMyShippingRates(), getMyNinjaVan(), getCourierVehicles()])
-      : [null, null, []];
+      ? await Promise.all([getMyShippingRates(), getMyNinjaVan(), getCourierVehicles(), listMyAddresses()])
+      : [null, null, [], []];
   const missing = missingDocuments(app?.documents.map((d) => d.kind) ?? []);
   const missingText = missing.map((k) => SUPPLIER_DOCUMENT_KINDS[k]).join(", ");
   // Pending with every required document in = submitted; lock edits until BUYSON decides.
@@ -137,7 +138,7 @@ export default async function SupplierProfilePage() {
                   <CardTitle>Courier Pickup</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <NinjaVanCard pickup={ninjavan.pickup} vehicles={vehicles} />
+                  <NinjaVanCard pickup={ninjavan.pickup} vehicles={vehicles} addresses={addresses} />
                 </CardContent>
               </Card>
             )}

@@ -93,7 +93,7 @@ const ACCOUNT_LINKS: Record<Role, AccountMenuLink[]> = {
   buyer: [
     { href: "/buyer/account", label: "Account" },
     { href: "/buyer/profile", label: "Business Details" },
-    { href: "/buyer/addresses", label: "Delivery Addresses" },
+    { href: "/buyer/addresses", label: "My Addresses" },
     { href: "/buyer/saved", label: "Saved" },
     { href: "/help", label: "Help" },
   ],

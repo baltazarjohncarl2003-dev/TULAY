@@ -214,8 +214,10 @@ export type Address = {
   barangay: string; city: string; province: string; postalCode: string;
   /** Map pin (Lalamove needs it); null when not set. */
   lat: number | null; lng: number | null;
+  /** The user's default delivery address (exactly one when the book is not empty; the database keeps it so). */
+  isDefault: boolean;
 };
-export type ShipTo = Omit<Address, "id" | "label">;
+export type ShipTo = Omit<Address, "id" | "label" | "isDefault">;
 /** A listing option (size, colour...). stock null = not tracked. */
 export type ProductVariant = { id: string; name: string; priceDeltaCentavos: number; stock: number | null };
 

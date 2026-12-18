@@ -10,7 +10,7 @@ import { loadDashboardDeals } from "@/lib/data/deals";
 import { listMyNotifications } from "@/lib/data/notifications";
 import { listOpenOrders, listPayouts } from "@/lib/data/orders";
 import { getNumberSettings } from "@/lib/data/settings";
-import { getMyApplication, nextStep } from "@/lib/data/supplier";
+import { getMyApplication, getMyNinjaVan, nextStep } from "@/lib/data/supplier";
 import { date, dateTime, php, qty, unitWord } from "@/lib/format";
 import {
   REQUIRED_DOCUMENTS,
@@ -33,7 +33,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export async function SupplierDashboard() {
   await connection();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
-  const [deals, mine, orders, claims, payouts, notifications, app, replyHours] = await Promise.all([
+  const [deals, mine, orders, claims, payouts, notifications, app, replyHours, courier] = await Promise.all([
     loadDashboardDeals(),
     listMyProducts(),
     listOpenOrders("supplier"),
@@ -46,6 +46,7 @@ export async function SupplierDashboard() {
       (s) => s.invite_reply_hours,
       () => null,
     ),
+    getMyNinjaVan(),
   ]);
   const supplierId = deals.viewer.supplierId;
   const gate = sellerGate(app?.status ?? "none");
@@ -83,6 +84,12 @@ export async function SupplierDashboard() {
 
   // Only a counter with a matching filtered list links to it (F-SEL-034); the others name the list they are in.
   const tasks = [
+    {
+      // Pending suppliers cannot ship yet, so only a verified one is asked for a pickup address.
+      count: app?.status === "verified" && !courier.pickup ? 1 : 0,
+      text: "Set your pickup address. Couriers collect your orders from this address.",
+      link: { href: "/supplier/profile", label: "Store Profile" },
+    },
     {
       count: toAct.length,
       text:

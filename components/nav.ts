@@ -56,7 +56,7 @@ export const BUYER_NAV: NavGroup[] = [
     items: [
       { href: "/buyer/account", label: "Account" },
       { href: "/buyer/profile", label: "Business Details" },
-      { href: "/buyer/addresses", label: "Delivery Addresses" },
+      { href: "/buyer/addresses", label: "My Addresses" },
       { href: "/buyer/saved", label: "Saved" },
     ],
   },

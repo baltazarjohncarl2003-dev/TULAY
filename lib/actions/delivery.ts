@@ -31,18 +31,57 @@ const toRow = (a: z.output<typeof addressSchema>) => ({
   lng: a.lng === null ? null : Math.round(a.lng * 1e6) / 1e6,
 });
 
-/** Adds (addressId null) or edits one of the caller's addresses. RLS: own rows only. */
+const checked = (v: unknown) => v === true || v === "on" || v === "true";
+
+/**
+ * Adds (addressId null) or edits one of the caller's addresses. RLS: own rows only.
+ * Checkboxes `makeDefault` and `makePickup` (verified suppliers) then set it as the default delivery address or the
+ * courier pickup address. The first address in a book becomes the default on its own (database trigger).
+ */
 export async function saveAddress(addressId: string | null, raw: Record<string, unknown>, idempotencyKey: string): Promise<ActionResult> {
   if (addressId !== null && !uuid.safeParse(addressId).success) return notFound;
   if (!uuid.safeParse(idempotencyKey).success) return { ok: false, error: "Reload the page and try again." };
   const input = parseInput(addressSchema, raw);
   if (!input.ok) return input;
   const supabase = await createClient();
-  const { error } = addressId
-    ? await supabase.from("addresses").update(toRow(input.data)).eq("id", addressId)
-    : await supabase.from("addresses").insert({ ...toRow(input.data), idempotency_key: idempotencyKey });
-  // 23505: this same submit already saved the row (unique on user_id + idempotency_key), so a retry counts as success.
-  if (error?.code === "23505") return { ok: true };
+  let id = addressId;
+  if (addressId) {
+    const { error } = await supabase.from("addresses").update(toRow(input.data)).eq("id", addressId);
+    if (error) return dbError(error);
+  } else {
+    const { data, error } = await supabase.from("addresses").insert({ ...toRow(input.data), idempotency_key: idempotencyKey }).select("id").single();
+    // 23505: this same submit already saved the row (unique on user_id + idempotency_key), so a retry counts as success.
+    if (error && error.code !== "23505") return dbError(error);
+    id = data?.id ?? (await supabase.from("addresses").select("id").eq("idempotency_key", idempotencyKey).maybeSingle()).data?.id ?? null;
+  }
+  if (!id) return { ok: true };
+  if (checked(raw.makeDefault)) {
+    const { error } = await supabase.rpc("set_default_address", { p_address_id: id });
+    if (error) return dbError(error);
+  }
+  if (checked(raw.makePickup)) {
+    const { error } = await supabase.rpc("set_pickup_from_address", { p_address_id: id });
+    if (error) {
+      const failed = dbError(error);
+      return { ok: false, error: `Address saved, but it is not your pickup address yet: ${failed.ok ? "" : failed.error}` };
+    }
+  }
+  return { ok: true };
+}
+
+/** Makes one of the caller's addresses the default delivery address. */
+export async function setDefaultAddress(addressId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(addressId).success) return notFound;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_default_address", { p_address_id: addressId });
+  return error ? dbError(error) : { ok: true };
+}
+
+/** Verified supplier: couriers pick up at this address from the caller's book (the pickup copy follows later edits). */
+export async function setPickupAddress(addressId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(addressId).success) return notFound;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_pickup_from_address", { p_address_id: addressId });
   return error ? dbError(error) : { ok: true };
 }
 

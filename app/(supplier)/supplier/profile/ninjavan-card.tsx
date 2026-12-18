@@ -1,16 +1,35 @@
 "use client";
 
-import { Field, NativeSelect, useServerForm } from "@/components/form";
+import { useState } from "react";
+import Link from "next/link";
+import { Field, NativeSelect, useServerAction, useServerForm } from "@/components/form";
 import { LocationPicker } from "@/components/location-picker";
 import type { Vehicle } from "@/lib/shipping/types";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { setPickupAddress } from "@/lib/actions/delivery";
 import { savePickupSettings } from "@/lib/actions/supplier";
 import type { PickupSettings } from "@/lib/data/supplier";
+import type { Address } from "@/lib/types";
 import { pickupSettingsSchema } from "@/lib/validation/forms";
 
-export function NinjaVanCard({ pickup, vehicles }: { pickup: PickupSettings | null; vehicles: Vehicle[] }) {
+const MANAGE_HREF = "/buyer/addresses?next=%2Fsupplier%2Fprofile";
+
+export function NinjaVanCard({
+  pickup,
+  vehicles,
+  addresses,
+}: {
+  pickup: PickupSettings | null;
+  vehicles: Vehicle[];
+  addresses: Address[];
+}) {
   const { errors, onSubmit, pending } = useServerForm(pickupSettingsSchema, savePickupSettings, "Pickup settings saved");
+  const choose = useServerAction();
+  const current = addresses.find((a) => a.id === pickup?.address_id) ?? null;
+  // listMyAddresses puts the default address first.
+  const [chosenId, setChosenId] = useState(current?.id ?? addresses[0]?.id ?? "");
 
   return (
     <div className="flex flex-col gap-6">
@@ -18,8 +37,67 @@ export function NinjaVanCard({ pickup, vehicles }: { pickup: PickupSettings | nu
         Courier orders are booked on BUYSON&apos;s Lalamove account. The driver picks up at your map pin, so keep the address, pin and vehicle current.
       </p>
 
-      <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <p className="text-sm font-medium sm:col-span-2">Pickup Address</p>
+      <section aria-labelledby="pickup-book-heading" className="flex flex-col gap-3">
+        <p id="pickup-book-heading" className="text-sm font-medium">
+          Pickup Address From Your Address Book
+        </p>
+        {addresses.length === 0 ? (
+          <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
+            <p>Add your warehouse or store address in My Addresses, then choose it here.</p>
+            <Link href={MANAGE_HREF} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Add Address
+            </Link>
+          </div>
+        ) : (
+          <>
+            {current && (
+              <div className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{current.recipient}</span>
+                  <span className="text-muted-foreground">| {current.phone}</span>
+                  {current.label && <Badge variant="outline">{current.label}</Badge>}
+                </p>
+                <p className="text-muted-foreground">
+                  {[current.line1, current.line2, current.barangay, current.city, current.province, current.postalCode]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+                <p className="text-muted-foreground">
+                  Couriers collect your orders here. Edit it in My Addresses and the pickup address follows.
+                </p>
+                <Link href={MANAGE_HREF} className="w-fit text-primary underline">
+                  Manage Addresses
+                </Link>
+              </div>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <Field label="Address" name="pickupAddressId" className="sm:flex-1">
+                <NativeSelect id="pickupAddressId" value={chosenId} onChange={(e) => setChosenId(e.target.value)}>
+                  {addresses.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {[a.label, a.recipient, a.city].filter(Boolean).join(" · ")}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Button
+                type="button"
+                disabled={choose.pending || !chosenId}
+                onClick={() => choose.run(() => setPickupAddress(chosenId), "Pickup address updated")}
+              >
+                Use This Address
+              </Button>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Remount when the pickup row changes (e.g. chosen from the book) so these uncontrolled fields never resave stale values. */}
+      <form key={pickup?.updated_at ?? "new"} onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <p className="text-sm font-medium">Or Type the Pickup Address</p>
+          <p className="text-sm text-muted-foreground">Saving this form replaces the address you chose from your address book.</p>
+        </div>
         <Field label="Sender name" name="senderName" errors={errors}>
           <Input id="senderName" name="senderName" maxLength={100} defaultValue={pickup?.sender_name ?? ""} />
         </Field>
