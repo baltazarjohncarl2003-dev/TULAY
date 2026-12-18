@@ -99,6 +99,7 @@ export const SELLER_NAV: NavGroup[] = [
     label: "Business",
     items: [
       { href: "/supplier/profile", label: "Store Profile" },
+      { href: "/supplier/addresses", label: "My Addresses" },
       { href: "/supplier/reviews", label: "Reviews" },
       { href: "/supplier/auto-matching", label: "Matching Preferences" },
       { href: "/supplier/account", label: "Account" },

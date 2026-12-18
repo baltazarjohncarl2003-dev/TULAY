@@ -3,7 +3,7 @@
 -- written by the server only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('de000000-0000-4000-8000-000000000001', 'pack1@test.ph', '{"role":"supplier"}'),
@@ -63,6 +63,18 @@ set local role anon;
 select is((select description from public.courier_vehicles where key = 'TEST_VAN'), 'Test van', 'visitors can read the catalogue');
 select is((select per_km_centavos from public.delivery_rate_card where vehicle_key = 'TEST_VAN'), 2500::bigint,
   'visitors can read the rate card');
+
+-- ---------------------------------------------------------------- what the server (service role) reads
+-- The service role only reads granted columns (20261201123804); these are the reads the delivery code makes.
+reset role;
+set local role service_role;
+select lives_ok($$ select supplier_id, lat, lng, lalamove_service_type, parcel_weight_grams, line1, line2, barangay, city, province,
+  postal_code from public.supplier_pickup_settings limit 1 $$, 'the server reads the pickup row with the usual parcel weight');
+select lives_ok($$ select o.id, q.service_type from public.orders o left join public.courier_quotes q on q.id = o.shipping_quote_id limit 1 $$,
+  'the server reads which vehicle an order was priced for');
+select lives_ok($$ select id, amount_centavos, expires_at, carrier from public.courier_quotes
+  where buyer_id is not null and supplier_id is not null and address_id is not null and service_type <> '' limit 1 $$,
+  'the server reuses a held delivery price');
 
 select * from finish();
 rollback;

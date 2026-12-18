@@ -100,6 +100,7 @@ const ACCOUNT_LINKS: Record<Role, AccountMenuLink[]> = {
   supplier: [
     { href: "/supplier/account", label: "Account" },
     { href: "/supplier/profile", label: "Store Profile" },
+    { href: "/supplier/addresses", label: "My Addresses" },
     { href: "/help", label: "Help" },
   ],
   admin: [{ href: "/admin/account", label: "My Account" }],

@@ -14,7 +14,7 @@ import type { PickupSettings } from "@/lib/data/supplier";
 import type { Address } from "@/lib/types";
 import { pickupSettingsSchema } from "@/lib/validation/forms";
 
-const MANAGE_HREF = "/buyer/addresses?next=%2Fsupplier%2Fprofile";
+const MANAGE_HREF = "/supplier/addresses?next=%2Fsupplier%2Fprofile";
 
 export function NinjaVanCard({
   pickup,
