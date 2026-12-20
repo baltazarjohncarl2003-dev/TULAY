@@ -98,7 +98,7 @@ export function LocationPicker({
         alt: "Location pin",
         icon: L.divIcon({
           className: "",
-          html: '<div style="width:20px;height:20px;border-radius:9999px;background:#dc2626;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>',
+          html: '<div style="width:20px;height:20px;border-radius:9999px;background:#c91729;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>',
           iconSize: [20, 20],
           iconAnchor: [10, 10],
         }),

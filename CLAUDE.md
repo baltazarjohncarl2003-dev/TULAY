@@ -2,7 +2,7 @@
 
 BUYSON is a Philippine B2B marketplace connecting buyers with suppliers, manufacturers, wholesalers, distributors and service providers across general business categories (owner's decision, 2026-11-11). There is no single launch focus: custom print and packaging is no longer the lead (decided 2026-12-16). The custom-order rules below apply to any custom-made item. Suppliers sell, BUYSON connects them to buyers, Lalamove delivers on BUYSON's own account (owner's decision, 2026-11-27), PayMongo processes payments. **BUYSON never holds buyer money.**
 
-The brand is **BUYSON**, formerly TULAY (owner's decision, 2026-11-30). Internal identifiers keep the old name on purpose: the `tulay-coder` agent, `tulay_*` cookies, `tulay.*` browser storage keys, the Supabase `project_id`, cron job names, `@tulay.test` seed logins. Do not rename them casually: changing the storage keys loses users' saved items. Old migrations and dated reports also keep it.
+The brand is **BUYSON**, formerly TULAY (owner's decision, 2026-11-30). Brand identity (owner's decision, 2026-12-20): Buyson Red `#C91729`, cream `#FFF7F4`, the Inter typeface, and the tagline "We Make It Easier", written exactly like that. Internal identifiers keep the old name on purpose: the `tulay-coder` agent, `tulay_*` cookies, `tulay.*` browser storage keys, the Supabase `project_id`, cron job names, `@tulay.test` seed logins. Do not rename them casually: changing the storage keys loses users' saved items. Old migrations and dated reports also keep it.
 
 ## 1. Roles
 

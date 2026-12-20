@@ -296,6 +296,7 @@ export function SiteFooter() {
             <LogoMark className="h-9" />
             BUYSON
           </Link>
+          <p className="opacity-70">{SITE.tagline}</p>
         </div>
         {FOOTER_LINKS.map((col) => (
           <nav key={col.heading} aria-label={col.heading} className="flex flex-col gap-2 text-sm">

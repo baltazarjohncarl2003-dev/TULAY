@@ -2,6 +2,7 @@
 // TODO(owner): replace each [bracketed] value before launch. Support email is an open item in CLAUDE.md.
 export const SITE = {
   name: "BUYSON",
+  tagline: "We Make It Easier", // set exactly like this (brand guide)
   legalName: "[Registered business name]",
   registration: "[DTI/SEC registration no.]",
   address: "[Registered business address, Philippines]",

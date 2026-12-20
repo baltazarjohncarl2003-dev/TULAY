@@ -15,8 +15,8 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-inter); /* brand typeface: Inter (brand guide, 2026-12-20) */
+  --font-heading: var(--font-inter);
   /* Type scale (docs/style-guide.md). Use these, never one-off sizes. */
   --text-display: clamp(2rem, 1.4rem + 2.6vw, 3rem); /* landing page hero */
   --text-display--line-height: 1.1;
@@ -86,12 +86,12 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.577 0.245 27.325); /* BUYSON red (red-600) */
+  --primary: #c91729; /* Buyson Red (brand guide): white on it 5.8:1 */
   --primary-foreground: oklch(1 0 0);
   --brand: #d00809; /* logo red, from the artwork; buttons and links stay on --primary */
   --ink: oklch(0.24 0.03 260);
   --ink-foreground: oklch(1 0 0);
-  --surface: oklch(0.975 0.004 260);
+  --surface: #fff7f4; /* brand cream (Warm White): public page backdrop under white cards */
   --success: oklch(0.527 0.154 150); /* green-700-ish, white text */
   --success-foreground: oklch(1 0 0);
   --warning: oklch(0.82 0.16 80); /* amber, dark text */
@@ -114,7 +114,7 @@
   --radius: 0.5rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.577 0.245 27.325);
+  --sidebar-primary: #c91729;
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
